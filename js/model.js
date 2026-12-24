@@ -1,0 +1,99 @@
+// Turns the raw answers into hours and days for each band.
+import { splitHour, phaseOf, snowLine, snowpack, surface } from "./physics.js";
+
+const sum = (list, key) => list.reduce((total, h) => total + (h[key] ?? 0), 0);
+const known = (list, key) => list.map((h) => h[key]).filter((v) => v != null);
+const most = (list, key) => { const v = known(list, key); return v.length ? Math.max(...v) : null; };
+const least = (list, key) => { const v = known(list, key); return v.length ? Math.min(...v) : null; };
+
+function readHours(raw, metres) {
+  const h = raw.hourly;
+  return h.time.map((time, i) => {
+    const at = (key) => h[key]?.[i] ?? null;
+    const temp = at("temperature_2m"), rh = at("relative_humidity_2m"), mm = at("precipitation");
+    const split = temp == null || rh == null || mm == null
+      ? { tw: null, snowMm: null, rainMm: null, snowCm: null } : splitHour(temp, rh, mm, metres);
+    return {
+      time, temp, rh, mm, ...split,
+      phase: split.snowMm == null ? null : phaseOf(split.snowMm, split.rainMm),
+      dew: at("dew_point_2m"), feels: at("apparent_temperature"), chance: at("precipitation_probability"),
+      code: at("weather_code"), cloud: at("cloud_cover"), visibility: at("visibility"),
+      wind: at("wind_speed_10m"), gust: at("wind_gusts_10m"), dir: at("wind_direction_10m"),
+      uv: at("uv_index"), freezing: at("freezing_level_height"), pressure: at("pressure_msl"), day: at("is_day") !== 0,
+    };
+  });
+}
+
+/** How a day's precipitation is made up: "snow", "rain", "mix", "snow-rain" or "rain-snow". */
+export function dayKind(hours) {
+  const phase = phaseOf(sum(hours, "snowMm"), sum(hours, "rainMm"), 0.3);
+  if (phase !== "mix") return phase;
+  const seen = hours.filter((h) => h.phase);
+  const half = Math.ceil(seen.length / 2);
+  const first = phaseOf(sum(seen.slice(0, half), "snowMm"), sum(seen.slice(0, half), "rainMm"));
+  const last = phaseOf(sum(seen.slice(half), "snowMm"), sum(seen.slice(half), "rainMm"));
+  if (first === "snow" && last === "rain") return "snow-rain";
+  if (first === "rain" && last === "snow") return "rain-snow";
+  return "mix";
+}
+
+/** The dry sky of a day, from its daylight hours. */
+function daySky(hours) {
+  const light = hours.filter((h) => h.day);
+  const use = light.length ? light : hours;
+  if (use.some((h) => h.code >= 95)) return 95;
+  if (use.filter((h) => h.code === 45 || h.code === 48).length > use.length / 2) return 45;
+  const cloud = sum(use, "cloud") / use.length;
+  return cloud < 20 ? 0 : cloud < 45 ? 1 : cloud < 80 ? 2 : 3;
+}
+
+/**
+ * `forecast` and `season` are lists with one answer per band, in the order of resort.bands.
+ * `season` is null when the past weather is missing, and then there is no snowpack.
+ */
+export function build(resort, forecast, season, now) {
+  const metres = resort.bands.map((b) => b.m);
+  const bands = resort.bands.map((band, n) => {
+    const hours = readHours(forecast[n], band.m);
+    const past = season?.[n] ? readHours(season[n], band.m) : [];
+    const all = [...past, ...hours];
+    const depths = season ? snowpack(all) : all.map(() => null);
+    hours.forEach((h, i) => { h.depth = depths[past.length + i]; });
+    return { ...band, hours, all, depths, offset: past.length };
+  });
+
+  const times = bands[0].hours.map((h) => h.time);
+  const lines = times.map((_, i) => snowLine(metres, bands.map((b) => b.hours[i].tw)));
+  // The hour nearest to now.
+  const ms = (t) => Date.parse(`${t}Z`);
+  let nowIndex = times.findIndex((t) => ms(t) > ms(now) - 30 * 60e3);
+  if (nowIndex < 0) nowIndex = times.length - 1;
+
+  for (const band of bands) {
+    const { hours, offset } = band;
+    hours.forEach((h, i) => { h.line = lines[i]; });
+    band.now = hours[nowIndex];
+    const back = (n) => sum(hours.slice(Math.max(0, nowIndex - n + 1), nowIndex + 1), "snowCm");
+    band.snow = {
+      depth: band.now.depth, new24: back(24), new72: back(72), new7d: back(168),
+      surface: surface(band.all, band.depths, offset + nowIndex),
+    };
+    band.days = [];
+    const today = now.slice(0, 10);
+    for (const day of [...new Set(times.map((t) => t.slice(0, 10)))]) {
+      if (day < today) continue;
+      const list = hours.filter((h) => h.time.startsWith(day) && h.temp != null);
+      if (!list.length) continue;
+      band.days.push({
+        day, hours: list, kind: dayKind(list), sky: daySky(list),
+        snowCm: sum(list, "snowCm"), rainMm: sum(list, "rainMm"),
+        low: least(list, "temp"), high: most(list, "temp"),
+        chance: most(list, "chance"), wind: most(list, "wind"), gust: most(list, "gust"),
+        depth: list.at(-1).depth,
+      });
+    }
+  }
+  const d = forecast[0].daily;
+  const sun = Object.fromEntries((d?.time ?? []).map((day, i) => [day, { rise: d.sunrise[i], set: d.sunset[i] }]));
+  return { bands, nowIndex, sun, today: now.slice(0, 10), now };
+}

@@ -1,0 +1,66 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { wetBulb, snowShare, HALF_SNOW_TW, newSnowDensity, phaseOf, snowLine, snowpack, surface, splitHour } from "../js/physics.js";
+import { build, dayKind } from "../js/model.js";
+import { RESORTS } from "../js/resorts.js";
+
+const near = (a, b, by) => assert.ok(Math.abs(a - b) <= by, `${a} is not within ${by} of ${b}`);
+const run = (n, h) => Array.from({ length: n }, () => ({ temp: -5, snowMm: 0, rainMm: 0, snowCm: 0, wind: 5, ...h }));
+
+test("wet bulb matches published sea-level values", () => {
+  near(wetBulb(20, 50, 0), 13.8, 0.3);
+  near(wetBulb(0, 100, 0), 0, 0.05);
+  assert.ok(wetBulb(3, 50, 0) < 0);
+});
+test("dry air lets it snow above freezing, humid air does not", () => {
+  assert.equal(phaseOf(...Object.values(pick(splitHour(3, 45, 2, 760)))), "snow");
+  assert.equal(phaseOf(...Object.values(pick(splitHour(3, 98, 2, 760)))), "rain");
+  assert.equal(phaseOf(...Object.values(pick(splitHour(1, 97, 2, 760)))), "mix");
+  function pick({ snowMm, rainMm }) { return { snowMm, rainMm }; }
+});
+test("snow share is a half at the threshold and falls with warmth", () => {
+  near(snowShare(HALF_SNOW_TW), 0.5, 1e-9);
+  assert.ok(snowShare(-2) > 0.99 && snowShare(3) < 0.02);
+});
+test("colder snow is lighter", () => assert.ok(newSnowDensity(-10) < newSnowDensity(-1)));
+test("snow line lies between bands, or outside them", () => {
+  near(snowLine([1000, 2000], [HALF_SNOW_TW + 3, HALF_SNOW_TW - 3]), 1500, 1);
+  assert.ok(snowLine([1000, 2000], [-5, -10]) < 1000);
+  assert.ok(snowLine([1000, 2000], [9, 4]) > 2000);
+  assert.equal(snowLine([1000, 2000], [null, 4]), null);
+});
+test("the pack grows, settles and melts away", () => {
+  const storm = run(24, { snowMm: 2 });
+  const depths = snowpack([...storm, ...run(240), ...run(480, { temp: 6 })]);
+  assert.ok(depths[23] > 40 && depths[23] < 70);
+  assert.ok(depths[263] < depths[23] && depths[263] > 10);
+  assert.equal(depths.at(-1), 0);
+});
+test("surface tells powder, ice and wet snow apart", () => {
+  const base = run(200, { snowMm: 0.5, snowCm: 0.05 });
+  const at = (extra) => { const h = [...base, ...extra]; return surface(h, h.map(() => 80), h.length - 1).key; };
+  assert.equal(at(run(24, { snowCm: 1, snowMm: 1 })), "powder");
+  assert.equal(at([...run(10, { temp: 4 }), ...run(24, { temp: -6 })]), "icy");
+  assert.equal(at([...run(10, { temp: 4 }), ...run(24, { snowCm: 0.4 })]), "crust");
+  assert.equal(at(run(5, { temp: 1, rainMm: 1 })), "wet");
+  assert.equal(at(run(60, { snowCm: 0 })), "packed");
+  assert.equal(surface(base, base.map(() => 0), 10).key, "bare");
+});
+test("a day can turn from one to the other", () => {
+  const snow = { snowMm: 1, rainMm: 0, phase: "snow" }, rain = { snowMm: 0, rainMm: 1, phase: "rain" }, dry = { snowMm: 0, rainMm: 0, phase: null };
+  assert.equal(dayKind([snow, snow, dry, rain, rain]), "snow-rain");
+  assert.equal(dayKind([rain, rain, snow, snow]), "rain-snow");
+  assert.equal(dayKind([dry, dry]), null);
+  assert.equal(dayKind([snow, rain, snow, rain]), "mix");
+});
+test("gaps at the end of the forecast do not become zero degrees", () => {
+  const resort = RESORTS[0];
+  const time = Array.from({ length: 48 }, (_, i) => `2026-12-${24 + Math.floor(i / 24)}T${String(i % 24).padStart(2, "0")}:00`);
+  const fill = (v) => time.map((_, i) => (i < 30 ? v : null));
+  const raw = resort.bands.map(() => ({ hourly: { time, temperature_2m: fill(-3), relative_humidity_2m: fill(90), precipitation: fill(1), wind_speed_10m: fill(9) } }));
+  const out = build(resort, raw, [], "2026-12-24T17:10");
+  assert.equal(out.bands[0].now.time, "2026-12-24T17:00");
+  assert.equal(out.bands[0].days[1].high, -3);
+  assert.equal(out.bands[0].days[1].hours.length, 6);
+  assert.equal(build(resort, raw, null, "2026-12-24T17:10").bands[0].snow.surface, null);
+});

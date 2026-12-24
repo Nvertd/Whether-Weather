@@ -1,3 +1,37 @@
 # Whether Weather
 
 Snow, rain or a mix, hour by hour and at every altitude of the mountain.
+
+A static web page with no build step, no server and no keys. For now it covers one resort, Hakuba Happo One.
+
+## Run it
+
+```
+npm start   # http://localhost:8080
+npm test    # needs Node 20 or newer
+```
+
+To publish it, serve this folder from any static host.
+
+## Where things are
+
+| File | What it does |
+|---|---|
+| `js/resorts.js` | Resorts and their altitudes. Add a resort here. |
+| `js/api.js` | Requests and the browser cache |
+| `js/physics.js` | Rain or snow, new snow depth, snowpack, surface |
+| `js/model.js` | Raw answers to hours and days for each altitude |
+| `js/app.js` | The page |
+
+## Data
+
+- [Open-Meteo](https://open-meteo.com/) forecast API: 14 days ahead and 7 back, for each altitude. Free for non-commercial use, up to 10,000 calls a day per visitor's address. One request here counts as several calls because it asks for five altitudes and many values.
+- Open-Meteo historical forecast API: hourly weather since 1 November, kept in the browser for the day.
+- Japan Meteorological Agency, AMeDAS station 48141 (Hakuba, 701 m): measured snow depth. These files serve JMA's own website and may change without notice. The page works without them.
+
+## How the numbers are made
+
+- **Rain or snow:** the wet-bulb temperature at each altitude gives the snow share of each hour's precipitation (Wang et al. 2019, half and half at +0.8 °C). Above 85% counts as snow, below 15% as rain, and the rest as a mix.
+- **New snow depth:** density depends on temperature (Hedstrom and Pomeroy 1998), so colder snow is deeper for the same water.
+- **Snow on the ground:** an estimate that starts from bare ground on 1 November, adds snow, settles it, and melts 4 mm of water per degree and day. It leaves out grooming, snowmaking, wind drift and slope direction.
+- **Surface:** rules over the last week's thaw, rain, new snow and wind, in `surface()`.

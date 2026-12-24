@@ -1,0 +1,38 @@
+// Line icons on a 24 grid. The classes s and r take the snow and rain colors.
+const CLOUD = '<path d="M7 15a4 4 0 0 1-.4-8A5.500 5.500 0 0 1 17 6.600 4.200 4.200 0 0 1 17.500 15"/>';
+const flake = (x, y) => `<path class="s" d="M${x - 1.6} ${y - 1}l3.200 2M${x + 1.6} ${y - 1}l-3.200 2M${x} ${y - 1.9}v3.800"/>`;
+const drop = (x, y) => `<path class="r" d="M${x + 0.7} ${y - 2}l-1.400 4"/>`;
+const SUN = '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M5.600 18.400L7 17M17 7l1.400-1.400"/>';
+const MOON = '<path d="M19 14.500A8 8 0 0 1 9.500 5a7.500 7.500 0 1 0 9.500 9.500z"/>';
+
+const ART = {
+  sun: SUN, moon: MOON,
+  partly: '<path d="M8 3v1.500M2.500 8.500H4M4.100 4.600l1 1M11.900 4.600l-1 1"/><path d="M4.800 10.500A3.500 3.500 0 1 1 11.400 8"/><path d="M8.500 19a3.500 3.500 0 0 1-.2-7 4.800 4.800 0 0 1 9.200-.2A3.700 3.700 0 0 1 18 19z"/>',
+  partlynight: '<path d="M10.500 5.500A4 4 0 0 1 6 3a5 5 0 0 0-2 7.500"/><path d="M8.500 19a3.500 3.500 0 0 1-.2-7 4.800 4.800 0 0 1 9.200-.2A3.700 3.700 0 0 1 18 19z"/>',
+  cloud: '<path d="M7 18a4 4 0 0 1-.4-8A5.500 5.500 0 0 1 17 9.600a4.200 4.200 0 0 1 .5 8.400z"/>',
+  fog: '<path d="M7 13a4 4 0 0 1 0-7.500A5.500 5.500 0 0 1 17 6a3.600 3.600 0 0 1 1 7M4 17h16M7 20.500h10"/>',
+  thunder: `${CLOUD}<path d="M12.500 11.500L9.500 16.500h4l-2 4.500"/>`,
+  snow: `${CLOUD}${flake(8, 19.5)}${flake(15.5, 19.5)}`,
+  rain: `${CLOUD}${drop(8, 19)}${drop(12, 20)}${drop(16, 19)}`,
+  mix: `${CLOUD}${flake(8, 19.5)}${drop(15.5, 19.5)}`,
+  refresh: '<path d="M20 11a8 8 0 0 0-14.300-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14.300 4L20 15M20 20v-5h-5"/>',
+  chevron: '<path d="M6 9l6 6 6-6"/>',
+  arrow: '<path d="M12 20V4M6 10l6-6 6 6"/>',
+};
+export const icon = (name, cls = "", style = "") =>
+  `<svg class="icon ${cls}"${style ? ` style="${style}"` : ""} viewBox="0 0 24 24" aria-hidden="true">${ART[name]}</svg>`;
+
+/** Icon and words for the sky, or for what is falling from it. */
+export function sky(phase, code, day = true) {
+  if (phase) {
+    return {
+      snow: ["snow", "Snow"], rain: ["rain", "Rain"], mix: ["mix", "Rain and snow"],
+      "snow-rain": ["mix", "Snow, then rain"], "rain-snow": ["mix", "Rain, then snow"],
+    }[phase];
+  }
+  if (code >= 95) return ["thunder", "Thunder"];
+  if (code === 45 || code === 48) return ["fog", "Fog"];
+  if (code === 0 || code === 1) return [day ? "sun" : "moon", code ? "Mostly clear" : "Clear"];
+  if (code === 2) return [day ? "partly" : "partlynight", "Partly cloudy"];
+  return ["cloud", "Cloudy"];
+}
