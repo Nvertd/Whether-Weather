@@ -17,6 +17,7 @@ export const RESORTS = [
     seasonEnd: "06-30",
     main: 1400, // the lift station at the top of the main run: the page opens on it
     model: "models/happo-one.glb", // 3D mountain: x east, z south, y altitude times the scale in its extras
+    ground: "models/happo-one-ground.json", // true heights far around the resort, for the shadows on the model
     bands: [
       { m: 760, name: "Happo", lift: "gondola base", at: [36.70183, 137.83702] },
       { m: 1210, name: "Kitaone Kogen", lift: "Kitaone quad", at: [36.71002, 137.81955] },

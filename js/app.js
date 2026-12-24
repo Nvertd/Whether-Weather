@@ -5,7 +5,7 @@ import { icon, sky } from "./icons.js";
 import { startSearch } from "./search.js";
 import { tempColor, windColor, gradient, UV } from "./scales.js";
 import { CHOICES, units, setUnit, unit, deg, metres, roughly, roughNumber, far, windNumber, snowAmount, rainAmount, snowNumber, rainNumber, depthIn, deep, pressure, clock, hourName } from "./units.js";
-import { moonEvents, moonHeight, moonPhase } from "./moon.js";
+import { moonAt, moonEvents, moonHeight, moonPhase, passage, sunAt } from "./moon.js";
 import { ring, skyCircle, moonFace, phaseName, chanceBars, trend, depthChart } from "./gfx.js";
 
 const resort = RESORTS[0];
@@ -32,6 +32,7 @@ const state = {
 /* ---- Words and numbers ---- */
 const dash = "–";
 const DIRS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+const SIDES = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"];
 const from = (d) => (d == null ? "" : DIRS[Math.round(d / 45) % 8]);
 const fmt = (day, options) => new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", ...options }).format(new Date(`${day}T00:00Z`));
 const dayName = (day) => (day === state.view.today ? "Today" : day === addDays(state.view.today, 1) ? "Tomorrow" : fmt(day, { weekday: "short", day: "numeric" }));
@@ -179,11 +180,14 @@ const bandList = () => resort.bands.map((b, n) => {
 mountain.innerHTML = `<div class="title"><h2>The mountain now</h2>${info("About the fog bars", '<div class="about"></div>')}</div>
   <div class="scene">
     <button class="tag tag-zero"></button><button class="tag tag-snow"></button><div class="tag tag-wind"><button data-wind="open"></button><button data-wind="ground"></button></div>
+    <button class="body" data-body="sun" hidden></button><button class="body" data-body="moon" hidden></button>
     <div class="bands">${bandList()}</div>
     <div class="views" hidden>
       <button class="iconbtn" data-look="1.25" aria-label="Closer">${icon("plus")}</button>
       <button class="iconbtn" data-look="0.8" aria-label="Farther">${icon("minus")}</button>
       <button class="iconbtn" data-look="home" aria-label="First view">${icon("home")}</button>
+      <button class="iconbtn" data-show="wind" aria-label="Wind" data-tip="Show or hide the wind">${icon("wind")}</button>
+      <button class="iconbtn" data-show="sky" aria-label="Sun and moon" data-tip="Show or hide the sun, the moon and the mountain shadows">${icon("sunmoon")}</button>
       <svg class="compass" viewBox="0 0 44 44" role="img" aria-label="North"><g class="rose"><path d="M22 14l6 17-6-4-6 4z"/><text x="22" y="11">N</text></g></svg>
     </div>
     <div class="credits" hidden><span>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, Copernicus, ESA</span>${info("About the 3D model", '<p class="credit"></p>', "up")}</div>
@@ -212,6 +216,25 @@ function unfold(open) {
   model?.draw();
 }
 let model = null; // the running 3D view
+const visible = { wind: read("show:wind") !== "no", sky: read("show:sky") !== "no" }; // what the person left on
+function drawSwitches() {
+  for (const button of mountain.querySelectorAll("[data-show]")) button.setAttribute("aria-pressed", visible[button.dataset.show]);
+}
+drawSwitches();
+
+/** The moment of a time at the resort, like "2026-12-24T20:00". */
+const momentOf = (time) => { const ms = Date.parse(`${time}Z`); return ms - (Date.parse(`${localTime(resort.timezone, new Date(ms))}Z`) - ms); };
+/** Sun and moon at the hour shown, and right now when that is now. */
+function skyAt(time) {
+  const ms = time ? momentOf(time) : Date.now(), { at } = resort;
+  const sky = { sun: sunAt(ms, at), moon: moonAt(ms, at), phase: moonPhase(ms), sunPath: passage(sunAt, ms, at), moonPath: passage(moonAt, ms, at) };
+  for (const [key, name] of [["sun", "Sun"], ["moon", phaseName(sky.phase)]]) {
+    const el = mountain.querySelector(`[data-body="${key}"]`), { height, azimuth } = sky[key];
+    el.dataset.tip = `${name}, ${Math.round(height)}° above the horizon in the ${SIDES[Math.round(azimuth / 45) % 8]}. A mountain can still hide it.`;
+    el.setAttribute("aria-label", `${name}, ${Math.round(height)}° up`);
+  }
+  return sky;
+}
 
 function fillMountain() {
   const { bands, nowIndex } = state.view, at = shownIndex(), h = bands[state.band].hours[at];
@@ -243,8 +266,8 @@ function fillMountain() {
     el.dataset.tip = NOTES[name];
   }
   const m = state.station?.latest;
-  mountain.querySelector(".about").innerHTML = `<p><b>Fog</b> is a chance, and a full bar is 100%. ${NOTES.Fog} It is weakest low down, where the model’s mountain can be higher than the real one.</p><p>The slider changes the time of the boxes and the 3D view. The rest of this page stays at now.${m ? ` Recorded in ${resort.station.name} (${metres(resort.station.m)}) at ${clock(m.time)}: <b>${snowAmount(m.depth)}</b>.` : ""} See also the <a href="${resort.report}">resort’s own report</a>.</p>`;
-  model?.update({ line: h.line, freezing: h.freezing, winds });
+  mountain.querySelector(".about").innerHTML = `<p><b>Fog</b> is a chance, and a full bar is 100%. ${NOTES.Fog} It is weakest low down, where the model’s mountain can be higher than the real one.</p><p><b>Sun and moon</b> are drawn small, in their true directions, with dotted lines for their way over the sky. The shadows are worked out from the real mountains for 30 km to the west and 75 km to the east, then painted on the model, which is taller than real. They leave out clouds and the shadows of trees.</p><p>The slider changes the time of the boxes and the 3D view. The rest of this page stays at now.${m ? ` Recorded in ${resort.station.name} (${metres(resort.station.m)}) at ${clock(m.time)}: <b>${snowAmount(m.depth)}</b>.` : ""} See also the <a href="${resort.report}">resort’s own report</a>.</p>`;
+  model?.update({ line: h.line, freezing: h.freezing, winds, sky: skyAt(at === nowIndex ? null : h.time) });
 }
 async function startModel() {
   try {
@@ -253,6 +276,7 @@ async function startModel() {
     mountain.querySelector(".views").hidden = mountain.querySelector(".credits").hidden = false;
     mountain.querySelector(".credit").textContent = `${model.copyright} Heights are exaggerated.`;
     model.theme(document.documentElement.dataset.theme);
+    model.show(visible);
     fillMountain();
   } catch (error) { console.warn(error); } // no WebGL or no model: the labels stay a list
 }
@@ -632,6 +656,13 @@ $("app").addEventListener("click", (event) => {
     const open = fold.getAttribute("aria-expanded") !== "true";
     if (!open && resort.bands[state.band].folded) { state.band -= 1; draw(); } // the choice moves to the altitude that stays
     return unfold(open);
+  }
+  const part = event.target.closest("[data-show]")?.dataset.show;
+  if (part) {
+    visible[part] = !visible[part];
+    save(`show:${part}`, visible[part] ? "yes" : "no");
+    drawSwitches();
+    return model.show({ [part]: visible[part] });
   }
   const step = event.target.closest("[data-step]");
   if (step) return showHour(shownIndex() - state.view.nowIndex + +step.dataset.step);

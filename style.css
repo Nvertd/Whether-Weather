@@ -163,6 +163,9 @@ button.place:hover { background: var(--raise); } button.place:focus-visible { ou
 .tag-snow { background: var(--ink); color: var(--bg); }
 .tag-wind { background: var(--surface); color: var(--ink); } .tag-wind button { display: inline-flex; align-items: center; justify-content: space-between; gap: 5px; margin-right: 10px; } .solid .tag-wind button { margin: 0; } .solid .tag-wind button span:first-child { flex: 1; text-align: left; } .tag-wind button[hidden] { display: none; }
 .tag-zero { background: var(--focus); color: var(--surface); }
+.views [aria-pressed="true"] { color: var(--ink); background: var(--line); } .views [data-show] { border-radius: 0; } .views [data-show][aria-pressed="false"] .icon { opacity: .55; }
+.solid.nowind .tag-wind { display: none; }
+.body { display: none; } .solid .body:not([hidden]) { display: block; position: absolute; left: 0; top: 0; width: 36px; height: 36px; border-radius: 50%; cursor: help; }
 .compass { width: 44px; height: 44px; }
 .compass path { fill: var(--muted); } .compass text { fill: var(--ink); font-size: 11px; font-weight: 800; text-anchor: middle; }
 .compass .rose { rotate: var(--turn, 0deg); transform-origin: 22px 22px; }

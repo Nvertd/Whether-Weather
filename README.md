@@ -55,6 +55,7 @@ The credits in the model's `asset.copyright` (Copernicus, OpenStreetMap, ESA Wor
   - At three valley and lake stations that measure visibility (Oku-Nikko, Karuizawa, Lake Kawaguchi) it was no better than the average at giving the chance of less than 1 km.
   - The test used the first hours of each model run, not forecasts made days ahead, and no station on Happo One.
 - **Visibility:** one value for the grid cell, so it is the same at every altitude and can disagree with the fog chance. It is only in the hourly table.
+- **Sun, moon and shadows:** `js/moon.js` gives their directions (within 0.02° for the sun and 0.3° for the moon of PyEphem, December 2026 to May 2027). `js/shade.js` compares them with the skyline of `models/happo-one-ground.json`, true heights from Copernicus DEM up to 75 km away, for a spot every 30 m. `js/mountain.js` lays the result over the model as a small picture. Clouds and the shadows of trees are left out.
 - **Time slider:** `showHour()` in `js/app.js` sets one hour, and the boxes and 3D view read that hour from the same `hours` list as the Forecast tab.
 - **Rain or snow:** the wet-bulb temperature at each altitude gives the snow share of each hour's precipitation (Wang et al. 2019, half and half at +0.8 °C). Above 85% counts as snow, below 15% as rain, and the rest as a mix.
 - **New snow depth:** density depends on temperature (Hedstrom and Pomeroy 1998), so colder snow is deeper for the same water.

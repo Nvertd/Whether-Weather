@@ -3,6 +3,7 @@
 // The labels are plain buttons. Without WebGL or the model they show as a list.
 import * as T from "../vendor/three.js";
 import { windColor } from "./scales.js";
+import { readGround } from "./shade.js";
 
 const COLORS = {
   dark: { sky: "#e6eefb", ground: "#4a4d55", freezing: "#6f86ff" },
@@ -19,7 +20,7 @@ async function bytes(url) {
 }
 
 /**
- * Starts the 3D view in `box`, which already holds the labels ([data-band]), tags (.tag-snow, .tag-zero, .tag-wind) and a .compass. Returns { update, theme, look }.
+ * Starts the 3D view in `box`, which already holds the labels ([data-band]), tags (.tag-snow, .tag-zero, .tag-wind), a .compass, and a [data-body] for the sun and the moon. Returns { update, theme, look, show }.
  */
 export async function startMountain(box, resort, url) {
   const gltf = await new T.GLTFLoader().parseAsync(await bytes(url), "");
@@ -42,20 +43,26 @@ export async function startMountain(box, resort, url) {
   const lines = { uSnow: { value: -1e6 }, uZero: { value: -1e6 }, uZeroColor: { value: new T.Color() } };
   // The snow line is dark with a white rim, so that it shows on snow and rock, and all white on the dark sides.
   const drawn = new Set();
-  for (const name of ["terrain", "base", "runs"]) {
+  /* Sun and shade lie over the model as a small picture, seen from straight above. It changes with the time and not with the view, so turning stays quick. */
+  const CELL = 30; // metres for each dot of it
+  const shade = { uShade: { value: null }, uShadeBox: { value: [0, 0, 1, 1] }, uLit: { value: new T.Color(1, 1, 1) }, uDark: { value: new T.Color(1, 1, 1) } };
+  for (const name of ["terrain", "base", "runs", "trees"]) {
     model.getObjectByName(name)?.traverse((o) => {
       if (!o.isMesh) return;
       if (!o.geometry.attributes.normal) o.material.flatShading = true;
       if (drawn.has(o.material)) return;
       drawn.add(o.material);
+      o.material.customProgramCacheKey = () => (name === "trees" ? "trees" : "ground"); // no lines on the trees
       o.material.onBeforeCompile = (s) => {
-        Object.assign(s.uniforms, lines);
+        Object.assign(s.uniforms, lines, shade);
         s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vSpot;")
           .replace("#include <begin_vertex>", "#include <begin_vertex>\nvSpot = (modelMatrix * vec4(position, 1.0)).xyz;");
-        s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vSpot; uniform float uSnow, uZero; uniform vec3 uZeroColor;")
+        s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vSpot; uniform float uSnow, uZero; uniform vec3 uZeroColor; uniform sampler2D uShade; uniform vec4 uShadeBox; uniform vec3 uLit, uDark;")
           .replace("#include <opaque_fragment>", `#include <opaque_fragment>
+            gl_FragColor.rgb *= mix(uDark, uLit, texture2D(uShade, (vSpot.xz - uShadeBox.xy) * uShadeBox.zw).r);
             float px = max(fwidth(vSpot.y), 0.001);
             float a = abs(vSpot.y - uZero) / px, b = abs(vSpot.y - uSnow) / px;
+            ${name === "trees" ? "a = b = 99.0;" : ""}
             if (fract((vSpot.x + vSpot.z) / 150.0) > 0.68) b = 99.0; // dashes, so it isn't taken for a run
             gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.0), 0.9 * (1.0 - smoothstep(3.0, 4.5, min(a, b))));
             gl_FragColor.rgb = mix(gl_FragColor.rgb, uZeroColor, 1.0 - smoothstep(1.3, 2.3, a));
@@ -114,6 +121,7 @@ export async function startMountain(box, resort, url) {
   const W = box3.x1 - box3.x0, D = box3.z1 - box3.z0;
   ray.set(new T.Vector3((box3.x0 + box3.x1) / 2, 1e5, (box3.z0 + box3.z1) / 2), down);
   const foot = ray.intersectObject(terrain, true)[0]?.point ?? spots[0];
+  const blowing = {}; // which winds are known for the hour
   const REACH = 280, near = outlineTop(foot, REACH); // the highest ground that an arrow can touch as it turns
   const HIGH = { ground: near + 150, open: near + 560 };
   const arrows = Object.fromEntries(["open", "ground"].map((key) => {
@@ -177,10 +185,100 @@ export async function startMountain(box, resort, url) {
       .sort((a, b) => a.on - b.on); // the chosen one on top
   }
 
+  /* Sun and moon: on a small dome over the middle, in their true directions. Their size and distance are only signs. */
+  const DOME = 1000, crown = foot.clone().setY(outlineTop(foot, DOME) + 60);
+  const onDome = ({ height, azimuth }) => {
+    const h = (height * Math.PI) / 180, a = (azimuth * Math.PI) / 180;
+    return new T.Vector3(Math.sin(a) * Math.cos(h), Math.sin(h), -Math.cos(a) * Math.cos(h)).multiplyScalar(DOME).add(crown);
+  };
+  const DOTS = 60, turned = new T.Matrix4();
+  const bodies = Object.fromEntries([["sun", 88], ["moon", 78]].map(([key, size]) => {
+    const ball = new T.Mesh(new T.SphereGeometry(size, 32, 24), new T.MeshBasicMaterial({ vertexColors: key === "moon" }));
+    const halo = new T.Mesh(new T.SphereGeometry(size * 1.4, 32, 24), new T.MeshBasicMaterial({ transparent: true, opacity: 0.3, depthWrite: false }));
+    const path = new T.InstancedMesh(new T.SphereGeometry(13, 8, 6), new T.MeshBasicMaterial(), DOTS);
+    path.frustumCulled = false;
+    for (const o of [ball, halo, path]) { o.visible = false; scene.add(o); }
+    return [key, { ball, halo, path, el: box.querySelector(`[data-body="${key}"]`) }];
+  }));
+  /** Colors the moon as it looks from the ground. The ball always turns this side to the viewer. */
+  function drawPhase(phase) {
+    const { geometry } = bodies.moon.ball, n = geometry.attributes.normal, turn = phase * 2 * Math.PI, color = [];
+    for (let i = 0; i < n.count; i++) color.push(...(n.getX(i) * Math.sin(turn) - n.getZ(i) * Math.cos(turn) > 0 ? [0.93, 0.91, 0.82] : [0.1, 0.12, 0.2]));
+    geometry.setAttribute("color", new T.Float32BufferAttribute(color, 3));
+  }
+  const shown = { wind: true, sky: true };
+  let sky = null, ground = null, fetched = false;
+
+  const wide = Math.ceil((box3.x1 - box3.x0) / CELL) + 1, deep = Math.ceil((box3.z1 - box3.z0) / CELL) + 1;
+  const picture = new T.DataTexture(new Uint8Array(wide * deep), wide, deep, T.RedFormat);
+  picture.minFilter = picture.magFilter = T.LinearFilter;
+  picture.needsUpdate = true;
+  shade.uShade.value = picture;
+  shade.uShadeBox.value = [box3.x0 - CELL / 2, box3.z0 - CELL / 2, 1 / (wide * CELL), 1 / (deep * CELL)];
+
+  /** How bright the light and the shade are: warm by a low sun, blue at night, and a little brighter under a full moon. */
+  function lightOf({ sun, moon, phase }) {
+    const day = Math.min(1, Math.max(0, (sun.height + 6) / 6)), high = Math.min(1, Math.max(0, sun.height / 15));
+    const full = moon.height > 0 ? (1 - Math.cos(phase * 2 * Math.PI)) / 2 : 0;
+    const mix = (a, b, f) => a.map((v, i) => v + (b[i] - v) * f);
+    const dark = mix([0.13, 0.16, 0.27], [0.27, 0.33, 0.48], day);
+    if (sun.height > -0.3) return { from: sun, lit: mix([1.05, 0.72, 0.45], [1.12, 1.07, 0.98], high), dark };
+    return full > 0.1 ? { from: moon, lit: mix(dark, [0.36, 0.42, 0.6], full * (1 - day)), dark } : { from: null, lit: dark, dark };
+  }
+  let running = false, wanted = null;
+  /** Works out the shade in small steps between frames, so that a slow phone can go on turning the model. A newer time waits until the running one shows. */
+  function castShade() {
+    if (!sky || !shown.sky || !ground) { shade.uLit.value.setRGB(1, 1, 1); shade.uDark.value.setRGB(1, 1, 1); wanted = null; draw(); return; }
+    wanted = lightOf(sky);
+    if (!running) step();
+  }
+  function step() {
+    const { from, lit, dark } = wanted, next = new Uint8Array(wide * deep);
+    wanted = null;
+    running = true;
+    let row = from ? 0 : deep;
+    const work = () => {
+      const end = performance.now() + 7;
+      for (; row < deep && performance.now() < end; row++) {
+        for (let i = 0; i < wide; i++) next[row * wide + i] = 255 * ground.light(box3.x0 + i * CELL, box3.z0 + row * CELL, from.azimuth, from.height);
+      }
+      if (row < deep) { setTimeout(work); return; }
+      running = false;
+      if (shown.sky) {
+        picture.image.data.set(next);
+        picture.needsUpdate = true;
+        shade.uLit.value.setRGB(...lit); shade.uDark.value.setRGB(...dark);
+        draw();
+      }
+      if (wanted) step();
+    };
+    work();
+  }
+  function drawSky() {
+    for (const key of ["sun", "moon"]) {
+      const { ball, halo, path } = bodies[key], at = sky?.[key], on = shown.sky && at?.height > 0;
+      ball.visible = halo.visible = Boolean(on);
+      path.visible = Boolean(sky && shown.sky);
+      if (on) { ball.position.copy(onDome(at)); halo.position.copy(ball.position); }
+      if (!sky) continue;
+      const way = sky[`${key}Path`], gap = Math.max(3, way.length / DOTS); // half an hour, or more on a long way
+      path.count = Math.min(DOTS, Math.ceil(way.length / gap));
+      for (let i = 0; i < path.count; i++) { const v = onDome(way[Math.floor(i * gap)]); path.setMatrixAt(i, turned.makeTranslation(v.x, v.y, v.z)); }
+      path.instanceMatrix.needsUpdate = true;
+    }
+    if (sky) drawPhase(sky.phase);
+    if (shown.sky && !fetched) {
+      fetched = true;
+      bytes(resort.ground).then((data) => { ground = readGround(JSON.parse(new TextDecoder().decode(data))); castShade(); }).catch((error) => console.warn(error)); // the rest works without shadows
+    }
+    castShade();
+  }
+
   const controls = new T.OrbitControls(camera, canvas);
   Object.assign(controls, { enableZoom: false, enablePan: false, enableDamping: false, minPolarAngle: 0.5, maxPolarAngle: 1.45, rotateSpeed: 0.6 });
   canvas.style.touchAction = "pan-y"; // a finger moving up or down still scrolls the page
   outline.push(arrows.open.group.position.clone().add(new T.Vector3(0, 130, 0))); // the arrow must fit in the view too
+  outline.push(crown.clone().add(new T.Vector3(0, DOME, 0))); // and the top of the dome
   const middle = new T.Vector3((box3.x0 + box3.x1) / 2, box3.y0 + (box3.y1 - box3.y0) * 0.42, (box3.z0 + box3.z1) / 2);
   let zoom = 1;
 
@@ -246,24 +344,30 @@ export async function startMountain(box, resort, url) {
     sun.position.set(Math.sin(az) * 3000, 2400, Math.cos(az) * 3000);
     camera.updateMatrixWorld(); // turning has moved it
     drawLines();
+    bodies.moon.ball.quaternion.copy(camera.quaternion);
     renderer.render(scene, camera);
     place2d();
   }
 
   /** Puts the labels and tags where the model is now. */
   function place2d() {
-    const H = box.clientHeight, blown = Object.values(arrows).filter((a) => a.group.visible);
+    const H = box.clientHeight, blown = shown.wind ? Object.values(arrows).filter((a) => a.group.visible) : [], buttons = box.querySelector(".views").offsetHeight;
+    for (const { el, ball } of Object.values(bodies)) {
+      el.hidden = !ball.visible;
+      if (ball.visible) { const [x, y] = screen(ball.position); el.style.transform = `translate(${(x - 18).toFixed(1)}px, ${(y - 18).toFixed(1)}px)`; }
+    }
     const right = box.clientWidth, list = box.querySelector(".bands"), left = list.offsetLeft + list.offsetWidth + 4, taken = []; // the boxes cover what is left of them
     if (blown.length) { // one label for both winds, always just above the upper arrow, over the lines and dots
       const upper = blown.reduce((a, b) => (b.group.position.y > a.group.position.y ? b : a)), el = box.querySelector(".tag-wind"), w = el.offsetWidth, h = el.offsetHeight;
       const edge = [[0, 0, -290], [0, 112, -30], [0, 38, 300]].map((v) => screen(upper.group.localToWorld(new T.Vector3(...v))));
-      const y = Math.max(0, Math.min(...edge.map((e) => e[1])) - h - 10), room = right - (y < 185 ? 50 : 0) - w;
+      const y = Math.max(0, Math.min(...edge.map((e) => e[1])) - h - 10), room = right - (y < buttons + 8 ? 50 : 0) - w;
       const x = Math.min(room, screen(upper.group.position)[0] - w / 2);
       el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
       taken.push({ x, y, w, h });
       for (const { group } of blown) { const [ax, ay] = screen(group.position), r = Math.hypot(edge[0][0] - edge[2][0], edge[0][1] - edge[2][1]) / 2; taken.push({ x: ax - r, y: ay - 12, w: 2 * r, h: 24 }); }
     }
 
+    const edgeAt = (y) => (y < buttons + 8 ? right - 50 : right); // the buttons are up there
     const put = [];
     for (const tag of [tags.zero, tags.snow]) {
       if (tag.m == null) continue;
@@ -271,9 +375,14 @@ export async function startMountain(box, resort, url) {
       for (const q of tag.points) { const s = screen(q); if (!best || s[0] > best[0]) best = s; if (!least || s[0] < least[0]) least = s; }
       const w = tag.el.offsetWidth, h = tag.el.offsetHeight;
       const covers = ([x, y]) => taken.some((t) => x < t.x + t.w && x + w > t.x && y < t.y + t.h && y + h > t.y);
-      if (best && covers([Math.min(right - w, best[0] + 8), best[1] - h / 2]) && !covers([least[0] - w - 8, least[1] - h / 2])) best = [least[0] - w - 16, least[1]]; // a wind label is there
+      if (best && covers([Math.min(edgeAt(best[1] - h / 2) - w, best[0] + 8), best[1] - h / 2]) && !covers([least[0] - w - 8, least[1] - h / 2])) best = [least[0] - w - 16, least[1]]; // a wind label is there
       best ??= tag.m * up > box3.y1 ? [right - w - 64, 52] : [right - w - 8, H - 70]; // the line is above or below the mountain: beside the buttons, or over the credits
-      put.push({ el: tag.el, x: Math.max(left, Math.min(right - w, best[0] + 8)), y: Math.min(H - h, Math.max(0, best[1] - h / 2)), h });
+      put.push({ el: tag.el, x: Math.max(left, Math.min(right - w, best[0] + 8)), y: Math.min(H - h, Math.max(0, best[1] - h / 2)), w, h });
+    }
+    for (const t of put) {
+      const wind = blown.length && taken[0]; // never under the wind label: just below it instead
+      if (wind && t.x < wind.x + wind.w && t.x + t.w > wind.x && t.y < wind.y + wind.h && t.y + t.h > wind.y) t.y = wind.y + wind.h + 3;
+      t.x = Math.max(left, Math.min(edgeAt(t.y) - t.w, t.x));
     }
     if (put.length === 2 && Math.abs(put[0].y - put[1].y) < put[0].h + 4) { // the freezing level is the higher one
       const mid = (put[0].y + put[1].y) / 2, half = (put[0].h + 4) / 2;
@@ -284,7 +393,7 @@ export async function startMountain(box, resort, url) {
   }
 
   controls.addEventListener("change", draw);
-  new ResizeObserver(frame).observe(box);
+  new ResizeObserver(() => { frame(); render(); }).observe(box); // drawn at once, because a new size empties the canvas
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) draw(); }).observe(box);
   document.addEventListener("visibilitychange", draw);
 
@@ -296,7 +405,9 @@ export async function startMountain(box, resort, url) {
     /** Call it when the labels have changed. */
     draw() { place2d(); draw(); },
     /** The weather to show: snow line and freezing level in metres, winds as { wind, dir } in km/h or null. */
-    update({ line, freezing, winds }) {
+    update({ line, freezing, winds, sky: now }) {
+      sky = now;
+      drawSky();
       for (const [tag, m, uniform] of [[tags.snow, line, lines.uSnow], [tags.zero, freezing, lines.uZero]]) {
         if (tag.m === m) continue;
         tag.m = m;
@@ -305,8 +416,9 @@ export async function startMountain(box, resort, url) {
       }
       for (const [key, { group, skin }] of Object.entries(arrows)) {
         const w = winds[key];
-        group.visible = w?.dir != null;
-        if (!group.visible) continue;
+        blowing[key] = w?.dir != null;
+        group.visible = blowing[key] && shown.wind;
+        if (!blowing[key]) continue;
         group.rotation.y = (-(w.dir + 180) * Math.PI) / 180;
         group.updateMatrixWorld();
         skin.color.set(windColor(w.wind)).offsetHSL(0, 0.12, -0.17); // stronger than the chips, to stand out from the snow
@@ -314,10 +426,24 @@ export async function startMountain(box, resort, url) {
       place2d(); // the labels are new, and drawing can take a moment
       draw();
     },
+    /** Shows or hides the wind, or the sun and the moon with their shade: show({ wind: false }). */
+    show(change) {
+      Object.assign(shown, change);
+      for (const [key, { group }] of Object.entries(arrows)) group.visible = Boolean(blowing[key]) && shown.wind;
+      box.classList.toggle("nowind", !shown.wind);
+      if (change.sky != null) drawSky();
+      place2d();
+      draw();
+    },
     theme(name) {
       const c = COLORS[name];
       const css = getComputedStyle(document.documentElement);
       paint.pin.set(css.getPropertyValue("--pin").trim()); paint.rim.set(css.getPropertyValue("--bg").trim());
+      for (const key of ["sun", "moon"]) {
+        const color = css.getPropertyValue(`--${key}`).trim();
+        bodies[key].path.material.color.set(color); bodies[key].halo.material.color.set(color);
+      }
+      bodies.sun.ball.material.color.set("#ffc53d");
       hemi.color.set(c.sky); hemi.groundColor.set(c.ground);
       lines.uZeroColor.value.set(c.freezing);
       draw();

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { moonEvents, moonHeight, moonPhase } from "../js/moon.js";
+import { moonAt, moonEvents, moonHeight, moonPhase, passage, sunAt } from "../js/moon.js";
 
 const HAKUBA = [36.7022, 137.8333], DAY = 864e5, start = Date.parse("2026-12-01T00:00+09:00");
 
@@ -33,4 +33,18 @@ test("the phase is right at known moments", () => {
     const off = Math.abs(moonPhase(Date.parse(at)) - phase);
     assert.ok(Math.min(off, 1 - off) < 0.003, `${at}: ${moonPhase(Date.parse(at))}`);
   }
+});
+
+test("sun and moon stand where PyEphem puts them", () => {
+  const near = (a, b, by) => assert.ok(Math.abs(a - b) <= by, `${a} is not within ${by} of ${b}`);
+  { const got = sunAt(Date.parse("2026-12-25T09:00+09:00"), HAKUBA); near(got.height, 18.02, 0.4); near(got.azimuth, 139.68, 0.5); }
+  { const got = sunAt(Date.parse("2026-12-25T15:00+09:00"), HAKUBA); near(got.height, 14.92, 0.4); near(got.azimuth, 224.75, 0.5); }
+  { const got = moonAt(Date.parse("2026-12-24T20:00+09:00"), HAKUBA); near(got.height, 35.23, 0.4); near(got.azimuth, 81.35, 0.5); }
+  { const got = sunAt(Date.parse("2027-06-21T05:30+09:00"), HAKUBA); near(got.height, 10.03, 0.4); near(got.azimuth, 68.10, 0.5); }
+  { const got = moonAt(Date.parse("2027-06-21T05:30+09:00"), HAKUBA); near(got.height, 4.50, 0.4); near(got.azimuth, 234.72, 0.5); }
+});
+test("a way over the sky runs from rise to set, and at night it is the next one", () => {
+  const noon = Date.parse("2026-12-25T12:00+09:00"), way = passage(sunAt, noon, HAKUBA);
+  assert.ok(way[0].height < 2.5 && way.at(-1).height < 2.5 && way.length > 55 && way.length < 62);
+  assert.deepEqual(passage(sunAt, Date.parse("2026-12-24T22:00+09:00"), HAKUBA).length, way.length);
 });
