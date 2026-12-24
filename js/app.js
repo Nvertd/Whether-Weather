@@ -48,7 +48,7 @@ const NOTES = {
   get Fog() { return `An estimate of how likely this altitude is to be inside cloud, which on a slope is fog. It comes from the forecast humidity at each height, for up to 3 days ahead. It is best for large cloud layers, and weak for thin or patchy fog, valley fog and the exact hour. It says nothing about how thick the fog is.`; },
   "Dew point": "The temperature where this air turns damp. When it is close to the air temperature, expect fog, frost or cloud.",
   "Snow line": "The altitude where falling rain turns to snow. Expect snow above it and rain below it.",
-  get "Freezing level"() { return `The altitude where the air is ${deg(0)}. Snow on the ground can melt below it.`; },
+  get "Freezing level"() { return `The altitude where the air near the ground is ${deg(0)}, worked out from the temperatures at the altitudes shown. It is not the temperature of the soil or the snow. Above it the air is below freezing, and snow can melt below it.`; },
   "Slush": "Rain and snow falling together. It lands wet and heavy.",
   get Visibility() { return `How far you can see, as one value for the whole resort. Falling snow and rain shorten it as well as fog. Under ${far(200)} you can’t make out the next marker pole.`; },
   "UV index": "How fast the sun burns skin. Snow reflects much of it, so slopes get more than this number.",
@@ -182,7 +182,7 @@ const bandList = () => resort.bands.map((b, n) => {
 }).reverse().join("");
 mountain.innerHTML = `<div class="title"><h2>The mountain now</h2>${info("About the bars", '<div class="about"></div>')}</div>
   <div class="scene">
-    <div class="tag tag-zero"></div><div class="tag tag-snow"></div><div class="tag tag-wind"><button data-wind="open"></button><button data-wind="ground"></button></div>
+    <button class="tag tag-zero"></button><button class="tag tag-snow"></button><div class="tag tag-wind"><button data-wind="open"></button><button data-wind="ground"></button></div>
     <div class="bands">${bandList()}</div>
     <div class="views" hidden>
       <button class="iconbtn" data-look="1.25" aria-label="Closer">${icon("plus")}</button>
@@ -231,13 +231,14 @@ function fillMountain() {
   });
   fillTime(at - nowIndex);
   unfold(resort.bands[state.band].folded || !$("fold")?.hidden); // the chosen altitude always shows
-  const level = (cls, name, m, low) => {
+  const level = (cls, name, m, note) => {
     const el = mountain.querySelector(cls);
     el.hidden = m == null;
-    if (m != null) el.innerHTML = `${name} <b>${low ? "below the base" : roughly(m)}</b>`;
+    if (m != null) el.innerHTML = `${name} <b>${m < bands[0].m ? "below the base" : m > bands.at(-1).m ? "above the top" : roughly(m)}</b>`;
+    el.dataset.tip = NOTES[note];
   };
-  level(".tag-snow", "Snow line", h.line, h.line < bands[0].m);
-  level(".tag-zero", `${deg(0)}${unit("temp").slice(1)}`, h.freezing, h.freezing < bands[0].m);
+  level(".tag-snow", "Snow line", h.line, "Snow line");
+  level(".tag-zero", `${deg(0)}${unit("temp").slice(1)}`, h.freezing, "Freezing level");
   // Two winds: near the ground, and in the open air at the most exposed lift.
   const winds = { open: h.open, ground: h.wind == null ? null : { wind: h.wind, dir: h.dir } };
   for (const [key, name] of [["open", "Open air"], ["ground", "Ground"]]) {

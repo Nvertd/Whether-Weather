@@ -159,6 +159,7 @@ button.place:hover { background: var(--raise); } button.place:focus-visible { ou
 .band small { display: block; font-size: .8125rem; color: var(--muted); line-height: 1.25; }
 .tag { display: inline-block; margin: 0 6px 4px 0; padding: 2px 9px; border-radius: 7px; font-size: .8125rem; font-weight: 600; white-space: nowrap; }
 .tag b { font-weight: 800; }
+.tag-zero, .tag-snow { cursor: help; }
 .tag-snow { background: var(--ink); color: var(--bg); }
 .tag-wind { background: var(--surface); color: var(--ink); } .tag-wind button { display: inline-flex; align-items: center; justify-content: space-between; gap: 5px; margin-right: 10px; } .solid .tag-wind button { margin: 0; } .solid .tag-wind button span:first-child { flex: 1; text-align: left; } .tag-wind button[hidden] { display: none; }
 .tag-zero { background: var(--focus); color: var(--surface); }
@@ -171,6 +172,7 @@ button.place:hover { background: var(--raise); } button.place:focus-visible { ou
 .scene.solid canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; }
 .scene.solid canvas:active { cursor: grabbing; }
 .solid .tag { margin: 0; position: absolute; left: 0; top: 0; pointer-events: none; }
+.solid .tag-zero, .solid .tag-snow { pointer-events: auto; }
 .solid .tag-wind { display: grid; gap: 3px; padding: 5px 8px; border-radius: 9px; }
 .solid .tag-wind button { pointer-events: auto; cursor: help; }
 .solid .bands { position: absolute; left: 0; top: 0; bottom: 0; align-content: center; width: 320px; margin: 0; pointer-events: none; } .solid .bands button { pointer-events: auto; }

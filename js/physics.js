@@ -29,20 +29,24 @@ export function phaseOf(snowMm, rainMm, least = 0.1) {
   return share >= 0.85 ? "snow" : share <= 0.15 ? "rain" : "mix";
 }
 
-/** Elevation in metres where rain turns to snow, from wet bulbs at known elevations (lowest first). */
-export function snowLine(metres, wetBulbs) {
+/** The highest elevation in metres where values at known elevations (lowest first) fall below `limit`. */
+export function crossing(metres, values, limit) {
   const LAPSE = 0.006; // °C per metre, outside the known range
   const n = metres.length - 1;
-  if (wetBulbs.some((w) => w == null)) return null;
-  if (wetBulbs[n] > HALF_SNOW_TW) return metres[n] + (wetBulbs[n] - HALF_SNOW_TW) / LAPSE;
+  if (values.some((v) => v == null)) return null;
+  if (values[n] > limit) return metres[n] + (values[n] - limit) / LAPSE;
   for (let i = n - 1; i >= 0; i--) {
-    if (wetBulbs[i] > HALF_SNOW_TW) {
-      const f = (HALF_SNOW_TW - wetBulbs[i]) / (wetBulbs[i + 1] - wetBulbs[i]);
+    if (values[i] > limit) {
+      const f = (limit - values[i]) / (values[i + 1] - values[i]);
       return metres[i] + f * (metres[i + 1] - metres[i]);
     }
   }
-  return Math.max(0, metres[0] - (HALF_SNOW_TW - wetBulbs[0]) / LAPSE);
+  return Math.max(0, metres[0] - (limit - values[0]) / LAPSE);
 }
+/** Where rain turns to snow, from wet bulbs. */
+export const snowLine = (metres, wetBulbs) => crossing(metres, wetBulbs, HALF_SNOW_TW);
+/** Where the air is 0 °C, from air temperatures. */
+export const zeroLine = (metres, temps) => crossing(metres, temps, 0);
 
 /** Splits one hour's precipitation (mm) at a temperature, humidity and elevation. */
 export function splitHour(temp, rh, mm, metres) {

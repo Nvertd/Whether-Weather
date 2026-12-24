@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { wetBulb, snowShare, HALF_SNOW_TW, newSnowDensity, phaseOf, snowLine, snowpack, surface, splitHour } from "../js/physics.js";
+import { wetBulb, snowShare, HALF_SNOW_TW, newSnowDensity, phaseOf, snowLine, zeroLine, snowpack, surface, splitHour } from "../js/physics.js";
 import { build, dayKind, fogAt, recordedHour, windAt } from "../js/model.js";
 import { RESORTS } from "../js/resorts.js";
 
@@ -99,4 +99,14 @@ test("fog is the cloud between the two nearest levels, and missing beyond them",
   assert.deepEqual(fogAt(raw, 700), {});
   assert.equal(fogAt(raw, 1100).b, undefined);
   assert.deepEqual(fogAt(null, 1100), {});
+});
+
+test("the 0 degree line always parts the altitudes above freezing from those below", () => {
+  assert.equal(zeroLine([1000, 2000], [3, -1]), 1750);
+  assert.ok(zeroLine([1000, 2000], [-1, -4]) < 1000);
+  assert.ok(zeroLine([1000, 2000], [6, 2]) > 2000);
+  const resort = RESORTS[0], temps = [2, -1, -2, -4, -5];
+  const raw = temps.map((t) => ({ hourly: { time: ["2026-12-24T17:00"], temperature_2m: [t], relative_humidity_2m: [90], precipitation: [0], freezing_level_height: [1400] } }));
+  const { freezing } = build(resort, raw, [], "2026-12-24T17:10").bands[0].now;
+  assert.ok(freezing > 760 && freezing < 1210);
 });

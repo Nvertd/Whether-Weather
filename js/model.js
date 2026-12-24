@@ -1,5 +1,5 @@
 // Turns the raw answers into hours and days for each band.
-import { splitHour, snowShare, phaseOf, snowLine, snowpack, surface } from "./physics.js";
+import { splitHour, snowShare, phaseOf, snowLine, zeroLine, snowpack, surface } from "./physics.js";
 
 const sum = (list, key) => list.reduce((total, h) => total + (h[key] ?? 0), 0);
 const known = (list, key) => list.map((h) => h[key]).filter((v) => v != null);
@@ -21,7 +21,7 @@ function readHours(raw, metres) {
       dew: at("dew_point_2m"), feels: at("apparent_temperature"), chance: at("precipitation_probability"),
       code: at("weather_code"), cloud: at("cloud_cover"), visibility: at("visibility"),
       wind: at("wind_speed_10m"), gust: at("wind_gusts_10m"), dir: at("wind_direction_10m"),
-      uv: at("uv_index"), freezing: at("freezing_level_height"), pressure: at("pressure_msl"), day: at("is_day") !== 0,
+      uv: at("uv_index"), pressure: at("pressure_msl"), day: at("is_day") !== 0,
     };
   });
 }
@@ -120,6 +120,8 @@ export function build(resort, forecast, season, now, levels = null) {
 
   const times = bands[0].hours.map((h) => h.time);
   const lines = times.map((_, i) => snowLine(metres, bands.map((b) => b.hours[i].tw)));
+  // From the same temperatures as each altitude shows. The free-air freezing level can be hundreds of metres off from them.
+  const zeros = times.map((_, i) => zeroLine(metres, bands.map((b) => b.hours[i].temp)));
   const open = resort.exposed ? windAt(levels, resort.exposed.m) : {};
   // The hour nearest to now.
   const ms = (t) => Date.parse(`${t}Z`);
@@ -130,6 +132,7 @@ export function build(resort, forecast, season, now, levels = null) {
     const { hours, offset } = band, fog = fogAt(levels, band.m);
     hours.forEach((h, i) => {
       h.line = lines[i];
+      h.freezing = zeros[i];
       h.open = open[h.time] ?? null; // wind in the open air at the most exposed lift
       h.fog = i <= nowIndex + FOG_AHEAD ? fog[h.time] ?? null : null;
     });
