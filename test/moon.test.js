@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { moonEvents, moonHeight } from "../js/moon.js";
+import { moonEvents, moonHeight, moonPhase } from "../js/moon.js";
 
 const HAKUBA = [36.7022, 137.8333], DAY = 864e5, start = Date.parse("2026-12-01T00:00+09:00");
 
@@ -27,4 +27,10 @@ test("times agree with the National Astronomical Observatory of Japan for Nagano
     assert.equal(e.up, kind === "r");
     assert.ok(Math.abs(minutes - (+h * 60 + +m)) <= 5, `${known[i]} came out as ${minutes / 60}`);
   });
+});
+test("the phase is right at known moments", () => {
+  for (const [at, phase] of [["2024-01-11T11:57Z", 0], ["2024-01-18T03:53Z", 0.25], ["2024-01-25T17:54Z", 0.5], ["2024-02-02T23:18Z", 0.75]]) {
+    const off = Math.abs(moonPhase(Date.parse(at)) - phase);
+    assert.ok(Math.min(off, 1 - off) < 0.003, `${at}: ${moonPhase(Date.parse(at))}`);
+  }
 });

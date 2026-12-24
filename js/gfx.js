@@ -6,12 +6,24 @@ const svg = (w, h, inside, cls = "") => `<svg class="gfx ${cls}" viewBox="0 0 ${
 /** An invisible area that shows a note on hover. */
 const hit = (x, y, w, h, tip) => `<rect class="hit" x="${n1(x)}" y="${y}" width="${n1(w)}" height="${h}" data-tip="${tip}"/>`;
 
-/** A ring filled to a percentage, with an icon above the number. */
-export function ring(percent, icon) {
+/** A ring filled to a percentage. */
+export function ring(percent) {
   const r = 34, all = 2 * Math.PI * r;
   return svg(90, 90, `<circle cx="45" cy="45" r="${r}" class="track"/>
     <circle cx="45" cy="45" r="${r}" class="fill" stroke-dasharray="${n1((all * (percent ?? 0)) / 100)} ${n1(all)}" transform="rotate(-90 45 45)"/>
-    ${icon.replace("<svg", '<svg x="35" y="20" width="20" height="20"')}<text x="45" y="59" class="num">${percent == null ? "–" : `${Math.round(percent)}%`}</text>`, "round");
+    <text x="45" y="52.500" class="num">${percent == null ? "–" : `${Math.round(percent)}%`}</text>`, "round");
+}
+
+/** The moon as it looks from the north at a phase from 0 (new) over 0.5 (full) to 1. */
+export function moonFace(phase) {
+  const r = 7, lit = phase < 0.5 ? phase : 1 - phase, edge = n1(r * Math.abs(Math.cos(2 * Math.PI * lit)));
+  return `<svg class="face" viewBox="-9 -9 18 18" aria-hidden="true"><circle r="${r}"/><path d="M0-${r}A${r} ${r} 0 0 1 0 ${r}A${edge} ${r} 0 0 ${lit > 0.25 ? 1 : 0} 0-${r}z"${phase > 0.5 ? ' transform="scale(-1 1)"' : ""}/></svg>`;
+}
+/** The name of a phase. The four main ones hold for about a day around their moment. */
+export function phaseName(phase) {
+  const near = Math.round(phase * 4);
+  if (Math.abs(phase * 4 - near) < 0.14) return ["New moon", "First quarter", "Full moon", "Last quarter", "New moon"][near];
+  return ["Waxing crescent", "Waxing gibbous", "Waning gibbous", "Waning crescent"][Math.floor(phase * 4)];
 }
 
 /**
@@ -26,7 +38,7 @@ export function skyCircle(daylight, sun, moon, icons) {
   const body = (b, cls, icon) => {
     if (!b) return "";
     const [bx, by] = spot(b.up ? half * (2 * b.part - 1) : half + 2 * (Math.PI - half) * b.part);
-    return `<g class="${cls}${b.up ? "" : " under"}" transform="translate(${n1(bx)} ${n1(by)})"><circle r="12"/>${icon.replace("<svg", '<svg x="-9" y="-9" width="18" height="18"')}</g>`;
+    return `<g class="${cls}${b.up ? "" : " under"}"${b.tip ? ` data-tip="${b.tip}"` : ""} transform="translate(${n1(bx)} ${n1(by)})"><circle r="12"/>${icon.replace("<svg", '<svg x="-9" y="-9" width="18" height="18"')}</g>`;
   };
   return svg(150, 124, `<path d="M${n1(2 * cx - x)} ${n1(y)}A${r} ${r} 0 ${big} 1 ${n1(x)} ${n1(y)}z" class="dayside"/>
     <path d="M${n1(2 * cx - x)} ${n1(y)}A${r} ${r} 0 ${big} 1 ${n1(x)} ${n1(y)}" class="dayarc"/>

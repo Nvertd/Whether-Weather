@@ -92,6 +92,7 @@ button.place:hover { background: var(--raise); } button.place:focus-visible { ou
 .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
 .tile { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 12px 14px; border-radius: 14px; background: var(--surface); }
 .tile.wide { grid-column: span 2; }
+.tile h3 .icon { display: inline-block; width: 18px; height: 18px; margin-right: 6px; vertical-align: -3.500px; }
 .tile h3 { font-size: .875rem; font-weight: 600; color: var(--muted); line-height: 1.3; }
 .tile p { margin-top: auto; font-size: .875rem; font-weight: 700; }
 .tile.pair { justify-content: space-between; gap: 14px; }
@@ -100,7 +101,7 @@ button.place:hover { background: var(--raise); } button.place:focus-visible { ou
 .gfx { display: block; width: 100%; height: auto; overflow: visible; }
 .tile .gfx { max-height: 130px; }
 .tile .gfx.sky { max-height: 150px; margin: -8px 0; }
-.ends.sun { color: var(--sun); } .ends.moon { color: var(--moon); font-size: .8125rem; }
+.ends { font-size: 1.125rem; line-height: 1.35; } .ends.sun { color: var(--sun); } .ends.moon { color: var(--moon); }
 .gfx.round { width: 104px; max-width: 100%; margin: 0 auto; }
 .gfx text { fill: var(--ink); font-size: 13px; font-weight: 700; }
 .gfx .num { font-size: 21px; font-weight: 800; text-anchor: middle; }
@@ -115,9 +116,9 @@ button.place:hover { background: var(--raise); } button.place:focus-visible { ou
 .gfx .dayside { fill: color-mix(in srgb, var(--sun) 14%, transparent); }
 .gfx .dayarc { fill: none; stroke: var(--sun); stroke-width: 2.5; }
 .gfx g > circle { fill: var(--surface); }
-.gfx .sun { color: var(--sun); } .gfx .moon { color: var(--moon); } .gfx .moon path { fill: currentColor; }
+.gfx .sun { color: var(--sun); } .gfx .moon { color: var(--moon); } .gfx .face { overflow: visible; } .gfx .face path { fill: currentColor; } .gfx .face circle { fill: currentColor; fill-opacity: .22; stroke: currentColor; stroke-width: .75; }
 .gfx .sun .icon circle { fill: currentColor; }
-.gfx .under .icon { opacity: .75; }
+.gfx .under svg { opacity: .75; }
 .gfx .here { fill: var(--ink); stroke: var(--surface); stroke-width: 2.5; }
 .gfx .line { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; } .gfx .later { stroke-dasharray: 3 4; }
 .gfx .area { fill: color-mix(in srgb, var(--ink) 12%, transparent); }
@@ -138,7 +139,6 @@ button.place:hover { background: var(--raise); } button.place:focus-visible { ou
 .band small { display: block; font-size: .8125rem; color: var(--muted); line-height: 1.25; }
 .band .t { font-size: 1.25rem; }
 .band .sky { display: flex; align-items: center; gap: 8px; font-size: .9375rem; font-weight: 600; line-height: 1.2; }
-.leaders { display: none; }
 .tag { display: inline-block; margin: 0 6px 4px 0; padding: 2px 9px; border-radius: 7px; font-size: .8125rem; font-weight: 600; white-space: nowrap; }
 .tag b { font-weight: 800; }
 .tag-snow { background: var(--ink); color: var(--bg); }
@@ -152,15 +152,10 @@ button.place:hover { background: var(--raise); } button.place:focus-visible { ou
 .scene.solid { position: relative; height: 700px; margin-top: 8px; }
 .scene.solid canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; }
 .scene.solid canvas:active { cursor: grabbing; }
-.solid .leaders { display: block; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.leaders path { fill: none; stroke: var(--pin); stroke-width: 2; }
-.leaders .rim { stroke: var(--bg); stroke-width: 4.5; opacity: .8; }
-.leaders circle { fill: var(--pin); stroke: #fff; stroke-width: 2; }
-.leaders path.on { stroke-width: 3.5; }
-.leaders .stem { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 2 4; }
 .solid .tag { margin: 0; position: absolute; left: 0; top: 0; pointer-events: none; }
+.tag-wind br { display: none; }
 .solid .tag-wind { pointer-events: auto; cursor: help; }
-.solid .bands { position: absolute; left: 0; bottom: 0; width: 320px; margin: 0; }
+.solid .bands { position: absolute; left: 0; top: 0; bottom: 0; align-content: center; width: 320px; margin: 0; pointer-events: none; } .solid .bands button { pointer-events: auto; }
 .solid .band { grid-template-columns: minmax(0, 1fr) 46px 24px 100px; gap: 10px; min-height: 86px; }
 .solid .band .sky span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .band.main { min-height: 104px; }
@@ -176,7 +171,9 @@ button.place:hover { background: var(--raise); } button.place:focus-visible { ou
 .unfold { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; padding: 0 12px; border-radius: 12px 12px 0 0; background: color-mix(in srgb, var(--surface) 55%, var(--bg)); color: var(--muted); font-size: .8125rem; font-weight: 700; }
 .unfold:hover { color: var(--ink); }
 .stack .band { border-radius: 0 0 12px 12px; }
-.fold { margin-bottom: 6px; } .stack .fold .band { border-radius: 12px; }
+.unfold .icon { rotate: 180deg; } /* up when closed, down when open */
+.stack .fold .band { border-radius: 12px 12px 0 0; }
+.stack.open .unfold { margin-bottom: 6px; border-radius: 0 0 12px 12px; } .stack.open > .band { border-radius: 12px; }
 
 /* ---- Snow on the ground ---- */
 .ground { padding: 0 4px; }
@@ -308,6 +305,7 @@ footer p { max-width: 68ch; margin-bottom: 12px; }
   .unfold { padding: 0 9px; min-height: 40px; } .unfold .name { display: none; }
   .solid .band .icon { width: 20px; height: 20px; }
   .tag { font-size: .75rem; padding: 1px 7px; }
+  .solid .tag-wind { padding: 2px 6px; font-size: .6875rem; line-height: 1.3; text-align: left; } .solid .tag-wind br { display: inline; }
   .segment button { padding: 0 2px; font-size: .8125rem; }
   .segment small { font-size: .625rem; }
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; margin-inline: -8px; }
