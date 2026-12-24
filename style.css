@@ -119,7 +119,7 @@ button.place:hover { background: var(--raise); } button.place:focus-visible { ou
 .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
 .tile { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 12px 14px; border-radius: 14px; background: var(--surface); }
 .tile.wide { grid-column: span 2; }
-.tile h3 .icon { display: inline-block; width: 18px; height: 18px; margin-right: 6px; vertical-align: -3.500px; }
+.tile h3 .icon { display: inline-block; width: 28px; height: 28px; margin: -4px 7px -4px -2px; vertical-align: -5px; color: var(--ink); stroke-width: 2.1; }
 .tile h3 { font-size: .875rem; font-weight: 600; color: var(--muted); line-height: 1.3; }
 .tile p { margin-top: auto; font-size: .875rem; font-weight: 700; }
 .tile.pair { justify-content: space-between; gap: 14px; }
@@ -128,7 +128,7 @@ button.place:hover { background: var(--raise); } button.place:focus-visible { ou
 .gfx { display: block; width: 100%; height: auto; overflow: visible; }
 .tile .gfx { max-height: 130px; }
 .tile .gfx.sky { max-height: 150px; margin: -8px 0; }
-.ends { font-size: 1.125rem; line-height: 1.35; } .ends.sun { color: var(--sun); } .ends.moon { color: var(--moon); }
+.ends { font-size: 1.125rem; line-height: 1.35; } .ends.sun { color: var(--sun); } .ends.moon { color: var(--moon); font-size: .875rem; }
 .gfx.round { width: 104px; max-width: 100%; margin: 0 auto; }
 .gfx text { fill: var(--ink); font-size: 13px; font-weight: 700; }
 .gfx .num { font-size: 21px; font-weight: 800; text-anchor: middle; }
@@ -183,6 +183,7 @@ button.place:hover { background: var(--raise); } button.place:focus-visible { ou
 
 /* With the 3D view running, everything lies over it. */
 .scene.solid { position: relative; height: 700px; margin-top: 8px; }
+.scene.solid, .scene.solid *, .liftbtn { touch-action: none; } .scene.solid .liftcard, .scene.solid .liftcard * { touch-action: manipulation; } /* a finger there turns the mountain and doesn't scroll the page */
 .scene.solid canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; }
 .scene.solid canvas:active { cursor: grabbing; }
 .solid .tag { margin: 0; position: absolute; left: 0; top: 0; pointer-events: none; }

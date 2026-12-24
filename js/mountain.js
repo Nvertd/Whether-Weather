@@ -10,6 +10,7 @@ const COLORS = {
   dark: { sky: "#e6eefb", ground: "#4a4d55", freezing: "#6f86ff" },
   light: { sky: "#ffffff", ground: "#aab3c4", freezing: "#2f59d9" },
 };
+const FOREST = { terrain: "#17432a", trees: "#0c2d1b" }; // the ground between the runs, and the trees on it
 const OPENING = 1000; // ms that the lift view takes to open or close
 const MAP_VIEW = [0.91, 0.62, -0.42]; // where the resort's trail map is drawn from, fitted to five stations on its 2022-23 edition
 
@@ -43,7 +44,7 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
     const shape = new T.BufferGeometry();
     shape.setAttribute("position", new T.BufferAttribute(position, 3));
     shape.setIndex(new T.BufferAttribute(index, 1));
-    const mesh = new T.Mesh(shape, new T.MeshStandardMaterial({ color: new T.Color(...color), roughness: 0.95, metalness: 0, side: double ? T.DoubleSide : T.FrontSide, flatShading: true }));
+    const mesh = new T.Mesh(shape, new T.MeshStandardMaterial({ color: FOREST[name] ? new T.Color(FOREST[name]) : new T.Color(...color), roughness: 0.95, metalness: 0, side: double ? T.DoubleSide : T.FrontSide, flatShading: true }));
     mesh.name = name;
     mesh.userData = facts ?? {};
     model.add(mesh);
@@ -308,7 +309,7 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
   ropes.visible = false;
   scene.add(ropes);
   // A small house at both ends of each lift, as large on the screen from near and from far.
-  const HOUSE = 11, ENDS = 64; // its width in pixels, and how many there can be
+  const HOUSE = 7, ENDS = 64; // its width in pixels, and how many there can be
   const houses = [[new T.CylinderGeometry(0.71, 0.71, 0.8, 4), 0.4], [new T.ConeGeometry(0.92, 0.55, 4), 1.05]].map(([shape, lift]) => {
     const mesh = new T.InstancedMesh(shape.rotateY(Math.PI / 4).translate(0, lift, 0), new T.MeshLambertMaterial(), ENDS);
     mesh.frustumCulled = false;
@@ -432,7 +433,15 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
 
   const controls = new T.OrbitControls(camera, canvas);
   Object.assign(controls, { enableZoom: false, enablePan: false, enableDamping: false, minPolarAngle: 0.5, maxPolarAngle: 1.45, rotateSpeed: 0.6 });
-  canvas.style.touchAction = "pan-y"; // a finger moving up or down still scrolls the page
+  /* A finger on the 3D view only turns the mountain and never scrolls the page (style.css sets the rest of the box). When it starts on a label, the drag is handed on to the canvas once it moves, so a tap still presses the label. */
+  let press = null;
+  box.addEventListener("pointerdown", (e) => { press = e.pointerType === "touch" && e.isPrimary && e.target !== canvas && !e.target.closest(".views, .liftcard, .credits") ? e : null; });
+  box.addEventListener("pointermove", (e) => {
+    if (!press || e.pointerId !== press.pointerId || Math.hypot(e.clientX - press.clientX, e.clientY - press.clientY) < 8) return;
+    press = null;
+    const { pointerId, pointerType, isPrimary, clientX, clientY } = e;
+    canvas.dispatchEvent(new PointerEvent("pointerdown", { pointerId, pointerType, isPrimary, clientX, clientY, button: 0, buttons: 1 }));
+  });
   outline.push(arrows.open.group.position.clone().add(new T.Vector3(0, 130, 0))); // the arrow must fit in the view too
   const domeTop = crown.clone().add(new T.Vector3(0, DOME, 0));
   const middle = new T.Vector3((box3.x0 + box3.x1) / 2, box3.y0 + (box3.y1 - box3.y0) * 0.42, (box3.z0 + box3.z1) / 2);
