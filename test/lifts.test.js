@@ -25,6 +25,7 @@ test("a status we don't know, or a lift that is missing, is unknown", () => {
   assert.equal(lift(53).status, "UNKNOWN");
   assert.equal(lift(54).status, "UNKNOWN");
   assert.throws(() => readLifts({ enabled: false }, ""));
+  assert.throws(() => readLifts({ enabled: true, lifts: {} }, ""));
 });
 test("only the gondola's ride time is published", () => {
   assert.deepEqual(read.lifts.filter((l) => l.ride_source === "published").map((l) => [l.name, l.ride_min]), [["Gondola Adam", 8]]);
@@ -34,14 +35,17 @@ test("every lift in the 3D model has exactly one entry", () => {
   const { nodes } = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString());
   assert.deepEqual(read.lifts.flatMap((l) => l.modelNames).sort(), nodes.filter((n) => n.extras?.name_ja).map((n) => n.name).sort());
 });
-test("the site is asked once a minute, and a failure keeps the last answer", async (t) => {
+test("the site is asked once a minute, and a failure is passed on", async (t) => {
   let now = 1e12, asked = 0, up = true;
   t.mock.method(Date, "now", () => now);
   t.mock.method(globalThis, "fetch", async () => { asked++; return { ok: up, status: 500, json: async () => feed }; });
-  const first = await loadLifts();
+  await loadLifts();
   await loadLifts();
   assert.equal(asked, 1);
   now += 61e3; up = false;
-  const second = await loadLifts();
-  assert.deepEqual([asked, second.failed, second.syncedAt], [2, true, first.syncedAt]);
+  await assert.rejects(loadLifts());
+  await assert.rejects(loadLifts());
+  assert.equal(asked, 2);
+  now += 61e3; up = true;
+  assert.equal((await loadLifts()).lifts.length, 19);
 });
