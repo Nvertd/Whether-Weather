@@ -60,6 +60,30 @@ function daySky(hours) {
   return cloud < 20 ? 0 : cloud < 45 ? 1 : cloud < 80 ? 2 : 3;
 }
 
+const FOG_AHEAD = 72; // hours: after that the fine Japanese model ends, and coarse ones have too few heights
+
+/** The two levels around a height, and how far it is from the lower one to the upper one: [a, b, part]. */
+function around(levels, metres) {
+  const known = levels.filter((l) => Object.values(l).every((v) => v != null)).sort((a, b) => a.m - b.m);
+  const over = known.findIndex((l) => l.m >= metres);
+  if (over < 1) return null; // only between levels, never beyond them
+  const a = known[over - 1], b = known[over];
+  return [a, b, (metres - a.m) / (b.m - a.m)];
+}
+const levelsOf = (hourly, name) => Object.keys(hourly).map((k) => k.match(new RegExp(`^${name}_(\\d+)hPa$`))?.[1]).filter(Boolean);
+
+/** Cloud at a height in percent, between the two nearest pressure levels: { time: percent }. On a slope, that cloud is fog. */
+export function fogAt(raw, metres) {
+  const h = raw?.hourly, out = {};
+  if (!h) return out;
+  const levels = levelsOf(h, "cloud_cover");
+  h.time.forEach((time, i) => {
+    const near = around(levels.map((p) => ({ m: h[`geopotential_height_${p}hPa`][i], v: h[`cloud_cover_${p}hPa`][i] })), metres);
+    if (near) out[time] = near[0].v + (near[1].v - near[0].v) * near[2];
+  });
+  return out;
+}
+
 /**
  * Wind at a height, between the two nearest pressure levels: { time: { wind, dir } }.
  * East-west and north-south parts are mixed on their own, so that 350° and 10° make 0°.
@@ -67,13 +91,11 @@ function daySky(hours) {
 export function windAt(raw, metres) {
   const h = raw?.hourly, out = {};
   if (!h) return out;
-  const levels = Object.keys(h).map((k) => k.match(/^wind_speed_(\d+)hPa$/)?.[1]).filter(Boolean);
+  const levels = levelsOf(h, "wind_speed");
   h.time.forEach((time, i) => {
-    const known = levels.map((p) => ({ m: h[`geopotential_height_${p}hPa`][i], v: h[`wind_speed_${p}hPa`][i], d: h[`wind_direction_${p}hPa`][i] }))
-      .filter((l) => l.m != null && l.v != null && l.d != null).sort((a, b) => a.m - b.m);
-    const over = known.findIndex((l) => l.m >= metres);
-    if (over < 1) return; // only between levels, never beyond them
-    const a = known[over - 1], b = known[over], f = (metres - a.m) / (b.m - a.m);
+    const near = around(levels.map((p) => ({ m: h[`geopotential_height_${p}hPa`][i], v: h[`wind_speed_${p}hPa`][i], d: h[`wind_direction_${p}hPa`][i] })), metres);
+    if (!near) return;
+    const [a, b, f] = near;
     const part = (fn) => a.v * fn((a.d * Math.PI) / 180) * (1 - f) + b.v * fn((b.d * Math.PI) / 180) * f;
     const x = part(Math.sin), y = part(Math.cos);
     out[time] = { wind: Math.hypot(x, y), dir: ((Math.atan2(x, y) * 180) / Math.PI + 360) % 360 };
@@ -105,10 +127,11 @@ export function build(resort, forecast, season, now, levels = null) {
   if (nowIndex < 0) nowIndex = times.length - 1;
 
   for (const band of bands) {
-    const { hours, offset } = band;
+    const { hours, offset } = band, fog = fogAt(levels, band.m);
     hours.forEach((h, i) => {
       h.line = lines[i];
       h.open = open[h.time] ?? null; // wind in the open air at the most exposed lift
+      h.fog = i <= nowIndex + FOG_AHEAD ? fog[h.time] ?? null : null;
     });
     band.now = hours[nowIndex];
     const back = (n) => sum(hours.slice(Math.max(0, nowIndex - n + 1), nowIndex + 1), "snowCm");

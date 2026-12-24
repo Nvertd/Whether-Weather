@@ -9,7 +9,8 @@ const HOURLY = [
 ];
 export const PAST_DAYS = 7;
 export const FORECAST_DAYS = 14;
-const LEVELS = [900, 850, 800, 700]; // hPa, about 1,000 to 3,000 m
+const WINDS = [900, 850, 800, 700]; // hPa, about 1,000 to 3,000 m
+const CLOUDS = [950, 925, 900, 850, 800, 700]; // from about 500 m
 const FRESH = 15 * 60e3;
 
 /** Date and time at the resort, as "2026-12-24T17:05". */
@@ -56,15 +57,15 @@ function query(resort, extra) {
   });
 }
 
-/** Wind in the free air above the resort's most exposed lift, at several heights. */
+/** Wind and cloud in the free air above the resort's most exposed lift, at several heights. */
 const loadLevels = ({ exposed, timezone }) => getJson(`https://api.open-meteo.com/v1/forecast?${new URLSearchParams({
   latitude: exposed.at[0], longitude: exposed.at[1], cell_selection: "nearest", timezone, forecast_days: FORECAST_DAYS,
-  hourly: LEVELS.flatMap((p) => ["wind_speed", "wind_direction", "geopotential_height"].map((v) => `${v}_${p}hPa`)).join(","),
+  hourly: [...WINDS.flatMap((p) => [`wind_speed_${p}hPa`, `wind_direction_${p}hPa`]), ...CLOUDS.flatMap((p) => [`cloud_cover_${p}hPa`, `geopotential_height_${p}hPa`])].join(","),
 })}`);
 
 /** Last 7 days and next 14, for every band. Falls back to the last saved copy when offline. */
 export async function loadForecast(resort, { force = false } = {}) {
-  const key = `${resort.id}:forecast2`;
+  const key = `${resort.id}:forecast3`;
   const saved = store.get(key);
   if (!force && saved && Date.now() - saved.at < FRESH) return { ...saved, stale: false };
   try {

@@ -44,6 +44,7 @@ const NOTES = {
   get Ground() { return "Forecast wind 10 m above the ground, as one average for the whole resort. The valley can be calmer, and open ridges windier."; },
   get "Open air"() { return `Forecast wind in the free air at ${metres(resort.exposed.m)}, the height of the most exposed lift (${resort.exposed.name}). Nothing slows it there, so it is often stronger.`; },
   "Chance": "How likely it is that any rain or snow falls in the hour. It says nothing about how much.",
+  get Fog() { return `An estimate of how likely this altitude is to be inside cloud, which on a slope is fog. It comes from the forecast humidity at each height, for up to 3 days ahead. It is best for large cloud layers, and weak for thin or patchy fog, valley fog and the exact hour. It says nothing about how thick the fog is.`; },
   "Dew point": "The temperature where this air turns damp. When it is close to the air temperature, expect fog, frost or cloud.",
   "Snow line": "The altitude where falling rain turns to snow. Expect snow above it and rain below it.",
   get "Freezing level"() { return `The altitude where the air is ${deg(0)}. Snow on the ground can melt below it.`; },
@@ -65,6 +66,7 @@ const SURFACES = {
 };
 const hint = (label, note = NOTES[label]) => `<button type="button" class="hint" data-tip="${note}">${label}</button>`;
 const surfaceName = (s) => hint(s.label, SURFACES[s.key]);
+const tens = (v) => Math.round(v / 10) * 10; // the fog estimate is no finer than this
 const chip = (v, color, text) => `<span class="chip" style="--v:${color(v)}">${text}</span>`;
 const tempChip = (v) => (v == null ? dash : chip(v, tempColor, deg(v)));
 const windChip = (v, after = "") => (v == null ? dash : chip(v, windColor, windNumber(v) + after));
@@ -124,7 +126,8 @@ function nowPart(n) {
   </section>`;
 }
 
-/* ---- The mountain and its snow ---- */
+/* ---- The mountain and its fog ---- */
+const FOG_HOURS = 8; // how far the bars in the boxes look ahead
 // This part is made once and then only filled again, because the 3D view lives in it.
 const mountain = document.createElement("section");
 mountain.className = "mountain";
@@ -138,9 +141,9 @@ const bandList = () => resort.bands.map((b, n) => {
   return up?.folded ? `<div class="stack"><div class="fold" id="fold" hidden>${bandButton(n + 1)}</div>
     <button class="unfold" id="unfold" aria-expanded="false" aria-controls="fold"><span class="upname"></span>${icon("chevron", "chev")}</button>${bandButton(n)}</div>` : bandButton(n);
 }).reverse().join("");
-mountain.innerHTML = `<div class="title"><h2>The mountain now</h2>${info("About the snow depths", '<p class="about"></p>')}</div>
+mountain.innerHTML = `<div class="title"><h2>The mountain now</h2>${info("About the fog bars", '<p class="about"></p>')}</div>
   <div class="scene">
-    <div class="tag tag-zero"></div><div class="tag tag-snow"></div><button class="tag tag-wind" data-wind="open"></button><button class="tag tag-wind" data-wind="ground"></button>
+    <div class="tag tag-zero"></div><div class="tag tag-snow"></div><div class="tag tag-wind"><button data-wind="open"></button><button data-wind="ground"></button></div>
     <div class="bands">${bandList()}</div>
     <div class="views" hidden>
       <button class="iconbtn" data-look="1.25" aria-label="Closer">${icon("plus")}</button>
@@ -165,17 +168,16 @@ let model = null; // the running 3D view
 
 function fillMountain() {
   const { bands } = state.view, h = bands[state.band].now;
-  const deepest = Math.max(20, ...bands.map((b) => b.snow.depth ?? 0));
   bands.forEach((b, n) => {
-    const [art, words] = sky(b.now.phase, b.now.code, b.now.day), s = b.snow;
-    const ground = s.surface == null ? `<small>${snowAmount(s.new24)} new in 24 h</small>`
-      : `<b>${s.depth < 1 ? "No snow" : `~${deep(s.depth)} ${unit("snow")}`}</b><i class="depth" style="--w:${((s.depth / deepest) * 100).toFixed(0)}%"></i><small>${s.depth < 1 ? "on the ground" : s.surface.label}</small>`;
+    const next = b.hours.slice(state.view.nowIndex, state.view.nowIndex + FOG_HOURS), some = next.some((x) => x.fog != null);
+    const most = tens(Math.max(0, ...next.map((x) => x.fog ?? 0)));
     const el = mountain.querySelector(`[data-band="${n}"]`);
     el.setAttribute("aria-pressed", n === state.band);
     el.innerHTML = `<span class="who"><b>${metres(b.m)}</b><small>${b.m === resort.main ? b.known ?? b.name : b.name}</small></span>
       <span class="t">${tempChip(b.now.temp)}</span>
-      <span class="sky">${icon(art)}<span>${words}</span></span>
-      <span class="snowy">${ground}</span>`;
+      ${some ? `<span class="fog"><span class="sr">Chance of fog, next ${FOG_HOURS} hours: up to ${most}%</span>
+        <span class="fogbars" aria-hidden="true">${next.map((x) => `<i style="--h:${x.fog ?? 0}%" data-tip="Fog at ${metres(b.m)}, ${clock(x.time)}: ${x.fog == null ? "no estimate" : `about ${tens(x.fog)}%, estimated from humidity`}"></i>`).join("")}</span>
+        <span class="foghours" aria-hidden="true"><span>Now</span><b>Fog</b><span>${hourName(next.at(-1).time)}</span></span></span>` : '<span class="fog"><small>No fog estimate</small></span>'}`;
   });
   unfold(resort.bands[state.band].folded || !$("fold")?.hidden); // the chosen altitude always shows
   const level = (cls, name, m, low) => {
@@ -190,11 +192,11 @@ function fillMountain() {
   for (const [key, name] of [["open", "Open air"], ["ground", "Ground"]]) {
     const el = mountain.querySelector(`[data-wind="${key}"]`), w = winds[key];
     el.hidden = !w;
-    if (w) el.innerHTML = `${name} <br>${windChip(w.wind)} ${unit("wind")}`;
+    if (w) el.innerHTML = `<span>${name}</span> ${windChip(w.wind)} ${unit("wind")}`;
     el.dataset.tip = NOTES[name];
   }
   const m = state.station?.latest;
-  mountain.querySelector(".about").innerHTML = `Depths by altitude are estimates for natural snow, so groomed runs with snowmaking can have more.${m ? ` Recorded in ${resort.station.name} (${metres(resort.station.m)}) at ${clock(m.time)}: <b>${snowAmount(m.depth)}</b>.` : ""} See also the <a href="${resort.report}">resort’s own report</a>.`;
+  mountain.querySelector(".about").innerHTML = `<b>The bars show the chance of fog for the next ${FOG_HOURS} hours.</b> A full bar is 100%. ${NOTES.Fog} It is weakest low down, where the model’s mountain can be higher than the real one.${m ? ` Recorded in ${resort.station.name} (${metres(resort.station.m)}) at ${clock(m.time)}: <b>${snowAmount(m.depth)}</b>.` : ""} See also the <a href="${resort.report}">resort’s own report</a>.`;
   model?.update({ line: h.line, freezing: h.freezing, winds });
 }
 async function startModel() {
@@ -271,7 +273,8 @@ function hoursTable(first, last, caption) {
   const top = Math.max(4, ...hours.map(({ h, past, got }) => (past ? got?.mm : h.mm) ?? 0)); // mm that fill the column
   const bar = (x, tip) => {
     const part = (mm, kind) => (mm >= 0.05 ? `<i class="p-${kind}" style="height:${Math.max(3, (mm / top) * 60).toFixed(1)}px"></i>` : "");
-    return x.phase ? `<span class="col" data-tip="${tip}">${part(x.snowMm, "snow")}${part(x.rainMm, "rain")}</span>` : "";
+    const both = x.phase === "mix" ? Math.min(x.snowMm, x.rainMm) : 0; // what falls together is slush
+    return x.phase ? `<span class="col" data-tip="${tip}">${part(x.snowMm - both, "snow")}${part(2 * both, "mix")}${part(x.rainMm - both, "rain")}</span>` : "";
   };
   const wind = (x) => windChip(x.wind, x.dir == null ? "" : `<span class="sr"> from ${from(x.dir)}</span>${icon("arrow", "arrow", `rotate:${Math.round(x.dir + 180) % 360}deg`)}`);
   const picture = (a, w, time) => `<span data-tip="${time}: ${w}">${icon(a)}<span class="sr">${w}</span></span>`;
@@ -287,25 +290,18 @@ function hoursTable(first, last, caption) {
   const heads = days.length < 2 ? "" : `<tr class="dates"><td></td>${days.map((day, i) =>
     `<th colspan="${hours.filter(({ h }) => h.time.startsWith(day)).length}" class="${i ? "newday" : ""}"><span>${dayName(day)}${dayName(day).includes(" ") ? "" : ` <small>${fmt(day, { weekday: "short", day: "numeric" })}</small>`}</span></th>`).join("")}</tr>`;
 
-  const strips = [...bands].reverse().map((b, n) => `<tr class="strip${b === band ? " on" : ""}"><th scope="row">${metres(b.m)} <small>${b.name}</small></th>${split && loaded && !n ? across("No station measures at these altitudes", bands.length, "tall") : ""}${hours.slice(split).map((_, i) => {
-    const h = b.hours[first + split + i], open = `<td class="${classes[split + i]}">`;
-    if (h.temp == null) return `${open}</td>`;
-    if (!h.phase) return `${open}<span class="sr">dry</span></td>`;
-    const text = `${clock(h.time)} at ${metres(b.m)}, ${b.name}: ${KIND[h.phase]}, ${deg(h.temp)}, ${snowAmount(h.snowCm)} of snow, ${rainAmount(h.rainMm)} of rain`;
-    return `${open}<span class="cell p-${h.phase}" data-tip="${text}"><span class="sr">${KIND[h.phase]}</span></span></td>`;
-  }).join("")}</tr>`).join("");
-
   const falls = (x, tip, chance = "") => `<span class="fall">${bar(x, tip)}</span><span class="odds">${chance}</span>`;
   const rows = [
     row("Weather", (h) => picture(...sky(h.phase, h.code, h.day), clock(h.time)), pastSky),
     row("Temperature", (h) => tempChip(h.temp), (r, h) => (r.temp == null ? gap(h) : `<span data-tip="${recorded(h)}: ${deg(r.temp, 1)}. The model’s estimate for ${metres(band.m)} was ${deg(h.temp)}.">${tempChip(r.temp)}</span>`), "temp"),
     row(hint("Feels like"), (h) => tempChip(h.feels)),
     row(`Rain and snow, ${hint("chance", NOTES.Chance)}`,
-      (h) => falls(h, `${clock(h.time)}: ${rainAmount(h.snowMm)} of water as snow, ${rainAmount(h.rainMm)} as rain`, h.chance == null ? "" : `${h.chance}%`),
+      (h) => falls(h, `${clock(h.time)}: ${rainAmount(h.snowMm)} of water as snow, ${rainAmount(h.rainMm)} as rain`, h.chance == null ? "" : h.chance ? `<span class="amount of-${h.kind}">${h.chance}%</span>` : "0%"),
       (r, h) => (r.mm == null ? gap(h) : falls(r, `${recorded(h)}: ${rainAmount(r.mm)} of water, probably ${KIND[r.phase]}`)), "falls"),
     row(`Snow, ${unit("snow")}`, (h) => amount(h.snowCm ?? 0, snowNumber, "snow", none), (r, h) => (r.snowCm == null ? gap(h) : amount(Math.max(0, r.snowCm), snowNumber, "snow", "0"))),
     row(`Rain, ${unit("rain")}`, (h) => amount(h.rainMm ?? 0, rainNumber, "rain", none), (r, h) => (r.rainMm == null ? gap(h) : amount(r.rainMm, rainNumber, "rain", "0"))),
-    strips,
+    hours.some(({ h, past }) => !past && h.fog != null) ? row(`${hint("Fog", NOTES.Fog)} chance`, (h) => (h.fog == null ? none
+      : `<span class="fogcell" data-tip="Fog at ${metres(band.m)}, ${clock(h.time)}: about ${tens(h.fog)}%, estimated from humidity"><i style="--h:${h.fog}%"></i>${tens(h.fog)}%</span>`)) : "",
     row(`${hint("Ground", NOTES.Ground)} wind, ${speed}`, wind, (r, h) => (r.wind == null ? gap(h) : wind(r)), "after"),
     hours.some(({ h }) => h.open) ? row(`${hint("Open air", NOTES["Open air"])} wind, ${speed}`, (h) => (h.open ? wind(h.open) : none)) : "",
     row(`${hint("Gusts")}, ${speed}`, (h) => windChip(h.gust)),
@@ -333,7 +329,7 @@ function stripPart() {
   const first = Math.max(0, Math.min(midnight, nowIndex - LOOK_BACK));
   return `<h2>Hour by hour</h2>
     <div class="legend">
-      <span class="p"><i class="p-snow"></i>Snow</span><span class="p"><i class="p-mix"></i>${hint("Slush")}</span><span class="p"><i class="p-rain"></i>Rain</span>
+      <span class="p"><i class="p-snow"></i>Snow</span><span class="p"><i class="p-mix"></i>${hint("Slush")}</span><span class="p"><i class="p-rain"></i>Rain</span><span class="p"><i class="p-fog"></i>${hint("Fog", NOTES.Fog)}</span>
       <span>${deg(-20)} <i class="scale" style="background:${gradient(tempColor, -20, 20)}"></i> ${deg(20)}</span>
       <span>Wind 0 <i class="scale" style="background:${gradient(windColor, 0, 80)}"></i> ${windNumber(80)} ${unit("wind")}</span>
     </div>

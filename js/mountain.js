@@ -19,7 +19,7 @@ async function bytes(url) {
 }
 
 /**
- * Starts the 3D view in `box`, which already holds the labels ([data-band]), tags (.tag-snow, .tag-zero, [data-wind]) and a .compass. Returns { update, theme, look }.
+ * Starts the 3D view in `box`, which already holds the labels ([data-band]), tags (.tag-snow, .tag-zero, .tag-wind) and a .compass. Returns { update, theme, look }.
  */
 export async function startMountain(box, resort, url) {
   const gltf = await new T.GLTFLoader().parseAsync(await bytes(url), "");
@@ -114,7 +114,7 @@ export async function startMountain(box, resort, url) {
   const W = box3.x1 - box3.x0, D = box3.z1 - box3.z0;
   ray.set(new T.Vector3((box3.x0 + box3.x1) / 2, 1e5, (box3.z0 + box3.z1) / 2), down);
   const foot = ray.intersectObject(terrain, true)[0]?.point ?? spots[0];
-  const REACH = 330, near = outlineTop(foot, REACH); // the highest ground that an arrow can touch as it turns
+  const REACH = 280, near = outlineTop(foot, REACH); // the highest ground that an arrow can touch as it turns
   const HIGH = { ground: near + 150, open: near + 560 };
   const arrows = Object.fromEntries(["open", "ground"].map((key) => {
     const group = new T.Group(), skin = new T.MeshLambertMaterial();
@@ -122,10 +122,11 @@ export async function startMountain(box, resort, url) {
     shaft.rotation.x = head.rotation.x = -Math.PI / 2; // their long side lies along -z, which is north
     shaft.position.z = 135; head.position.z = -160;
     group.add(shaft, head);
+    group.scale.setScalar(0.85);
     group.position.copy(foot).setY(HIGH[key]);
     group.visible = false;
     scene.add(group);
-    return [key, { group, skin, el: box.querySelector(`[data-wind="${key}"]`) }];
+    return [key, { group, skin }];
   }));
 
   /* The lines from the labels to their spots: flat strips that face the viewer, as far away as the spot and a bit nearer at the label. */
@@ -252,15 +253,16 @@ export async function startMountain(box, resort, url) {
   /** Puts the labels and tags where the model is now. */
   function place2d() {
     const H = box.clientHeight, blown = Object.values(arrows).filter((a) => a.group.visible);
-    const right = box.clientWidth, taken = [];
-    for (const a of blown) {
-      const [ax, ay] = screen(a.group.position), w = a.el.offsetWidth, h = a.el.offsetHeight;
-      const tip = screen(a.group.position.clone().add(new T.Vector3().setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(REACH)));
-      const beside = tip[0] - ax, room = right - (ay - h / 2 < 185 ? 50 : 0); // the buttons are in the upper corner
-      const fits = ax + w <= room; // otherwise the label goes above its arrow
-      const tx = fits ? Math.min(room - w, ax + beside) : Math.min(room - w, ax - w / 2), ty = fits ? ay - h / 2 : ay - h - 10;
-      a.el.style.transform = `translate(${tx.toFixed(1)}px, ${Math.max(0, Math.min(H - h, ty)).toFixed(1)}px)`;
-      taken.push({ x: tx, y: ty, w, h });
+    const right = box.clientWidth, list = box.querySelector(".bands"), left = list.offsetLeft + list.offsetWidth + 4, taken = []; // the boxes cover what is left of them
+    if (blown.length) { // one label for both winds, just above the upper arrow and beside any station it would hide
+      const upper = blown.reduce((a, b) => (b.group.position.y > a.group.position.y ? b : a)), el = box.querySelector(".tag-wind"), w = el.offsetWidth, h = el.offsetHeight;
+      const edge = [[0, 0, -290], [0, 112, -30], [0, 38, 300]].map((v) => screen(upper.group.localToWorld(new T.Vector3(...v))));
+      const y = Math.max(0, Math.min(...edge.map((e) => e[1])) - h - 10), room = right - (y < 185 ? 50 : 0) - w;
+      let x = Math.min(room, screen(upper.group.position)[0] - w / 2);
+      for (const { dot } of pins()) if (dot[0] > x - 8 && dot[0] < x + w + 8 && dot[1] > y - 8 && dot[1] < y + h + 8) x = dot[0] + 7 <= room + 1 ? dot[0] + 7 : dot[0] - w - 12;
+      el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      taken.push({ x, y, w, h });
+      for (const { group } of blown) { const [ax, ay] = screen(group.position), r = Math.hypot(edge[0][0] - edge[2][0], edge[0][1] - edge[2][1]) / 2; taken.push({ x: ax - r, y: ay - 12, w: 2 * r, h: 24 }); }
     }
 
     const put = [];
@@ -272,7 +274,7 @@ export async function startMountain(box, resort, url) {
       const covers = ([x, y]) => taken.some((t) => x < t.x + t.w && x + w > t.x && y < t.y + t.h && y + h > t.y);
       if (best && covers([Math.min(right - w, best[0] + 8), best[1] - h / 2]) && !covers([least[0] - w - 8, least[1] - h / 2])) best = [least[0] - w - 16, least[1]]; // a wind label is there
       best ??= [right - w - 8, tag.m * up > box3.y1 ? h : H - h]; // the line is above or below the mountain
-      put.push({ el: tag.el, x: Math.min(right - w, best[0] + 8), y: Math.min(H - h, Math.max(0, best[1] - h / 2)), h });
+      put.push({ el: tag.el, x: Math.max(left, Math.min(right - w, best[0] + 8)), y: Math.min(H - h, Math.max(0, best[1] - h / 2)), h });
     }
     if (put.length === 2 && Math.abs(put[0].y - put[1].y) < put[0].h + 4) { // the freezing level is the higher one
       const mid = (put[0].y + put[1].y) / 2, half = (put[0].h + 4) / 2;
@@ -307,7 +309,8 @@ export async function startMountain(box, resort, url) {
         group.visible = w?.dir != null;
         if (!group.visible) continue;
         group.rotation.y = (-(w.dir + 180) * Math.PI) / 180;
-        skin.color.set(windColor(w.wind));
+        group.updateMatrixWorld();
+        skin.color.set(windColor(w.wind)).offsetHSL(0, 0.12, -0.17); // stronger than the chips, to stand out from the snow
       }
       place2d(); // the labels are new, and drawing can take a moment
       draw();

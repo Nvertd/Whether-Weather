@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { wetBulb, snowShare, HALF_SNOW_TW, newSnowDensity, phaseOf, snowLine, snowpack, surface, splitHour } from "../js/physics.js";
-import { build, dayKind, recordedHour, windAt } from "../js/model.js";
+import { build, dayKind, fogAt, recordedHour, windAt } from "../js/model.js";
 import { RESORTS } from "../js/resorts.js";
 
 const near = (a, b, by) => assert.ok(Math.abs(a - b) <= by, `${a} is not within ${by} of ${b}`);
@@ -91,4 +91,12 @@ test("wind at a height mixes the levels around it, and is left out beyond them",
   near(got.a.wind, 10, 0.2);
   assert.equal(got.b, undefined);
   assert.deepEqual(windAt(null, 1750), {});
+});
+
+test("fog is the cloud between the two nearest levels, and missing beyond them", () => {
+  const raw = { hourly: { time: ["a", "b"], cloud_cover_925hPa: [20, null], geopotential_height_925hPa: [800, 800], cloud_cover_850hPa: [80, 80], geopotential_height_850hPa: [1400, 1400] } };
+  assert.equal(fogAt(raw, 1100).a, 50);
+  assert.deepEqual(fogAt(raw, 700), {});
+  assert.equal(fogAt(raw, 1100).b, undefined);
+  assert.deepEqual(fogAt(null, 1100), {});
 });
