@@ -12,15 +12,16 @@ export const RESORTS = [
     clock: "JST",
     seasonStart: "11-01", // the snowpack estimate starts from bare ground on this day
     seasonEnd: "06-30",
+    main: 1400, // the lift station at the top of the main run: the page opens on it
     bands: [
-      { m: 760, name: "Gondola base" },
-      { m: 1100, name: "Lower slopes" },
-      { m: 1400, name: "Usagidaira" },
-      { m: 1680, name: "Kurobishidaira" },
-      { m: 1831, name: "Top lift" },
+      { m: 760, name: "Happo", lift: "gondola base" },
+      { m: 1210, name: "Kitaone Kogen", lift: "Kitaone quad" },
+      { m: 1400, name: "Usagidaira", lift: "gondola top" },
+      { m: 1680, name: "Kurobishidaira", lift: "Alpen quad top" },
+      { m: 1831, name: "Happo-ike Sanso", lift: "Grat quad top" },
     ],
     report: "https://www.happo-one.jp/en/", // the resort's own snow report
-    // A Japan Meteorological Agency station that measures snow depth.
+    // A Japan Meteorological Agency station: temperature, wind, precipitation and snow depth.
     station: { id: "48141", name: "Hakuba village", m: 701 },
   },
 ];

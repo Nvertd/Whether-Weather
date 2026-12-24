@@ -26,7 +26,7 @@ export const icon = (name, cls = "", style = "") =>
 export function sky(phase, code, day = true) {
   if (phase) {
     return {
-      snow: ["snow", "Snow"], rain: ["rain", "Rain"], mix: ["mix", "Rain and snow"],
+      snow: ["snow", "Snow"], rain: ["rain", "Rain"], mix: ["mix", "Slush"],
       "snow-rain": ["mix", "Snow, then rain"], "rain-snow": ["mix", "Rain, then snow"],
     }[phase];
   }

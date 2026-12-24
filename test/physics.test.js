@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { wetBulb, snowShare, HALF_SNOW_TW, newSnowDensity, phaseOf, snowLine, snowpack, surface, splitHour } from "../js/physics.js";
-import { build, dayKind } from "../js/model.js";
+import { build, dayKind, recordedHour } from "../js/model.js";
 import { RESORTS } from "../js/resorts.js";
 
 const near = (a, b, by) => assert.ok(Math.abs(a - b) <= by, `${a} is not within ${by} of ${b}`);
@@ -63,4 +63,22 @@ test("gaps at the end of the forecast do not become zero degrees", () => {
   assert.equal(out.bands[0].days[1].high, -3);
   assert.equal(out.bands[0].days[1].hours.length, 6);
   assert.equal(build(resort, raw, null, "2026-12-24T17:10").bands[0].snow.surface, null);
+});
+test("a recorded hour keeps its values and never invents missing ones", () => {
+  const got = recordedHour({ temp: -2, rh: 95, mm: 1.5, snowCm: 2 }, 701);
+  assert.equal(got.temp, -2);
+  assert.equal(got.mm, 1.5);
+  assert.equal(got.snowCm, 2);
+  assert.equal(got.phase, "snow");
+  assert.equal(recordedHour({ temp: null, rh: 95, mm: 1.5 }, 701).phase, null);
+  assert.equal(recordedHour(undefined, 701), null);
+});
+test("today counts from now on", () => {
+  const resort = RESORTS[0];
+  const time = Array.from({ length: 24 }, (_, i) => `2026-12-24T${String(i).padStart(2, "0")}:00`);
+  const raw = resort.bands.map(() => ({ hourly: { time, temperature_2m: time.map((_, i) => -i), relative_humidity_2m: time.map(() => 90), precipitation: time.map((_, i) => (i < 12 ? 5 : 0)) } }));
+  const [today] = build(resort, raw, [], "2026-12-24T17:10").bands[0].days;
+  assert.equal(today.snowCm, 0);
+  assert.equal(today.high, -17);
+  assert.equal(today.hours.length, 24);
 });

@@ -1,5 +1,5 @@
 // Turns the raw answers into hours and days for each band.
-import { splitHour, phaseOf, snowLine, snowpack, surface } from "./physics.js";
+import { splitHour, snowShare, phaseOf, snowLine, snowpack, surface } from "./physics.js";
 
 const sum = (list, key) => list.reduce((total, h) => total + (h[key] ?? 0), 0);
 const known = (list, key) => list.map((h) => h[key]).filter((v) => v != null);
@@ -16,12 +16,25 @@ function readHours(raw, metres) {
     return {
       time, temp, rh, mm, ...split,
       phase: split.snowMm == null ? null : phaseOf(split.snowMm, split.rainMm),
+      // What would fall in this air, wet or dry.
+      kind: split.tw == null ? "snow" : phaseOf(snowShare(split.tw), 1 - snowShare(split.tw)),
       dew: at("dew_point_2m"), feels: at("apparent_temperature"), chance: at("precipitation_probability"),
       code: at("weather_code"), cloud: at("cloud_cover"), visibility: at("visibility"),
       wind: at("wind_speed_10m"), gust: at("wind_gusts_10m"), dir: at("wind_direction_10m"),
       uv: at("uv_index"), freezing: at("freezing_level_height"), pressure: at("pressure_msl"), day: at("is_day") !== 0,
     };
   });
+}
+
+/**
+ * The station's reading for one past hour, with the type of precipitation worked out from
+ * its own temperature and humidity, because the station only measures the amount of water.
+ */
+export function recordedHour(reading, metres) {
+  if (!reading) return null;
+  const { temp, rh, mm } = reading;
+  const split = temp == null || rh == null || mm == null ? null : splitHour(temp, rh, mm, metres);
+  return { ...reading, snowMm: split?.snowMm ?? null, rainMm: split?.rainMm ?? null, phase: split ? phaseOf(split.snowMm, split.rainMm) : null };
 }
 
 /** How a day's precipitation is made up: "snow", "rain", "mix", "snow-rain" or "rain-snow". */
@@ -84,11 +97,14 @@ export function build(resort, forecast, season, now) {
       if (day < today) continue;
       const list = hours.filter((h) => h.time.startsWith(day) && h.temp != null);
       if (!list.length) continue;
+      // Today counts from now on: what has passed is not a forecast.
+      const left = day === today ? hours.slice(nowIndex).filter((h) => h.time.startsWith(day) && h.temp != null) : list;
+      const ahead = left.length ? left : list.slice(-1);
       band.days.push({
-        day, hours: list, kind: dayKind(list), sky: daySky(list),
-        snowCm: sum(list, "snowCm"), rainMm: sum(list, "rainMm"),
-        low: least(list, "temp"), high: most(list, "temp"),
-        chance: most(list, "chance"), wind: most(list, "wind"), gust: most(list, "gust"),
+        day, first: hours.indexOf(list[0]), hours: list, kind: dayKind(ahead), sky: daySky(ahead), light: ahead.some((h) => h.day),
+        snowCm: sum(ahead, "snowCm"), rainMm: sum(ahead, "rainMm"),
+        low: least(ahead, "temp"), high: most(ahead, "temp"),
+        chance: most(ahead, "chance"), wind: most(ahead, "wind"), gust: most(ahead, "gust"),
         depth: list.at(-1).depth,
       });
     }

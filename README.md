@@ -21,18 +21,22 @@ To publish it, serve this folder from any static host.
 | `js/api.js` | Requests and the browser cache |
 | `js/physics.js` | Rain or snow, new snow depth, snowpack, surface |
 | `js/model.js` | Raw answers to hours and days for each altitude |
+| `js/scales.js` | Temperature and wind colors |
+| `js/gfx.js` | Small graphics |
 | `js/app.js` | The page |
 
 ## Data
 
 - [Open-Meteo](https://open-meteo.com/) forecast API: 14 days ahead and 7 back, for each altitude. Free for non-commercial use, up to 10,000 calls a day per visitor's address. One request here counts as several calls because it asks for five altitudes and many values.
 - Open-Meteo historical forecast API: hourly weather since 1 November, kept in the browser for the day.
-- Japan Meteorological Agency, AMeDAS station 48141 (Hakuba, 701 m): measured snow depth. These files serve JMA's own website and may change without notice. The page works without them.
+- Japan Meteorological Agency, AMeDAS station 48141 (Hakuba, 701 m): recorded temperature, wind, precipitation and snow depth, every hour. These files serve JMA's own website and may change without notice. The forecast works without them.
+
+Hours before now show only what the station recorded. A missing reading stays empty and is never filled from the model. The station measures the amount of water, so rain, slush or snow is worked out from its temperature and humidity. There is no public hourly station on the mountain itself, and the resort's snow report can't be read by a page in the browser.
 
 ## How the numbers are made
 
 - **Rain or snow:** the wet-bulb temperature at each altitude gives the snow share of each hour's precipitation (Wang et al. 2019, half and half at +0.8 °C). Above 85% counts as snow, below 15% as rain, and the rest as a mix.
 - **New snow depth:** density depends on temperature (Hedstrom and Pomeroy 1998), so colder snow is deeper for the same water.
 - **Snow on the ground:** an estimate that starts from bare ground on 1 November, adds snow, settles it, and melts 4 mm of water per degree and day. It leaves out grooming, snowmaking, wind drift and slope direction.
-  On 24 December 2026 it gave 61 cm at Kurobishidaira (1,680 m), where the resort had reported 65 cm the day before. Lower down it reads less than the resort, which makes snow there: 11 cm against 50 cm at Usagidaira.
+  On 24 December 2026 it gave 61 cm at Kurobishidaira (1,680 m), where the resort had reported 65 cm the day before. Lower down it reads less than the resort, which makes snow there: 11 cm against 50 cm at Usagidaira (1,400 m).
 - **Surface:** rules over the last week's thaw, rain, new snow and wind, in `surface()`.

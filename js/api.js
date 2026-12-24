@@ -85,23 +85,52 @@ export async function loadSeason(resort) {
   return bands;
 }
 
-/** The newest measured snow depth near the resort: { depth, new24, time }. */
-export async function loadMeasured(resort) {
+/**
+ * Hourly readings of the station near the resort, from the first hour the page shows up to now:
+ * { hours: { "2026-12-24T16:00": reading }, latest: { depth, new24, time } }.
+ * Only values that passed the agency's quality check count. A missing one is null and is never filled in.
+ */
+export async function loadRecorded(resort) {
   if (!resort.station) return null;
-  const root = "https://www.jma.go.jp/bosai/amedas/data";
-  // The files hold 3 hours each. Right after a new one starts, the depth is still in the one before.
-  for (const back of [0, 3]) {
-    const t = localTime(resort.timezone, new Date(Date.now() - 12 * 60e3 - back * 3600e3));
-    const block = String(Math.floor(+t.slice(11, 13) / 3) * 3).padStart(2, "0");
-    let file;
-    try { file = await getJson(`${root}/point/${resort.station.id}/${t.slice(0, 10).replaceAll("-", "")}_${block}.json`); }
-    catch (error) { if (back) throw error; continue; }
-    const good = (pair) => (Array.isArray(pair) && pair[0] != null && pair[1] === 0 ? pair[0] : null);
-    const newest = Object.keys(file).sort().reverse().find((k) => good(file[k].snow) != null);
-    if (newest) return {
-      depth: good(file[newest].snow), new24: good(file[newest].snow24h),
-      time: `${newest.slice(8, 10)}:${newest.slice(10, 12)}`,
+  const root = `https://www.jma.go.jp/bosai/amedas/data/point/${resort.station.id}`;
+  const now = Date.now(), hourOf = (ms) => localTime(resort.timezone, new Date(ms));
+  const blockOf = (time) => `${time.slice(0, 10).replaceAll("-", "")}_${String(Math.floor(+time.slice(11, 13) / 3) * 3).padStart(2, "0")}`;
+  // The files hold 3 hours each. From midnight, and at least 6 hours back.
+  const blocks = new Set();
+  const today = hourOf(now).slice(0, 10);
+  for (let back = 0; back < 24; back++) {
+    const time = hourOf(now - back * 3600e3);
+    if (back > 6 && time.slice(0, 10) !== today) break;
+    blocks.add(blockOf(time));
+  }
+  const key = `${resort.id}:station`;
+  const saved = store.get(key) ?? {}, keep = {};
+  const open = [blockOf(hourOf(now)), blockOf(hourOf(now - 20 * 60e3))]; // may still get readings
+  const files = await Promise.all([...blocks].map(async (block) => {
+    try {
+      const hours = saved[block] ?? readStation(await getJson(`${root}/${block}.json`));
+      if (!open.includes(block)) keep[block] = hours;
+      return hours;
+    } catch (error) { console.warn(error); return null; }
+  }));
+  if (files.every((f) => !f)) throw new Error("No station readings");
+  store.set(key, keep);
+  const hours = Object.assign({}, ...files);
+  const newest = Object.keys(hours).filter((t) => hours[t].depth != null).sort().at(-1);
+  return { hours, latest: newest ? { ...hours[newest], time: newest.slice(11) } : null };
+}
+
+function readStation(file) {
+  const hours = {};
+  for (const [k, r] of Object.entries(file)) {
+    if (!k.endsWith("0000")) continue; // full hours only
+    const good = (name) => (Array.isArray(r[name]) && r[name][0] != null && r[name][1] === 0 ? r[name][0] : null);
+    const wind = good("wind"), dir = good("windDirection");
+    hours[`${k.slice(0, 4)}-${k.slice(4, 6)}-${k.slice(6, 8)}T${k.slice(8, 10)}:00`] = {
+      temp: good("temp"), rh: good("humidity"), mm: good("precipitation1h"), snowCm: good("snow1h"),
+      depth: good("snow"), new24: good("snow24h"), sun: good("sun1h"),
+      wind: wind == null ? null : wind * 3.6, dir: dir ? (dir * 22.5) % 360 : null, // 16 points, 0 is calm
     };
   }
-  return null;
+  return hours;
 }
