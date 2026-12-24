@@ -4,7 +4,8 @@ import { build, recordedHour } from "./model.js";
 import { icon, sky } from "./icons.js";
 import { tempColor, windColor, gradient, UV } from "./scales.js";
 import { CHOICES, units, setUnit, unit, deg, metres, roughly, roughNumber, far, windNumber, snowAmount, rainAmount, snowNumber, rainNumber, depthIn, deep, pressure, clock, hourName } from "./units.js";
-import { ring, sunArc, chanceBars, trend, depthChart } from "./gfx.js";
+import { moonEvents, moonHeight } from "./moon.js";
+import { ring, skyCircle, chanceBars, trend, depthChart } from "./gfx.js";
 
 const resort = RESORTS[0];
 const LOOK_BACK = 4; // hours before now that the hourly view opens on
@@ -66,6 +67,28 @@ const tempChip = (v) => (v == null ? dash : chip(v, tempColor, deg(v)));
 const windChip = (v) => (v == null ? dash : chip(v, windColor, windNumber(v)));
 
 /* ---- Now ---- */
+/** Where the sun and the moon are between their rises and sets, as a picture and as times of today. */
+function sunAndMoon() {
+  const { sun, today, now } = state.view, ms = (t) => Date.parse(`${t}Z`); // all in the resort's own time
+  const day = sun[today], at = ms(now), rise = ms(day.rise), set = ms(day.set), length = 864e5;
+  const lastSet = ms(sun[addDays(today, -1)]?.set ?? day.set) - (sun[addDays(today, -1)] ? 0 : length);
+  const nextRise = ms(sun[addDays(today, 1)]?.rise ?? day.rise) + (sun[addDays(today, 1)] ? 0 : length);
+  const sunNow = at < rise ? { up: false, part: (at - lastSet) / (rise - lastSet) } : at < set ? { up: true, part: (at - rise) / (set - rise) } : { up: false, part: (at - set) / (nextRise - set) };
+
+  const real = Date.now(), events = moonEvents(real - 26 * 36e5, real + 26 * 36e5, resort.at);
+  const past = events.findLast((e) => e.at <= real), next = events.find((e) => e.at > real);
+  const up = moonHeight(real, resort.at) >= 0;
+  const moonNow = { up, part: past && next ? (real - past.at) / (next.at - past.at) : 0.5 }; // near the poles it can stay up or down for days
+  const local = (e) => localTime(resort.timezone, new Date(e.at));
+  const todays = (rising) => events.find((e) => e.up === rising && local(e).startsWith(today)); // some days have no moonrise or no moonset
+  const time = (rising) => { const e = todays(rising); return e ? clock(local(e)) : "none today"; };
+  const row = (cls, name, a, b) => `<span class="ends ${cls}"><span><span class="sr">${name}rise </span>↑ ${a}</span><span><span class="sr">${name}set </span>↓ ${b}</span></span>`;
+  return {
+    picture: skyCircle((set - rise) / length, sunNow, moonNow, { sun: icon("sun"), moon: icon("moon") }),
+    text: row("sun", "Sun", clock(day.rise), clock(day.set)) + row("moon", "Moon", time(true), time(false)),
+  };
+}
+
 function nowPart(n) {
   const { bands, nowIndex, now, sun } = state.view;
   const band = bands[n], h = band.now, today = band.days[0], sunny = sun[state.view.today];
@@ -79,16 +102,17 @@ function nowPart(n) {
   const next = band.hours.slice(nowIndex, nowIndex + 12);
   const air = band.hours.slice(nowIndex, nowIndex + 37).map((x) => ({ v: x.pressure, tip: `${clock(x.time)}: ${pressure(x.pressure)}` }));
   const change = (band.hours[nowIndex + 6]?.pressure ?? h.pressure) - h.pressure;
+  const circle = sunny && sunAndMoon();
   const tile = (cls, name, picture, text) => `<div class="tile ${cls}"><h3>${name}</h3>${picture}<p>${text}</p></div>`;
 
   return `<section class="tilesec" aria-label="More for now">
     <p class="muted">Now at ${metres(band.m)}, ${band.name} (${band.lift})</p>
     <div class="tiles">
       ${tile("wide", `${hint("Chance", NOTES.Chance)} of rain or snow, next 12 hours`, chanceBars(next), `${h.chance ?? dash}% now, up to ${Math.max(0, ...next.map((x) => x.chance ?? 0))}%`)}
+      ${tile("sunmoon", "Sun and moon", sunny ? circle.picture : "", sunny ? circle.text : dash)}
+      ${tile("", "Cloud cover", ring(h.cloud, icon("cloud")), h.cloud == null ? dash : h.cloud < 20 ? "Clear" : h.cloud < 60 ? "Some cloud" : h.cloud < 90 ? "Mostly cloudy" : "Overcast")}
       ${tile("wide", `${hint("Pressure")}, next 36 hours`, h.pressure == null ? "" : trend(air, 0), h.pressure == null ? dash : `${pressure(h.pressure)}, ${change > 1 ? "rising" : change < -1 ? "falling" : "steady"}`)}
-      ${tile("", "Sun", sunny ? sunArc(minutes(now), minutes(sunny.rise), minutes(sunny.set)) : "", sunny ? `<span class="ends"><span><span class="sr">Sunrise </span>${clock(sunny.rise)}</span><span><span class="sr">Sunset </span>${clock(sunny.set)}</span></span>` : dash)}
-      ${tile("", "Humidity", ring(h.rh), `${hint("Dew point")} ${deg(h.dew)}`)}
-      ${tile("", "Cloud cover", ring(h.cloud), h.cloud == null ? dash : h.cloud < 20 ? "Clear" : h.cloud < 60 ? "Some cloud" : h.cloud < 90 ? "Mostly cloudy" : "Overcast")}
+      ${tile("", "Humidity", ring(h.rh, icon("drop")), `${hint("Dew point")} ${deg(h.dew)}`)}
       <div class="tile pair">
         <div><h3>${hint("Visibility")}</h3>${steps(views, viewAt)}<p>${h.visibility == null ? dash : `${far(h.visibility)}, ${views[viewAt][1].toLowerCase()}`}</p></div>
         <div><h3>${hint("UV index")} today</h3>${steps(UV, uvAt, (i) => UV[i][2])}<p>${uv}, ${UV[uvAt][1].toLowerCase()}</p></div>

@@ -22,6 +22,7 @@ To publish it, serve this folder from any static host.
 | `js/physics.js` | Rain or snow, new snow depth, snowpack, surface |
 | `js/model.js` | Raw answers to hours and days for each altitude |
 | `js/units.js` | The chosen units and all numbers as words |
+| `js/moon.js` | Moonrise and moonset |
 | `js/scales.js` | Temperature and wind colors |
 | `js/mountain.js` | The 3D mountain: labels, wind, snow line, freezing level |
 | `models/happo-one.glb` | The mountain model |

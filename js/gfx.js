@@ -6,31 +6,45 @@ const svg = (w, h, inside, cls = "") => `<svg class="gfx ${cls}" viewBox="0 0 ${
 /** An invisible area that shows a note on hover. */
 const hit = (x, y, w, h, tip) => `<rect class="hit" x="${n1(x)}" y="${y}" width="${n1(w)}" height="${h}" data-tip="${tip}"/>`;
 
-export function ring(percent) {
+/** A ring filled to a percentage, with an icon above the number. */
+export function ring(percent, icon) {
   const r = 34, all = 2 * Math.PI * r;
   return svg(90, 90, `<circle cx="45" cy="45" r="${r}" class="track"/>
     <circle cx="45" cy="45" r="${r}" class="fill" stroke-dasharray="${n1((all * (percent ?? 0)) / 100)} ${n1(all)}" transform="rotate(-90 45 45)"/>
-    <text x="45" y="52" class="num">${percent == null ? "–" : `${Math.round(percent)}%`}</text>`, "round");
+    ${icon.replace("<svg", '<svg x="35" y="20" width="20" height="20"')}<text x="45" y="59" class="num">${percent == null ? "–" : `${Math.round(percent)}%`}</text>`, "round");
 }
 
-/** The sun's way over the day. `at`, `rise` and `set` are minutes after midnight. */
-export function sunArc(at, rise, set) {
-  const f = (at - rise) / (set - rise), up = f >= 0 && f <= 1;
-  const x = up ? 65 - 48 * Math.cos(Math.PI * f) : f < 0 ? 8 : 122, y = up ? 58 - 44 * Math.sin(Math.PI * f) : 66;
-  return svg(130, 76, `<path d="M17 58a48 44 0 0 1 96 0" class="dash"/><path d="M2 58h126" class="axis"/>
-    <circle cx="${n1(x)}" cy="${n1(y)}" r="7" class="${up ? "sunup" : "sundown"}"/>`);
+/**
+ * Sun and moon on one circle that stands for 24 hours. The horizon cuts it so that the arc above is the
+ * day's share of daylight. `sun` and `moon` are { up, part }: over or under the horizon, and which part of
+ * the time between rise and set (or set and rise) has passed. They rise on the left and set on the right.
+ */
+export function skyCircle(daylight, sun, moon, icons) {
+  const cx = 75, cy = 62, r = 46, half = Math.PI * Math.min(0.999, Math.max(0.001, daylight));
+  const spot = (angle) => [cx + r * Math.sin(angle), cy - r * Math.cos(angle)];
+  const [x, y] = spot(half), big = daylight > 0.5 ? 1 : 0;
+  const body = (b, cls, icon) => {
+    if (!b) return "";
+    const [bx, by] = spot(b.up ? half * (2 * b.part - 1) : half + 2 * (Math.PI - half) * b.part);
+    return `<g class="${cls}${b.up ? "" : " under"}" transform="translate(${n1(bx)} ${n1(by)})"><circle r="12"/>${icon.replace("<svg", '<svg x="-9" y="-9" width="18" height="18"')}</g>`;
+  };
+  return svg(150, 124, `<path d="M${n1(2 * cx - x)} ${n1(y)}A${r} ${r} 0 ${big} 1 ${n1(x)} ${n1(y)}z" class="dayside"/>
+    <path d="M${n1(2 * cx - x)} ${n1(y)}A${r} ${r} 0 ${big} 1 ${n1(x)} ${n1(y)}" class="dayarc"/>
+    <path d="M${n1(x)} ${n1(y)}A${r} ${r} 0 ${1 - big} 1 ${n1(2 * cx - x)} ${n1(y)}" class="dash"/>
+    <path d="M6 ${n1(y)}H144" class="axis"/>${body(moon, "moon", icons.moon)}${body(sun, "sun", icons.sun)}`, "sky");
 }
 
 /** Chance of rain or snow for the next hours, colored by what would fall. */
 export function chanceBars(hours) {
-  const W = 320, H = 96, step = W / hours.length;
+  const W = 320, H = 96, left = 38, step = (W - left) / hours.length;
   const bars = hours.map((h, i) => {
     const tall = ((h.chance ?? 0) / 100) * 70;
     const text = `${clock(h.time)}: ${h.chance ?? "–"}% chance, ${h.kind === "mix" ? "slush" : h.kind} if anything falls`;
-    return `${tall > 0 ? `<rect x="${n1(i * step + 3)}" y="${n1(76 - tall)}" width="${n1(step - 6)}" height="${n1(tall)}" rx="3" class="p-${h.kind}"/>` : ""}
-      ${i % 3 ? "" : `<text x="${n1((i + 0.5) * step)}" y="93" class="tiny">${hourName(h.time)}</text>`}${hit(i * step, 0, step, H, text)}`;
+    return `${tall > 0 ? `<rect x="${n1(left + i * step + 3)}" y="${n1(76 - tall)}" width="${n1(step - 6)}" height="${n1(tall)}" rx="3" class="p-${h.kind}"/>` : ""}
+      ${i % 3 ? "" : `<text x="${n1(left + (i + 0.5) * step)}" y="93" class="tiny">${hourName(h.time)}</text>`}${hit(left + i * step, 0, step, H, text)}`;
   }).join("");
-  return svg(W, H, `<path d="M0 6h${W}M0 41h${W}" class="grid"/><path d="M0 77h${W}" class="axis"/>${bars}`);
+  return svg(W, H, `<path d="M${left} 6H${W}M${left} 41H${W}" class="grid"/><path d="M${left} 77H${W}" class="axis"/>
+    ${[[100, 10], [50, 45], [0, 80]].map(([v, y]) => `<text x="${left - 5}" y="${y}" class="tiny end">${v}%</text>`).join("")}${bars}`);
 }
 
 /** A line over time with a dot at `now`. Points are { v, tip }. */
