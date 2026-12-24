@@ -147,7 +147,7 @@ function fillMountain() {
   for (const [key, w] of Object.entries(winds)) {
     const el = mountain.querySelector(`[data-wind="${key}"]`);
     el.hidden = !w;
-    if (w) el.innerHTML = `${w.name} ${windChip(w.wind)} km/h ${from(w.dir)}`;
+    if (w) el.innerHTML = `<span class="name">${w.name} </span>${windChip(w.wind)} km/h ${from(w.dir)}`;
   }
   const m = state.station?.latest;
   mountain.querySelector(".about").innerHTML = `Depths by altitude are estimates for natural snow, so groomed runs with snowmaking can have more.${m ? ` Recorded in ${resort.station.name} (${metres(resort.station.m)}) at ${m.time}: <b>${m.depth} cm</b>.` : ""} See also the <a href="${resort.report}">resort’s own report</a>.`;

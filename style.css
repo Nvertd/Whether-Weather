@@ -257,6 +257,7 @@ footer p { max-width: 68ch; margin-bottom: 12px; }
   .solid .band .t { font-size: .9375rem; text-align: right; }
   .solid .band .sky { grid-area: 2 / 2; justify-self: end; } .solid .band .snowy { grid-area: 2 / 1; }
   .solid .band .icon { width: 20px; height: 20px; }
+  .solid [data-wind="low"] .name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .tag { font-size: .75rem; padding: 1px 7px; }
   .segment button { padding: 0 2px; font-size: .8125rem; }
   .segment small { font-size: .625rem; }

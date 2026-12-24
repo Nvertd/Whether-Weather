@@ -201,7 +201,7 @@ export async function startMountain(box, resort, url) {
     for (const a of blown) {
       const [ax, ay] = screen(a.group.position), w = a.el.offsetWidth, h = a.el.offsetHeight;
       const ty = a === arrows.low && right < 600 ? ay + 40 : ay - h - 40; // on a phone, clear of the main station
-      a.el.style.transform = `translate(${Math.max(x + 4, Math.min(right - w, ax - w / 2)).toFixed(1)}px, ${Math.max(0, Math.min(H - h, ty)).toFixed(1)}px)`;
+      a.el.style.transform = `translate(${Math.max(x + 4, Math.min(right - w, (right < 600 && a === arrows.low ? 0 : ax - w / 2))).toFixed(1)}px, ${Math.max(0, Math.min(H - h, ty)).toFixed(1)}px)`;
     }
 
     const put = [];
