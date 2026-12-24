@@ -7,8 +7,7 @@ const COLORS = {
   dark: { sky: "#e6eefb", ground: "#4a4d55", freezing: "#6f86ff" },
   light: { sky: "#ffffff", ground: "#aab3c4", freezing: "#2f59d9" },
 };
-const ARROWS = 36;
-const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const MAP_VIEW = [1, 0.62, 0]; // from the village in the east, as trail maps are drawn: the top is up and north is right
 
 /** The model as bytes, from its file or from a data address. */
 async function bytes(url) {
@@ -20,7 +19,7 @@ async function bytes(url) {
 
 /**
  * Starts the 3D view in `box`, which already holds the labels ([data-band]), an SVG for the
- * leader lines, two tags (.tag-snow, .tag-zero) and a .compass. Returns { update, theme, look }.
+ * leader lines, tags (.tag-snow, .tag-zero, [data-wind]) and a .compass. Returns { update, theme, look }.
  */
 export async function startMountain(box, resort, url) {
   const gltf = await new T.GLTFLoader().parseAsync(await bytes(url), "");
@@ -65,9 +64,7 @@ export async function startMountain(box, resort, url) {
     });
   }
 
-  /* Heights of the ground, in cells, for the wind. */
-  const CELL = 80, ground = new Map(), corners = [];
-  const cell = (x, z) => `${Math.round(x / CELL)},${Math.round(z / CELL)}`;
+  const corners = []; // the triangles of the ground
   const box3 = { x0: Infinity, x1: -Infinity, z0: Infinity, z1: -Infinity, y0: Infinity, y1: -Infinity };
   terrain.traverse((o) => {
     if (!o.isMesh) return;
@@ -75,7 +72,6 @@ export async function startMountain(box, resort, url) {
     for (let i = 0; i < p.count; i++) {
       v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld);
       list.push(v.clone());
-      ground.set(cell(v.x, v.z), Math.max(v.y, ground.get(cell(v.x, v.z)) ?? 0));
       box3.x0 = Math.min(box3.x0, v.x); box3.x1 = Math.max(box3.x1, v.x);
       box3.z0 = Math.min(box3.z0, v.z); box3.z1 = Math.max(box3.z1, v.z);
       box3.y0 = Math.min(box3.y0, v.y); box3.y1 = Math.max(box3.y1, v.y);
@@ -100,49 +96,35 @@ export async function startMountain(box, resort, url) {
     return points;
   }
 
-  /* Wind: flat arrows that drift over the ground. */
-  const flat = (r, y) => { // r is the width of the dark rim
-    const w = 14 + r, back = 90 + r, neck = -20 + r, wide = 48 + 2 * r, tip = -100 - 2 * r, g = new T.BufferGeometry();
-    return g.setAttribute("position", new T.Float32BufferAttribute([-w, y, back, w, y, back, w, y, neck, -w, y, back, w, y, neck, -w, y, neck, -wide, y, neck, wide, y, neck, 0, y, tip], 3));
-  };
-  const arrows = new T.InstancedMesh(flat(0, 0), new T.MeshBasicMaterial({ side: T.DoubleSide }), ARROWS);
-  const rims = new T.InstancedMesh(flat(7, -6), new T.MeshBasicMaterial({ side: T.DoubleSide, color: "#202225" }), ARROWS);
-  arrows.frustumCulled = rims.frustumCulled = false;
-  scene.add(arrows, rims);
-  const W = box3.x1 - box3.x0, D = box3.z1 - box3.z0;
-  const flock = Array.from({ length: ARROWS }, (_, i) => ({ u: (i * 0.618034) % 1, v: (i + 0.5) / ARROWS }));
-  const wind = { speed: 0, dir: null };
-  let drift = 0;
-  const m4 = new T.Matrix4(), turn = new T.Quaternion(), size = new T.Vector3(), at = new T.Vector3(), yAxis = new T.Vector3(0, 1, 0);
-  function blow() {
-    rims.visible = arrows.visible = wind.dir != null && wind.speed >= 1;
-    if (!arrows.visible) return;
-    const to = ((wind.dir + 180) * Math.PI) / 180, dx = Math.sin(to), dz = -Math.cos(to);
-    turn.setFromAxisAngle(yAxis, -to);
-    const wrap = (n) => ((n % 1) + 1) % 1;
-    flock.forEach((a, i) => {
-      const u = wrap(a.u + (dx * drift) / W), v = wrap(a.v + (dz * drift) / D);
-      const x = box3.x0 + u * W, z = box3.z0 + v * D, y = ground.get(cell(x, z));
-      const edge = Math.min(u, 1 - u, v, 1 - v) * 12; // grow in and out at the edges
-      const s = y == null ? 0 : Math.min(1, edge) * (1.2 + Math.min(1, wind.speed / 60));
-      m4.compose(at.set(x, (y ?? 0) + 110 * up, z), turn, size.setScalar(s));
-      arrows.setMatrixAt(i, m4);
-      rims.setMatrixAt(i, m4);
-    });
-    arrows.instanceMatrix.needsUpdate = rims.instanceMatrix.needsUpdate = true;
-  }
-
   /* Where each altitude's label points: its station on the ground. */
   const ray = new T.Raycaster(), down = new T.Vector3(0, -1, 0);
-  const spots = resort.bands.map((b) => {
-    const [x, z] = place(b.at);
+  const onGround = (at, m) => {
+    const [x, z] = place(at);
     ray.set(new T.Vector3(x, 1e5, z), down);
-    return new T.Vector3(x, ray.intersectObject(terrain, true)[0]?.point.y ?? b.m * up, z);
-  });
+    return new T.Vector3(x, ray.intersectObject(terrain, true)[0]?.point.y ?? m * up, z);
+  };
+  const spots = resort.bands.map((b) => onGround(b.at, b.m));
+
+  /* Wind: one arrow high above the upper lifts and one above the lower slopes, pointing where the wind goes. */
+  const W = box3.x1 - box3.x0, D = box3.z1 - box3.z0, ABOVE = 330 * up;
+  const flat = (r, y) => { // r is the width of the dark rim
+    const w = 42 + r, back = 270 + r, neck = -60 + r, wide = 144 + 2 * r, tip = -300 - 2 * r;
+    return new T.BufferGeometry().setAttribute("position", new T.Float32BufferAttribute([-w, y, back, w, y, back, w, y, neck, -w, y, back, w, y, neck, -w, y, neck, -wide, y, neck, wide, y, neck, 0, y, tip], 3));
+  };
+  const low = spots[0].clone().lerp(spots[resort.bands.findIndex((b) => b.m === resort.main)], 0.4);
+  const arrows = Object.fromEntries([["high", onGround(resort.windy.at, resort.windy.m)], ["low", low]].map(([key, foot]) => {
+    const group = new T.Group(), face = new T.Mesh(flat(0, 0), new T.MeshBasicMaterial({ side: T.DoubleSide }));
+    group.add(face, new T.Mesh(flat(20, -16), new T.MeshBasicMaterial({ side: T.DoubleSide, color: "#202225" })));
+    group.position.copy(foot).y += ABOVE;
+    group.visible = false;
+    scene.add(group);
+    return [key, { group, face, foot, el: box.querySelector(`[data-wind="${key}"]`) }];
+  }));
 
   const controls = new T.OrbitControls(camera, canvas);
   Object.assign(controls, { enableZoom: false, enablePan: false, enableDamping: false, minPolarAngle: 0.5, maxPolarAngle: 1.45, rotateSpeed: 0.6 });
   canvas.style.touchAction = "pan-y"; // a finger moving up or down still scrolls the page
+  outline.push(arrows.high.group.position.clone().add(new T.Vector3(0, 60, 0))); // the arrow must fit in the view too
   const middle = new T.Vector3((box3.x0 + box3.x1) / 2, box3.y0 + (box3.y1 - box3.y0) * 0.42, (box3.z0 + box3.z1) / 2);
   let zoom = 1;
 
@@ -151,8 +133,8 @@ export async function startMountain(box, resort, url) {
     const w = box.clientWidth, h = box.clientHeight;
     if (!w || !h) return;
     renderer.setSize(w, h, false);
-    const narrow = w < 600, side = box.querySelector(".bands").offsetWidth + (narrow ? 10 : 40), left = narrow ? 0 : 20, top = 12;
-    const room = { w: w - side - left, h: h - top - (narrow ? 66 : 12) };
+    const narrow = w < 600, left = box.querySelector(".bands").offsetWidth + (narrow ? 14 : 60), top = 44;
+    const room = { w: w - left - (narrow ? 4 : 20), h: h - top - 12 };
     camera.aspect = w / h;
     camera.setViewOffset(w, h, 0, 0, w, h);
     const away = camera.position.clone().sub(controls.target).normalize();
@@ -181,8 +163,7 @@ export async function startMountain(box, resort, url) {
   function look(change) {
     if (change === "home") {
       zoom = 1;
-      // From the valley, a little from the south. A narrow box looks along the slope.
-      camera.position.copy(middle).add(box.clientWidth < 600 ? new T.Vector3(1, 0.75, 0.25) : new T.Vector3(0.8, 0.5, 1));
+      camera.position.copy(middle).add(new T.Vector3(...MAP_VIEW));
       controls.target.copy(middle);
     } else zoom = Math.min(3, Math.max(0.7, zoom * change));
     frame();
@@ -193,47 +174,43 @@ export async function startMountain(box, resort, url) {
   const tags = { snow: { el: box.querySelector(".tag-snow"), points: [], m: null }, zero: { el: box.querySelector(".tag-zero"), points: [], m: null } };
   const p = new T.Vector3();
   const screen = (v) => { p.copy(v).project(camera); return [((p.x + 1) / 2) * box.clientWidth, ((1 - p.y) / 2) * box.clientHeight]; };
-  let queued = false, seen = true, last = 0;
-  const draw = () => { if (!queued) { queued = true; requestAnimationFrame(render); } };
+  let queued = false, seen = true;
+  const draw = () => { if (!queued && seen) { queued = true; requestAnimationFrame(render); } };
 
-  function render(time) {
+  function render() {
     queued = false;
-    const moving = seen && !document.hidden && arrows.visible && !calm.matches;
-    if (moving && time - last < 30) return draw(); // 30 pictures a second are plenty
-    if (moving) drift += (Math.min(100, time - last) / 1000) * (60 + wind.speed * 9);
-    last = time;
-    blow();
     const az = controls.getAzimuthalAngle() - 0.8; // the light follows the view, so no side goes black
     sun.position.set(Math.sin(az) * 3000, 2400, Math.cos(az) * 3000);
     renderer.render(scene, camera);
     place2d();
-    if (moving) draw();
   }
 
   /** Puts labels, leader lines and tags where the model is now. */
   function place2d() {
-    const H = box.clientHeight, gap = 6, column = box.querySelector(".bands");
-    const order = spots.map((s, n) => ({ n, dot: screen(s), h: labels[n].offsetHeight })).sort((a, b) => b.n - a.n); // the highest first
-    // Each label at the height of its station, pushed apart where they would touch.
-    let y = 0;
-    for (const o of order) { o.y = Math.max(y, o.dot[1] - o.h / 2); y = o.y + o.h + gap; }
-    let limit = H;
-    for (const o of [...order].reverse()) { o.y = Math.max(0, Math.min(o.y, limit - o.h)); limit = o.y - gap; }
-    const x = column.offsetLeft;
-    leaders.innerHTML = order.map((o) => {
-      labels[o.n].style.transform = `translateY(${o.y.toFixed(1)}px)`;
-      const on = labels[o.n].getAttribute("aria-pressed") === "true" ? "on" : "", ly = o.y + o.h / 2, [dx, dy] = o.dot;
-      return `<path class="${on}" d="M${dx.toFixed(1)} ${dy.toFixed(1)}L${(x - 18).toFixed(1)} ${ly.toFixed(1)}H${x}"/><circle class="${on}" cx="${dx.toFixed(1)}" cy="${dy.toFixed(1)}" r="${on ? 6 : 4.5}"/>`;
-    }).join("");
+    const H = box.clientHeight, column = box.querySelector(".bands"), x = column.offsetLeft + column.offsetWidth;
+    // The boxes stay where they are, and only the lines follow the model.
+    const pins = spots.map((s, n) => ({ n, dot: screen(s), y: column.offsetTop + labels[n].offsetTop + labels[n].offsetHeight / 2, on: labels[n].getAttribute("aria-pressed") === "true" ? "on" : "" }))
+      .sort((a, b) => a.on.length - b.on.length); // the chosen one on top
+    const blown = Object.values(arrows).filter((a) => a.group.visible);
+    leaders.innerHTML = blown.map((a) => { const [ax, ay] = screen(a.group.position), [bx, by] = screen(a.foot); return `<path class="stem" d="M${ax.toFixed(1)} ${ay.toFixed(1)}L${bx.toFixed(1)} ${by.toFixed(1)}"/>`; }).join("")
+      + pins.map(({ dot: [dx, dy], y, on }) => {
+        const d = `M${x} ${y.toFixed(1)}h14L${dx.toFixed(1)} ${dy.toFixed(1)}`;
+        return `<path class="rim" d="${d}"/><path class="${on}" d="${d}"/><circle cx="${dx.toFixed(1)}" cy="${dy.toFixed(1)}" r="${on ? 7 : 5}"/>`;
+      }).join("");
+    const right = box.clientWidth;
+    for (const a of blown) {
+      const [ax, ay] = screen(a.group.position), w = a.el.offsetWidth, h = a.el.offsetHeight;
+      a.el.style.transform = `translate(${Math.max(x + 4, Math.min(right - w, ax - w / 2)).toFixed(1)}px, ${Math.max(0, Math.min(H - h, ay - h - 40)).toFixed(1)}px)`;
+    }
 
     const put = [];
     for (const tag of [tags.zero, tags.snow]) {
       if (tag.m == null) continue;
       let best = null;
-      for (const q of tag.points) { const s = screen(q); if (!best || s[0] < best[0]) best = s; }
+      for (const q of tag.points) { const s = screen(q); if (!best || s[0] > best[0]) best = s; }
       const w = tag.el.offsetWidth, h = tag.el.offsetHeight;
-      best ??= [w + 8, tag.m * up > box3.y1 ? h : H - h]; // the line is above or below the mountain
-      put.push({ el: tag.el, x: Math.max(0, best[0] - w - 8), y: Math.min(H - h, Math.max(0, best[1] - h / 2)), h });
+      best ??= [right - w - 8, tag.m * up > box3.y1 ? h : H - h]; // the line is above or below the mountain
+      put.push({ el: tag.el, x: Math.min(right - w, best[0] + 8), y: Math.min(H - h, Math.max(0, best[1] - h / 2)), h });
     }
     if (put.length === 2 && Math.abs(put[0].y - put[1].y) < put[0].h + 4) { // the freezing level is the higher one
       const mid = (put[0].y + put[1].y) / 2, half = (put[0].h + 4) / 2;
@@ -253,17 +230,21 @@ export async function startMountain(box, resort, url) {
   look("home");
   return {
     copyright, look, draw,
-    /** The weather to show: snow line and freezing level in metres, wind in km/h and where it comes from. */
-    update({ line, freezing, speed, dir }) {
+    /** The weather to show: snow line and freezing level in metres, winds as { wind, dir } in km/h or null. */
+    update({ line, freezing, winds }) {
       for (const [tag, m, uniform] of [[tags.snow, line, lines.uSnow], [tags.zero, freezing, lines.uZero]]) {
         if (tag.m === m) continue;
         tag.m = m;
         tag.points = m == null ? [] : contour(m * up);
         uniform.value = m == null ? -1e6 : m * up;
       }
-      Object.assign(wind, { speed: speed ?? 0, dir });
-      arrows.material.color.set(windColor(speed ?? 0));
-      blow();
+      for (const [key, { group, face }] of Object.entries(arrows)) {
+        const w = winds[key];
+        group.visible = w?.dir != null;
+        if (!group.visible) continue;
+        group.rotation.y = (-(w.dir + 180) * Math.PI) / 180;
+        face.material.color.set(windColor(w.wind));
+      }
       draw();
     },
     theme(name) {

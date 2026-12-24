@@ -3,7 +3,7 @@ import { loadForecast, loadSeason, loadRecorded, localTime, addDays } from "./ap
 import { build, recordedHour } from "./model.js";
 import { icon, sky } from "./icons.js";
 import { tempColor, windColor, gradient, UV } from "./scales.js";
-import { compass, ring, sunArc, heights, chanceBars, trend, depthChart } from "./gfx.js";
+import { ring, sunArc, chanceBars, trend, depthChart } from "./gfx.js";
 
 const resort = RESORTS[0];
 const LOOK_BACK = 4; // hours before now that the hourly view opens on
@@ -41,7 +41,8 @@ const KIND = { snow: "snow", rain: "rain", mix: "slush" };
 /* ---- Notes that show on hover, focus or tap ---- */
 const NOTES = {
   "Feels like": "The temperature adjusted for wind and damp: what bare skin would notice.",
-  "Gusts": "The strongest short burst of wind in the hour. Lifts slow down or stop when gusts get strong.",
+  "Gusts": "The strongest short burst of wind in the hour. The forecast has one gust value for the whole resort area, not for each lift.",
+  "Upper lifts": `Forecast wind in the open air at ${metres(resort.windy.m)}, the height of the ${resort.windy.lifts}. Strong wind stops these lifts first.`,
   "Chance": "How likely it is that any rain or snow falls in the hour. It says nothing about how much.",
   "Dew point": "The temperature where this air turns damp. When it is close to the air temperature, expect fog, frost or cloud.",
   "Snow line": "The altitude where falling rain turns to snow. Expect snow above it and rain below it.",
@@ -87,8 +88,6 @@ function nowPart(n) {
   return `<section aria-label="Now">
     <p class="muted">Now at ${metres(band.m)}, ${band.name} (${band.lift})</p>
     <div class="tiles">
-      ${tile("", "Wind", compass(h.dir, h.wind), `From ${from(h.dir)}. ${hint("Gusts")} ${windChip(h.gust)}`)}
-      ${tile("wide", `${hint("Snow line")} and ${hint("freezing level", NOTES["Freezing level"])}`, heights({ base: bands[0].m, top: bands.at(-1).m, at: band.m, line: h.line, freezing: h.freezing }), "The dot is this altitude.")}
       ${tile("wide", `${hint("Chance", NOTES.Chance)} of rain or snow, next 12 hours`, chanceBars(next), `${h.chance ?? dash}% now, up to ${Math.max(0, ...next.map((x) => x.chance ?? 0))}%`)}
       ${tile("", "Sun", sunny ? sunArc(minutes(now), minutes(sunny.rise), minutes(sunny.set)) : "", sunny ? `<span class="ends"><span><span class="sr">Sunrise </span>${sunny.rise.slice(11)}</span><span><span class="sr">Sunset </span>${sunny.set.slice(11)}</span></span>` : dash)}
       ${tile("", "Humidity", ring(h.rh), `${hint("Dew point")} ${deg(h.dew)}`)}
@@ -110,15 +109,13 @@ mountain.setAttribute("aria-label", "The mountain now");
 mountain.innerHTML = `<h2>The mountain now</h2>
   <div class="scene">
     <svg class="leaders" aria-hidden="true"></svg>
-    <div class="tag tag-zero"></div><div class="tag tag-snow"></div>
-    <div class="bands">${resort.bands.map((_, n) => `<button class="band" data-band="${n}"></button>`).reverse().join("")}</div>
-    <div class="low">
+    <div class="tag tag-zero"></div><div class="tag tag-snow"></div><div class="tag tag-wind" data-wind="high"></div><div class="tag tag-wind" data-wind="low"></div>
+    <div class="bands">${resort.bands.map((b, n) => `<button class="band${b.m === resort.main ? " main" : ""}" data-band="${n}"></button>`).reverse().join("")}</div>
     <div class="views" hidden>
       <button class="iconbtn" data-look="1.25" aria-label="Closer">${icon("plus")}</button>
       <button class="iconbtn" data-look="0.8" aria-label="Farther">${icon("minus")}</button>
       <button class="iconbtn" data-look="home" aria-label="First view">${icon("home")}</button>
-    </div>
-    <div class="windbox"><svg class="compass" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="22"/><g class="rose"><text x="32" y="8">N</text><path class="from"/></g></svg><p></p></div>
+      <svg class="compass" viewBox="0 0 44 44" role="img" aria-label="North"><g class="rose"><path d="M22 14l6 17-6-4-6 4z"/><text x="22" y="11">N</text></g></svg>
     </div>
   </div>
   <p class="about"></p><p class="credit"></p>`;
@@ -133,7 +130,7 @@ function fillMountain() {
       : `<b>${s.depth < 1 ? "No snow" : `~${deep(s.depth)} cm`}</b><i class="depth" style="--w:${((s.depth / deepest) * 100).toFixed(0)}%"></i><small>${s.depth < 1 ? "on the ground" : s.surface.label}</small>`;
     const el = mountain.querySelector(`[data-band="${n}"]`);
     el.setAttribute("aria-pressed", n === state.band);
-    el.innerHTML = `<span class="who"><b>${metres(b.m)}</b><small>${b.name}</small></span>
+    el.innerHTML = `<span class="who"><b>${metres(b.m)}</b><small>${b.m === resort.main ? b.known ?? b.name : b.name}</small></span>
       <span class="t">${tempChip(b.now.temp)}</span>
       <span class="sky">${icon(art)}<span>${words}</span></span>
       <span class="snowy">${ground}</span>`;
@@ -145,14 +142,16 @@ function fillMountain() {
   };
   level(".tag-snow", "Snow line", h.line, h.line < bands[0].m);
   level(".tag-zero", "0 °C", h.freezing, h.freezing < bands[0].m);
-  const box = mountain.querySelector(".windbox");
-  box.querySelector("p").innerHTML = h.wind == null ? "" : `Wind from ${from(h.dir)} ${windChip(h.wind)} km/h`;
-  box.querySelector(".from").setAttribute("d", h.dir == null ? "" : "M32 23L24.500 9.500h15z");
-  box.querySelector(".from").setAttribute("transform", `rotate(${Math.round(h.dir ?? 0)} 32 32)`);
-  box.querySelector(".from").style.fill = windColor(h.wind);
+  // Two winds: the open air at the upper lifts, and the ground of the resort area. Without the first there is one.
+  const winds = { high: h.high && { ...h.high, name: `Wind at ${metres(resort.windy.m)}` }, low: h.wind == null ? null : { wind: h.wind, dir: h.dir, name: h.high ? "Lower slopes" : "Wind" } };
+  for (const [key, w] of Object.entries(winds)) {
+    const el = mountain.querySelector(`[data-wind="${key}"]`);
+    el.hidden = !w;
+    if (w) el.innerHTML = `${w.name} ${windChip(w.wind)} km/h ${from(w.dir)}`;
+  }
   const m = state.station?.latest;
   mountain.querySelector(".about").innerHTML = `Depths by altitude are estimates for natural snow, so groomed runs with snowmaking can have more.${m ? ` Recorded in ${resort.station.name} (${metres(resort.station.m)}) at ${m.time}: <b>${m.depth} cm</b>.` : ""} See also the <a href="${resort.report}">resort’s own report</a>.`;
-  model?.update({ line: h.line, freezing: h.freezing, speed: h.wind, dir: h.dir });
+  model?.update({ line: h.line, freezing: h.freezing, winds });
 }
 async function startModel() {
   try {
@@ -220,6 +219,7 @@ function hoursTable(first, last, caption) {
     return x.phase ? `<span class="col" data-tip="${tip}">${part(x.snowMm, "snow")}${part(x.rainMm, "rain")}</span>` : "";
   };
   const wind = (x) => (x.wind == null ? none : `${x.dir == null ? "" : icon("arrow", "arrow", `rotate:${Math.round(x.dir + 180) % 360}deg`)}<span class="sr">from ${from(x.dir)}</span>${windChip(x.wind)}`);
+  const { windy } = resort;
   const picture = (a, w, time) => `<span data-tip="${time}: ${w}">${icon(a)}<span class="sr">${w}</span></span>`;
   const pastSky = (r, h) => {
     if (r.phase) return picture(sky(r.phase)[0], `${r.mm} mm recorded, probably ${KIND[r.phase]}`, h.time.slice(11));
@@ -244,7 +244,7 @@ function hoursTable(first, last, caption) {
 
   return `<table>
     <caption class="sr">${caption}</caption>
-    <thead>${heads}${zones}<tr><th scope="row">Hour</th>${hours.map(({ h, now }, i) => `<th scope="col" class="${classes[i]}"><span>${now ? "Now" : h.time.slice(11, 13)}</span></th>`).join("")}</tr></thead>
+    <thead>${heads}${zones}<tr><th scope="row">Hour</th>${hours.map(({ h, now }, i) => `<th scope="col" data-hour="${+h.time.slice(11, 13)}" class="${classes[i]}"><span>${now ? "Now" : h.time.slice(11, 13)}</span></th>`).join("")}</tr></thead>
     <tbody>
       ${row("Weather", (h) => picture(...sky(h.phase, h.code, h.day), h.time.slice(11)), pastSky)}
       ${row("Temperature", (h) => tempChip(h.temp), (r, h) => (r.temp == null ? none : `<span data-tip="${recorded(h)}: ${minus(r.temp.toFixed(1))}°. The model’s estimate for ${metres(band.m)} was ${deg(h.temp)}.">${tempChip(r.temp)}</span>`), "temp")}
@@ -255,8 +255,8 @@ function hoursTable(first, last, caption) {
       ${row("Snow, cm", (h) => small(h.snowCm ?? 0), (r) => (r.snowCm == null ? none : measured(Math.max(0, r.snowCm))))}
       ${row("Rain, mm", (h) => small(h.rainMm ?? 0), (r) => (r.rainMm == null ? none : measured(r.rainMm)))}
       ${row(`${hint("Chance")}, %`, (h) => h.chance ?? dash)}
-      ${row("Wind, km/h", wind, wind)}
-      ${row(`${hint("Gusts")}, km/h`, (h) => windChip(h.gust))}
+      ${windy && hours.some(({ h }) => h.high) ? row(`${hint("Wind", NOTES["Upper lifts"])} at ${windy.name}, km/h`, (h) => (h.high ? wind(h.high) : none)) : row("Wind, km/h", wind, wind)}
+      ${row(`${hint("Gusts")}, km/h`, (h) => windChip(h.highGust))}
       ${row(`${hint("Snow line")}, m`, (h) => (h.line == null ? dash : h.line < bands[0].m ? "base" : h.line > bands.at(-1).m ? "top+" : Math.round(h.line / 50) * 50))}
     </tbody>
     <tbody><tr class="group"><th scope="row">By altitude</th>${split ? `<td colspan="${split}" class="blank">Not recorded</td>` : ""}${classes.slice(split).map((c) => `<td class="${c}"></td>`).join("")}</tr>${strips}</tbody>
@@ -268,7 +268,7 @@ function pastNote() {
   const s = resort.station;
   if (!s) return "";
   if (!state.station) return `The recorded values from ${s.name} haven’t loaded, so hours before now are empty.`;
-  return `Hours before now are recorded by the Japan Meteorological Agency in ${s.name} at ${metres(s.m)}, the nearest station. No public station records hour by hour on the mountain. The station measures how much fell, and rain or snow is worked out from its temperature and humidity.`;
+  return `Hours before now are recorded by the Japan Meteorological Agency in ${s.name} at ${metres(s.m)}, the nearest station. No public station records hour by hour on the mountain. The station measures how much fell, and rain or snow is worked out from its temperature and humidity. No wind is recorded at the ${resort.windy.name}.`;
 }
 
 function stripPart() {
@@ -282,7 +282,8 @@ function stripPart() {
       <span>Wind 0 <i class="scale" style="background:${gradient(windColor, 0, 80)}"></i> 80 km/h</span>
     </div>
     <div class="hours card" id="strip" tabindex="0" role="region" aria-label="Hour by hour">${hoursTable(first, end < 0 ? hours.length : end, `Hours from ${hours[first].time.slice(11)} today for ${STRIP_DAYS} days`)}</div>
-    <p class="muted under">Scroll left for earlier today. ${pastNote()}</p>`;
+    <p class="muted under">Scroll left for earlier today. ${pastNote()}</p>
+    <p class="muted under">Wind is the forecast for open air at ${metres(resort.windy.m)}, the height of the ${resort.windy.lifts}, which strong wind stops first. Gusts are one value for the whole resort area.</p>`;
 }
 
 /* ---- 14 days ---- */
@@ -312,7 +313,7 @@ function daysPart(band) {
       </div>`;
   }).join("");
   return `<h2>${days.length}-day forecast</h2>
-    <p class="muted under">Open a day to see its hours. Today counts from now on. The last number is the strongest gust.</p>
+    <p class="muted under">Open a day to see its hours. Today counts from now on. The last number is the strongest gust, or the wind at the upper lifts if that is stronger.</p>
     <div class="days card">${rows}</div>`;
 }
 
@@ -336,10 +337,27 @@ function draw() {
   fillMountain();
   if (!model && !state.asked) { state.asked = true; startModel(); }
   for (const el of document.querySelectorAll(".hours:not([hidden])")) {
-    if (scrolls.has(el.id)) el.scrollLeft = scrolls.get(el.id); else toNow(el);
+    if (el.id !== "strip") widen(el);
+    if (scrolls.has(el.id)) el.scrollLeft = scrolls.get(el.id); else if (el.id === "strip") toNow(el); else toHour(el, startOf(el));
   }
   if (find) document.querySelector(find)?.focus({ preventScroll: true });
   $("updated").textContent = `Updated ${localTime(resort.timezone, new Date(state.at)).slice(11)} ${resort.clock}`;
+}
+/** The hour an unfolded day opens on: the first full one after sunrise, or for today a few hours before now if that is later. */
+function startOf(el) {
+  const day = el.id.slice(2), { sun, today, now } = state.view, rise = sun[day]?.rise;
+  const first = rise ? Math.ceil(minutes(rise) / 60) : 0;
+  return day === today ? Math.max(first, +now.slice(11, 13) - LOOK_BACK) : first;
+}
+const toHour = (el, hour) => {
+  const cells = [...el.querySelectorAll("thead tr:last-child th")];
+  const at = cells.findIndex((c, i) => i && +c.dataset.hour === hour);
+  if (at > 0) el.scrollLeft = cells[at].offsetLeft - cells[0].offsetWidth;
+};
+/** Makes the columns of a day wide enough that it can open on its first hour, with the night before to the left. */
+function widen(el) {
+  const left = 24 - startOf(el), room = el.clientWidth - el.querySelector("thead tr:last-child th").offsetWidth;
+  el.style.setProperty("--col", `${Math.max(40, Math.ceil(room / left))}px`);
 }
 /** Scrolls the hours so that the view opens a few hours before now. */
 function toNow(el) {
@@ -397,7 +415,7 @@ async function load(force = false) {
     const show = (past) => {
       state.at = forecast.at;
       state.stale = forecast.stale;
-      state.view = build(resort, forecast.bands, past, localTime(resort.timezone));
+      state.view = build(resort, forecast.bands, past, localTime(resort.timezone), forecast.levels);
       draw();
     };
     if (!state.view) show(null);

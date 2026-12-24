@@ -1,18 +1,9 @@
 // Small graphics as SVG strings. Every one also has its value in words next to it.
-import { windColor } from "./scales.js";
 
 const n1 = (v) => +v.toFixed(1);
 const svg = (w, h, inside, cls = "") => `<svg class="gfx ${cls}" viewBox="0 0 ${w} ${h}" aria-hidden="true">${inside}</svg>`;
 /** An invisible area that shows a note on hover. */
 const hit = (x, y, w, h, tip) => `<rect class="hit" x="${n1(x)}" y="${y}" width="${n1(w)}" height="${h}" data-tip="${tip}"/>`;
-
-/** A dial with north on top. The pointer sits where the wind comes from. */
-export function compass(dir, speed) {
-  const ticks = Array.from({ length: 24 }, (_, i) => `<path d="M45 6v${i % 6 ? 4 : 8}" transform="rotate(${i * 15} 45 45)"/>`).join("");
-  return svg(90, 90, `<g class="faint">${ticks}</g><text x="45" y="25" class="tiny">N</text>
-    ${dir == null ? "" : `<path d="M45 22L36.500 3.500h17z" transform="rotate(${Math.round(dir)} 45 45)" fill="${windColor(speed)}" class="edge"/>`}
-    <text x="45" y="53" class="num">${speed == null ? "–" : Math.round(speed)}</text><text x="45" y="66" class="tiny">km/h</text>`, "round");
-}
 
 export function ring(percent) {
   const r = 34, all = 2 * Math.PI * r;
@@ -27,27 +18,6 @@ export function sunArc(at, rise, set) {
   const x = up ? 65 - 48 * Math.cos(Math.PI * f) : f < 0 ? 8 : 122, y = up ? 58 - 44 * Math.sin(Math.PI * f) : 66;
   return svg(130, 76, `<path d="M17 58a48 44 0 0 1 96 0" class="dash"/><path d="M2 58h126" class="axis"/>
     <circle cx="${n1(x)}" cy="${n1(y)}" r="7" class="${up ? "sunup" : "sundown"}"/>`);
-}
-
-/** The mountain with the snow line and the freezing level on it. */
-export function heights({ base, top, at, line, freezing }) {
-  const known = [line, freezing].filter((v) => v != null);
-  const lo = Math.max(0, Math.min(base, ...known) - 150), hi = Math.min(3600, Math.max(top, ...known) + 200);
-  const W = 320, H = 132;
-  const y = (m) => 8 + (1 - (Math.min(hi, Math.max(lo, m)) - lo) / (hi - lo)) * (H - 16);
-  const yb = y(base), yt = y(top), x = (m) => 20 + ((m - base) / (top - base)) * 118; // along the slope
-  const shape = `M4 ${H}L${x(base)} ${n1(yb)}L${x(top)} ${n1(yt)}L${x(top) + 16} ${n1(yt + 5)}L196 ${H}z`;
-  const mark = (m, cls, words, dy) => (m == null ? "" : `<path d="M4 ${n1(y(m))}H206" class="${cls}"/><text x="212" y="${n1(y(m) + dy)}" class="${cls}text">${words}</text>`);
-  let a = 4, b = 4;
-  if (known.length === 2) { // keep the two labels apart
-    const gap = y(line) - y(freezing);
-    if (Math.abs(gap) < 15) { const push = (15 - Math.abs(gap)) / 2 + 0.5; a += push; b -= push; }
-  }
-  const f = (m) => `${(Math.round(m / 50) * 50).toLocaleString("en-US")} m`;
-  return svg(W, H, `<defs><clipPath id="above"><rect width="${W}" height="${n1(line == null ? 0 : y(line))}"/></clipPath></defs>
-    <path d="${shape}" class="rock"/><path d="${shape}" class="cap" clip-path="url(#above)"/>
-    ${mark(freezing, "zero", `0 °C ${freezing == null ? "" : f(freezing)}`, b)}${mark(line, "snowline", `Snow ${line == null ? "" : f(line)}`, a)}
-    <circle cx="${n1(x(at))}" cy="${n1(y(at))}" r="5" class="here"/>`);
 }
 
 /** Chance of rain or snow for the next hours, colored by what would fall. */

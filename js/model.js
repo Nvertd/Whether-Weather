@@ -61,10 +61,31 @@ function daySky(hours) {
 }
 
 /**
+ * Wind at a height, between the two nearest pressure levels: { time: { wind, dir } }.
+ * East-west and north-south parts are mixed on their own, so that 350° and 10° make 0°.
+ */
+export function windAt(raw, metres) {
+  const h = raw?.hourly, out = {};
+  if (!h) return out;
+  const levels = Object.keys(h).map((k) => k.match(/^wind_speed_(\d+)hPa$/)?.[1]).filter(Boolean);
+  h.time.forEach((time, i) => {
+    const known = levels.map((p) => ({ m: h[`geopotential_height_${p}hPa`][i], v: h[`wind_speed_${p}hPa`][i], d: h[`wind_direction_${p}hPa`][i] }))
+      .filter((l) => l.m != null && l.v != null && l.d != null).sort((a, b) => a.m - b.m);
+    const over = known.findIndex((l) => l.m >= metres);
+    if (over < 1) return; // only between levels, never beyond them
+    const a = known[over - 1], b = known[over], f = (metres - a.m) / (b.m - a.m);
+    const part = (fn) => a.v * fn((a.d * Math.PI) / 180) * (1 - f) + b.v * fn((b.d * Math.PI) / 180) * f;
+    const x = part(Math.sin), y = part(Math.cos);
+    out[time] = { wind: Math.hypot(x, y), dir: ((Math.atan2(x, y) * 180) / Math.PI + 360) % 360 };
+  });
+  return out;
+}
+
+/**
  * `forecast` and `season` are lists with one answer per band, in the order of resort.bands.
  * `season` is null when the past weather is missing, and then there is no snowpack.
  */
-export function build(resort, forecast, season, now) {
+export function build(resort, forecast, season, now, levels = null) {
   const metres = resort.bands.map((b) => b.m);
   const bands = resort.bands.map((band, n) => {
     const hours = readHours(forecast[n], band.m);
@@ -77,6 +98,7 @@ export function build(resort, forecast, season, now) {
 
   const times = bands[0].hours.map((h) => h.time);
   const lines = times.map((_, i) => snowLine(metres, bands.map((b) => b.hours[i].tw)));
+  const high = resort.windy ? windAt(levels, resort.windy.m) : {};
   // The hour nearest to now.
   const ms = (t) => Date.parse(`${t}Z`);
   let nowIndex = times.findIndex((t) => ms(t) > ms(now) - 30 * 60e3);
@@ -84,7 +106,12 @@ export function build(resort, forecast, season, now) {
 
   for (const band of bands) {
     const { hours, offset } = band;
-    hours.forEach((h, i) => { h.line = lines[i]; });
+    hours.forEach((h, i) => {
+      h.line = lines[i];
+      h.high = high[h.time] ?? null; // wind at the upper lifts
+      // The models give gusts for the area as a whole. A gust is never weaker than the wind itself.
+      h.highGust = h.high && h.gust != null ? Math.max(h.gust, h.high.wind) : h.gust;
+    });
     band.now = hours[nowIndex];
     const back = (n) => sum(hours.slice(Math.max(0, nowIndex - n + 1), nowIndex + 1), "snowCm");
     band.snow = {
@@ -104,7 +131,7 @@ export function build(resort, forecast, season, now) {
         day, first: hours.indexOf(list[0]), hours: list, kind: dayKind(ahead), sky: daySky(ahead), light: ahead.some((h) => h.day),
         snowCm: sum(ahead, "snowCm"), rainMm: sum(ahead, "rainMm"),
         low: least(ahead, "temp"), high: most(ahead, "temp"),
-        chance: most(ahead, "chance"), wind: most(ahead, "wind"), gust: most(ahead, "gust"),
+        chance: most(ahead, "chance"), wind: most(ahead, "wind"), gust: most(ahead, "highGust"),
         depth: list.at(-1).depth,
       });
     }

@@ -9,6 +9,7 @@ const HOURLY = [
 ];
 export const PAST_DAYS = 7;
 export const FORECAST_DAYS = 14;
+const LEVELS = [900, 850, 800, 700]; // hPa, about 1,000 to 3,000 m
 const FRESH = 15 * 60e3;
 
 /** Date and time at the resort, as "2026-12-24T17:05". */
@@ -48,16 +49,23 @@ function query(resort, extra) {
   });
 }
 
+/** Wind in the free air above the resort's windiest lifts, at several heights. */
+const loadLevels = ({ windy, timezone }) => getJson(`https://api.open-meteo.com/v1/forecast?${new URLSearchParams({
+  latitude: windy.at[0], longitude: windy.at[1], cell_selection: "nearest", timezone, forecast_days: FORECAST_DAYS,
+  hourly: LEVELS.flatMap((p) => ["wind_speed", "wind_direction", "geopotential_height"].map((v) => `${v}_${p}hPa`)).join(","),
+})}`);
+
 /** Last 7 days and next 14, for every band. Falls back to the last saved copy when offline. */
 export async function loadForecast(resort, { force = false } = {}) {
-  const key = `${resort.id}:forecast`;
+  const key = `${resort.id}:forecast2`;
   const saved = store.get(key);
   if (!force && saved && Date.now() - saved.at < FRESH) return { ...saved, stale: false };
   try {
+    const levels = resort.windy ? loadLevels(resort).catch((error) => { console.warn(error); return null; }) : null; // the rest works without it
     const bands = await getJson(`https://api.open-meteo.com/v1/forecast?${query(resort, {
       hourly: HOURLY.join(","), daily: "sunrise,sunset", past_days: PAST_DAYS, forecast_days: FORECAST_DAYS,
     })}`);
-    const fresh = { at: Date.now(), bands };
+    const fresh = { at: Date.now(), bands, levels: await levels };
     store.set(key, fresh);
     return { ...fresh, stale: false };
   } catch (error) {

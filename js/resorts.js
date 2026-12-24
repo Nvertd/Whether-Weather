@@ -1,7 +1,8 @@
 // One entry per resort. Add a resort here and the rest of the app follows.
 // Bands run from the lowest to the highest. `at` is the middle of the slopes: the weather
 // models have a grid of about 5 km, so one point serves the whole mountain and the
-// elevation of each band does the rest. A band's own `at` only places its label on the 3D model.
+// elevation of each band does the rest. A band's own `at` only places its label on the 3D model,
+// and `known` is the name most people use, shown on the main band.
 export const RESORTS = [
   {
     id: "happo-one",
@@ -17,10 +18,13 @@ export const RESORTS = [
     bands: [
       { m: 760, name: "Happo", lift: "gondola base", at: [36.70183, 137.83702] },
       { m: 1210, name: "Kitaone Kogen", lift: "Kitaone quad", at: [36.71002, 137.81955] },
-      { m: 1400, name: "Usagidaira", lift: "gondola top", at: [36.6975, 137.81584] },
+      { m: 1400, name: "Usagidaira", lift: "gondola top", known: "Usagidaira Terrace (Gondola Top)", at: [36.6975, 137.81584] },
       { m: 1680, name: "Kurobishidaira", lift: "Alpen quad top", at: [36.6983, 137.8064] },
       { m: 1831, name: "Happo-ike Sanso", lift: "Grat quad top", at: [36.69697, 137.79927] },
     ],
+    // The lifts that strong wind stops first. The resort's notices name the Grat quad first, and closed it
+    // for the day on 3 January 2026 (happo-one.jp/en/news/37060). Wind is taken for the air at height `m`.
+    windy: { m: 1831, at: [36.69697, 137.79927], name: "upper lifts", lifts: "Grat quad and Alpen quad" },
     report: "https://www.happo-one.jp/en/", // the resort's own snow report
     // A Japan Meteorological Agency station: temperature, wind, precipitation and snow depth.
     station: { id: "48141", name: "Hakuba village", m: 701 },
