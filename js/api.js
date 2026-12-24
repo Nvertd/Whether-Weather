@@ -39,6 +39,13 @@ async function getJson(url) {
   return res.json();
 }
 
+/** Asks once more after a short wait, unless the file is not there. */
+const getTwice = (url) => getJson(url).catch(async (error) => {
+  if (error.status === 404) throw error;
+  await new Promise((done) => setTimeout(done, 1500));
+  return getJson(url);
+});
+
 function query(resort, extra) {
   const each = (value) => resort.bands.map(value).join(",");
   return new URLSearchParams({
@@ -95,7 +102,8 @@ export async function loadSeason(resort) {
 
 /**
  * Hourly readings of the station near the resort, from the first hour the page shows up to now:
- * { hours: { "2026-12-24T16:00": reading }, latest: { depth, new24, time } }.
+ * { hours: { "2026-12-24T16:00": reading }, gaps: { time: "lost" or "late" }, latest: { depth, new24, time } }.
+ * A gap is "lost" when its file did not load and "late" when the agency has not published it yet.
  * Only values that passed the agency's quality check count. A missing one is null and is never filled in.
  */
 export async function loadRecorded(resort) {
@@ -114,18 +122,24 @@ export async function loadRecorded(resort) {
   const key = `${resort.id}:station`;
   const saved = store.get(key) ?? {}, keep = {};
   const open = [blockOf(hourOf(now)), blockOf(hourOf(now - 20 * 60e3))]; // may still get readings
+  const gaps = {};
   const files = await Promise.all([...blocks].map(async (block) => {
     try {
-      const hours = saved[block] ?? readStation(await getJson(`${root}/${block}.json`));
+      const hours = saved[block] ?? readStation(await getTwice(`${root}/${block}.json`));
       if (!open.includes(block)) keep[block] = hours;
       return hours;
-    } catch (error) { console.warn(error); return null; }
+    } catch (error) {
+      console.warn(error);
+      const [day, hour] = [`${block.slice(0, 4)}-${block.slice(4, 6)}-${block.slice(6, 8)}`, +block.slice(9)];
+      for (const h of [hour, hour + 1, hour + 2]) gaps[`${day}T${String(h).padStart(2, "0")}:00`] = error.status === 404 && open.includes(block) ? "late" : "lost";
+      return null;
+    }
   }));
   if (files.every((f) => !f)) throw new Error("No station readings");
   store.set(key, keep);
   const hours = Object.assign({}, ...files);
   const newest = Object.keys(hours).filter((t) => hours[t].depth != null).sort().at(-1);
-  return { hours, latest: newest ? { ...hours[newest], time: newest.slice(11) } : null };
+  return { hours, gaps, latest: newest ? { ...hours[newest], time: newest.slice(11) } : null };
 }
 
 function readStation(file) {

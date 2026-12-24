@@ -96,7 +96,8 @@ button.place:hover { background: var(--raise); } button.place:focus-visible { ou
 .place b { display: block; font-weight: 800; } .place small { color: var(--muted); font-size: .875rem; }
 .place .go { rotate: -90deg; color: var(--muted); }
 .soon b { color: var(--muted); } .soon em { flex: none; padding: 2px 9px; border-radius: 7px; background: var(--raise); color: var(--muted); font-style: normal; font-size: .8125rem; font-weight: 700; }
-.title { position: relative; } .title .info { position: static; }
+.title { position: relative; }
+.mountain { position: relative; } .mountain:has(.solid) .title { position: absolute; left: 0; top: 0; z-index: 5; } /* over the empty corner of the 3D view */ .title .info { position: static; }
 /* A colored value. The colors are light in both themes, so the text is always dark. */
 .chip { display: inline-block; min-width: 32px; padding: 0 5px; border-radius: 6px; background: var(--v); color: #202225; font-weight: 800; text-align: center; line-height: 1.5; }
 .p-snow { background: var(--snow); fill: var(--snow); stroke: var(--edge); box-shadow: inset 0 0 0 1px var(--edge); }
@@ -209,7 +210,9 @@ button.place:hover { background: var(--raise); } button.place:focus-visible { ou
 .ground figure { margin: 0; max-width: 640px; } .ground figcaption { margin-bottom: 6px; font-weight: 700; }
 
 /* ---- 14 days ---- */
-.forecast { margin-top: 0; }
+.forecast { margin-top: 0; --snow: #ccd1d8; --edge: #ccd1d8; --mix: #858a92; --rain: #3a82d6; }
+[data-theme="light"] .forecast { --snow: #d3d8e0; --edge: #9aa3b5; --rain: #2a6cc4; }
+.forecast .chip { background: color-mix(in srgb, var(--v) 86%, #000); } .forecast .scale, .forecast .range i { filter: brightness(.86); }
 .forecast h2 { margin-top: 20px; }
 .forecast .hours.card + .under + h2 { margin-top: 44px; }
 .under { margin-top: 6px; font-size: .9375rem; }
@@ -249,7 +252,7 @@ button.place:hover { background: var(--raise); } button.place:focus-visible { ou
 .hours { position: relative; overflow-x: auto; padding: 4px 0 18px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; overscroll-behavior-x: contain; }
 .hours:focus-visible { outline-offset: -3px; }
 .hours table { border-collapse: separate; border-spacing: 0; font-size: .875rem; min-width: 100%; }
-.hours th, .hours td { padding: 4px 2px; text-align: center; min-width: var(--col, 40px); font-weight: 600; }
+.hours th, .hours td { padding: 4px 2px; text-align: center; min-width: var(--col, 52px); font-weight: 600; }
 .hours th[scope="row"] { position: sticky; left: 0; z-index: 1; min-width: 210px; padding: 4px 10px 4px 20px; text-align: left; font-weight: 600; color: var(--muted); background: var(--surface); white-space: nowrap; }
 .hours.card { padding-top: 12px; }
 .hours th small { font-weight: 600; font-size: .8125rem; opacity: .85; }
@@ -262,7 +265,9 @@ button.place:hover { background: var(--raise); } button.place:focus-visible { ou
 .hours .zones span { position: sticky; left: 210px; padding: 0 10px; }
 .hours .zone-past { border-top: 3px solid var(--muted); color: var(--ink); }
 .hours .zone-next { border-top: 3px solid var(--focus); color: var(--ink); }
-.hours .blank { color: var(--muted); font-weight: 500; text-align: right; padding-right: 12px; }
+.hours .blank { padding: 4px 10px; color: var(--muted); font-weight: 500; font-size: .8125rem; text-align: left; } .hours .blank span { position: sticky; left: 220px; }
+.hours .tall { border: 1px dashed var(--line); border-radius: 8px; } .blank button { color: var(--ink); font-weight: 700; text-decoration: underline; min-height: 32px; }
+.hours .after > * { padding-top: 12px; }
 .hours .day-h { background: var(--day); } .hours .night-h { background: var(--night); }
 .hours .newday { border-left: 1px solid var(--soft); }
 .hours .is-now { background: var(--now); }
@@ -273,15 +278,19 @@ button.place:hover { background: var(--raise); } button.place:focus-visible { ou
 .hours .temp td { font-size: 1rem; }
 .hours td .chip { min-width: 34px; padding: 0 3px; }
 .hours .none { opacity: .6; font-weight: 500; }
-.hours .falls td { height: 72px; vertical-align: bottom; padding: 0 2px; border-bottom: 1px solid var(--line); }
+.hours .falls td { height: 92px; vertical-align: bottom; padding: 0 2px 3px; }
+.fall { display: block; border-bottom: 1px solid var(--line); } .fall:empty { height: 66px; } .odds { display: block; min-height: 1.4em; font-size: .8125rem; }
+.amount { display: inline-block; min-width: 34px; padding: 0 4px; border-radius: 6px; color: #202225; font-weight: 800; }
+.of-snow { background: var(--snow); } .of-rain { background: color-mix(in srgb, var(--rain) 68%, #fff); }
+.gap { display: block; font-size: .6875rem; line-height: 1.1; font-weight: 600; }
 .col { display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; width: 18px; height: 66px; margin: 0 auto; }
 .col i { display: block; }
 .col i:first-child { border-radius: 4px 4px 0 0; }
-.hours .group th { padding-top: 16px; color: var(--ink); font-weight: 800; }
 .cell { display: block; height: 20px; border-radius: 4px; }
 .hours .strip td { padding: 1px; }
 .hours .strip.on th { color: var(--ink); font-weight: 800; }
-.hours .arrow { width: 14px; height: 14px; margin-bottom: 2px; }
+.hours .chip .arrow { display: inline-block; width: 13px; height: 13px; margin: 0 0 0 3px; vertical-align: -1px; stroke-width: 2.75; }
+.hours td .chip { white-space: nowrap; }
 
 footer { margin-top: 40px; font-size: .9375rem; color: var(--muted); }
 footer summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
@@ -299,7 +308,7 @@ footer p { max-width: 68ch; margin-bottom: 12px; }
   .segment button { padding: 0 2px; }
   .hours th[scope="row"] { min-width: 104px; max-width: 104px; padding: 4px 6px 4px 14px; white-space: normal; line-height: 1.15; }
   .hours th[scope="row"] small { display: block; font-size: .6875rem; }
-  .hours .dates span, .hours .zones span { left: 104px; }
+  .hours .dates span, .hours .zones span { left: 104px; } .hours .blank span { left: 112px; }
   .cell { height: 26px; }
 }
 @media (max-width: 520px) {
