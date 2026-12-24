@@ -7,7 +7,7 @@ const COLORS = {
   dark: { sky: "#e6eefb", ground: "#4a4d55", freezing: "#6f86ff" },
   light: { sky: "#ffffff", ground: "#aab3c4", freezing: "#2f59d9" },
 };
-const MAP_VIEW = [1, 0.62, 0]; // from the village in the east, as trail maps are drawn: the top is up and north is right
+const MAP_VIEW = [0.91, 0.62, -0.42]; // where the resort's trail map is drawn from, fitted to five stations on its 2022-23 edition
 
 /** The model as bytes, from its file or from a data address. */
 async function bytes(url) {
@@ -200,7 +200,8 @@ export async function startMountain(box, resort, url) {
     const right = box.clientWidth;
     for (const a of blown) {
       const [ax, ay] = screen(a.group.position), w = a.el.offsetWidth, h = a.el.offsetHeight;
-      a.el.style.transform = `translate(${Math.max(x + 4, Math.min(right - w, ax - w / 2)).toFixed(1)}px, ${Math.max(0, Math.min(H - h, ay - h - 40)).toFixed(1)}px)`;
+      const ty = a === arrows.low && right < 600 ? ay + 40 : ay - h - 40; // on a phone, clear of the main station
+      a.el.style.transform = `translate(${Math.max(x + 4, Math.min(right - w, ax - w / 2)).toFixed(1)}px, ${Math.max(0, Math.min(H - h, ty)).toFixed(1)}px)`;
     }
 
     const put = [];
