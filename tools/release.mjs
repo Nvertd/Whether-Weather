@@ -1,0 +1,39 @@
+// Makes the page that people open, index.html, from page.html:  node tools/release.mjs 25
+// Browsers keep files for a while, and a page made of an old script and a new one breaks. So every file goes to assets/
+// under a name with a fingerprint of what is in it: a file that changes gets a new address, and versions can't mix.
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, rmSync, existsSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { basename, extname, join, posix } from "node:path";
+
+const KEEP = 4; // releases whose files stay, for pages that are still open or saved
+const version = process.argv[2];
+if (!version) throw new Error("Which version? node tools/release.mjs 25");
+const root = new URL("..", import.meta.url).pathname, out = join(root, "assets");
+mkdirSync(out, { recursive: true });
+
+const made = new Map(); // path from the root, and its new name
+/** Puts a file and all that it asks for in assets/, and gives its new name. The files must not ask for each other in a circle. */
+function add(path) {
+  if (made.has(path)) return made.get(path);
+  let body = readFileSync(join(root, path));
+  const kind = extname(path), here = posix.dirname(path);
+  if (kind === ".js" && path !== "vendor/three.js") {
+    body = String(body).replace(/(from |import\()"(\.[^"]+)"/g, (_, word, to) => `${word}"./${add(posix.join(here, to))}"`)
+      .replace(/"(models\/[^"]+)"/g, (_, to) => `"assets/${add(to)}"`); // the page asks for these, so they start from its place
+  } else if (kind === ".css") body = String(body).replace(/url\(([^)]+)\)/g, (_, to) => `url(${add(posix.join(here, to))})`);
+  const name = `${basename(path, kind)}-${createHash("sha256").update(body).digest("hex").slice(0, 10)}${kind}`;
+  writeFileSync(join(out, name), body);
+  made.set(path, name);
+  return name;
+}
+const page = readFileSync(join(root, "page.html"), "utf8")
+  .replace(/(href|src)="((?:js|vendor|models)\/[^"]+|style\.css)"/g, (_, word, path) => `${word}="assets/${add(path)}"`)
+  .replace('<meta name="version" content="">', `<meta name="version" content="${version}">`);
+writeFileSync(join(root, "index.html"), page.replace("<!DOCTYPE html>", "<!DOCTYPE html>\n<!-- Made by tools/release.mjs from page.html -->"));
+
+const list = join(out, "releases.json"), before = existsSync(list) ? JSON.parse(readFileSync(list)) : [];
+const releases = [{ version, files: [...made.values()].sort() }, ...before.filter((r) => r.version !== version)].slice(0, KEEP);
+writeFileSync(list, JSON.stringify(releases, null, 1));
+const used = new Set(["releases.json", ...releases.flatMap((r) => r.files)]);
+for (const name of readdirSync(out)) if (!used.has(name)) rmSync(join(out, name));
+console.log(`Version ${version}: ${made.size} files`);

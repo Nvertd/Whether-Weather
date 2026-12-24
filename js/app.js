@@ -370,7 +370,7 @@ function browserFacts() {
   let gl = "no";
   try { gl = document.createElement("canvas").getContext("webgl2") ? "yes" : "no"; } catch (error) { gl = error.message; }
   const { userAgent } = navigator, version = /Version\/([\d.]+)/.exec(userAgent)?.[1] ?? /Chrome\/(\d+)/.exec(userAgent)?.[1] ?? "?";
-  return `WebGL 2: ${gl}, ${/iPhone|iPad|Android|Windows|Mac|Linux/.exec(userAgent)?.[0] ?? "browser"} ${version}`;
+  return `WebGL 2: ${gl}, ${/iPhone|iPad|Android|Windows|Mac|Linux/.exec(userAgent)?.[0] ?? "browser"} ${version}, page version ${document.querySelector('meta[name="version"]')?.content || "?"}`;
 }
 let shownForecast;
 const forecastShown = new Promise((done) => { shownForecast = done; }); // or it failed

@@ -2,7 +2,7 @@
 
 Snow, rain or a mix, hour by hour and at every altitude of the mountain.
 
-A static web page with no build step, no server and no keys. For now it covers one resort, Hakuba Happo One.
+A static web page with no server and no keys. For now it covers one resort, Hakuba Happo One.
 
 ## Run it
 
@@ -11,7 +11,13 @@ npm start   # http://localhost:8080
 npm test    # needs Node 20 or newer
 ```
 
-To publish it, serve this folder from any static host.
+`page.html` is the page to work on: open `http://localhost:8080/page.html`. `index.html` is the one that people open, made by
+
+```
+node tools/release.mjs 25   # the version number
+```
+
+It copies every file to `assets/` under a name that changes with its content. Browsers keep files for a while (GitHub Pages asks for 10 minutes), and a page that mixes an old script with a new one breaks, as the 3D view did in version 24. Run it before each push. To publish, serve this folder from any static host.
 
 ## Where things are
 

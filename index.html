@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Made by tools/release.mjs from page.html -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -7,28 +8,29 @@
 <script>
   try { document.documentElement.dataset.theme = localStorage.getItem("weather:theme") || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"); } catch { document.documentElement.dataset.theme = "dark"; }
 </script>
+<meta name="version" content="25">
 <title>Whether Weather: Happo One</title>
 <meta name="description" content="Snow, rain or a mix, hour by hour and at every altitude of the mountain.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='32' height='32' rx='8' fill='%232f3136'/%3E%3Cpath d='M5 25L14 8l5 9 3-4 5 12' stroke='%23f0f1f2'/%3E%3Cpath d='M9.500 17h9' stroke='%233fa9e0'/%3E%3C/svg%3E">
-<link rel="preload" href="vendor/red-hat-display.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="models/happo-one.webp" as="image" type="image/webp">
-<link rel="stylesheet" href="style.css">
-<link rel="modulepreload" href="js/api.js">
-<link rel="modulepreload" href="js/gfx.js">
-<link rel="modulepreload" href="js/icons.js">
-<link rel="modulepreload" href="js/lifts.js">
-<link rel="modulepreload" href="js/liftview.js">
-<link rel="modulepreload" href="js/model.js">
-<link rel="modulepreload" href="js/moon.js">
-<link rel="modulepreload" href="js/pack.js">
-<link rel="modulepreload" href="js/physics.js">
-<link rel="modulepreload" href="js/resorts.js">
-<link rel="modulepreload" href="js/scales.js">
-<link rel="modulepreload" href="js/search.js">
-<link rel="modulepreload" href="js/units.js">
-<link rel="modulepreload" href="js/world.js">
-<link rel="modulepreload" href="js/worldmap.js">
-<script type="module" src="js/app.js"></script>
+<link rel="preload" href="assets/red-hat-display-f7a7830b81.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/happo-one-16a4e60578.webp" as="image" type="image/webp">
+<link rel="stylesheet" href="assets/style-8204a51972.css">
+<link rel="modulepreload" href="assets/api-ade60e4033.js">
+<link rel="modulepreload" href="assets/gfx-74d017fbe7.js">
+<link rel="modulepreload" href="assets/icons-76f5799683.js">
+<link rel="modulepreload" href="assets/lifts-79c71b9d5a.js">
+<link rel="modulepreload" href="assets/liftview-47028c7705.js">
+<link rel="modulepreload" href="assets/model-595be29e4c.js">
+<link rel="modulepreload" href="assets/moon-706c8c5558.js">
+<link rel="modulepreload" href="assets/pack-73bf8e10e1.js">
+<link rel="modulepreload" href="assets/physics-0e52766f37.js">
+<link rel="modulepreload" href="assets/resorts-269a42d623.js">
+<link rel="modulepreload" href="assets/scales-989dc00f75.js">
+<link rel="modulepreload" href="assets/search-3a8c5e5ea2.js">
+<link rel="modulepreload" href="assets/units-ac0e581982.js">
+<link rel="modulepreload" href="assets/world-ac48c5b23e.js">
+<link rel="modulepreload" href="assets/worldmap-b077afd599.js">
+<script type="module" src="assets/app-9335738e68.js"></script>
 </head>
 <body>
 <section id="search" aria-label="Resorts" hidden></section>

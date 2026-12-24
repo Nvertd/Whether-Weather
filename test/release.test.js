@@ -1,0 +1,16 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+
+const file = (name) => fs.readFileSync(new URL(`../${name}`, import.meta.url), "utf8");
+test("the page only asks for files whose address changes with them", () => {
+  const [{ files }] = JSON.parse(file("assets/releases.json")), page = file("index.html");
+  const asked = [...page.matchAll(/(?:href|src)="(?!https:|data:)([^"]+)"/g)].map((m) => m[1]);
+  for (const name of files.filter((f) => /\.(js|css)$/.test(f) && !f.startsWith("three-"))) {
+    const body = file(`assets/${name}`);
+    for (const m of body.matchAll(/(?:from |import\()"\.\/([^"]+)"|"assets\/([^"]+)"|url\(([^)]+)\)/g)) asked.push(`assets/${m[1] ?? m[2] ?? m[3]}`);
+    assert.doesNotMatch(body, /(from |import\()"\.\.|"models\//);
+  }
+  assert.ok(asked.length > 30);
+  for (const path of asked) assert.ok(files.includes(path.replace("assets/", "")) && /-[0-9a-f]{10}\.\w+$/.test(path), path);
+});
