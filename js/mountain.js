@@ -294,7 +294,7 @@ export async function startMountain(box, resort, url, { step: busy = () => {}, p
       const node = nodes.get(name);
       let skin;
       node.traverse((o) => { if (o.isMesh) o.material = skin ??= o.material.clone(); });
-      parts.set(name, { skin, plain: skin.color.clone(), points: wayOf(node) });
+      parts.set(name, { skin, points: wayOf(node) });
     }
     return parts.get(name);
   }
@@ -303,7 +303,7 @@ export async function startMountain(box, resort, url, { step: busy = () => {}, p
   ropes.visible = false;
   scene.add(ropes);
   function drawRopes() {
-    for (const c of cables) for (const part of c.parts) part.skin.color.copy(part.plain).lerp(c.color, amount);
+    for (const c of cables) for (const part of c.parts) part.skin.color.copy(c.color); // the live status also shows in the weather view
     const grown = Math.max(0, (amount - 0.3) / 0.7);
     ropes.visible = grown > 0;
     if (!grown) return;
@@ -339,7 +339,7 @@ export async function startMountain(box, resort, url, { step: busy = () => {}, p
   function placeNames() {
     const w = box.clientWidth, h = box.clientHeight, rect = (el) => ({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight });
     const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
-    const taken = [".views", ".credits", ".liftcard"].map((s) => box.querySelector(s)).filter((el) => el?.offsetParent).map(rect);
+    const taken = [".views", ".credits", ".liftcard", ".liftsync"].map((s) => box.querySelector(s)).filter((el) => el?.offsetParent).map(rect);
     const title = box.parentElement.querySelector(".title"), button = box.parentElement.querySelector(".liftbtn");
     for (const el of [title, button]) if (el) taken.push({ x: 0, y: 0, w: 0, h: 0, ...rect(el) });
     const ropesAt = cables.flatMap((c) => c.parts.flatMap((part) => part.seen ?? []));
@@ -413,7 +413,7 @@ export async function startMountain(box, resort, url, { step: busy = () => {}, p
   /** How far away the camera must be, and how far the picture must move, to fit the mountain as the first view shows it into the part of the box that is free: beside the labels, or nearly all of it in the lift view. */
   function fit(w, h) {
     const narrow = w < 600, left = lifted ? 0 : box.querySelector(".bands").offsetWidth + (narrow ? -12 : 40), right = lifted ? (narrow ? 4 : 0) : narrow ? 18 : 20; // on a phone only the chosen box is that wide, so the mountain can come closer
-    const [top, bottom] = lifted ? (narrow ? [42, 124] : [14, 24]) : narrow ? [8, 18] : [50, 50]; // the same above and below, so the middle is level with the middle of the labels
+    const [top, bottom] = lifted ? (narrow ? [66, 104] : [14, 24]) : narrow ? [8, 18] : [50, 50]; // the same above and below, so the middle is level with the middle of the labels
     const room = { w: w - left - right, h: h - top - bottom };
     const away = new T.Vector3(...MAP_VIEW).normalize(), was = camera.position.clone(), p = new T.Vector3(), wasZoom = camera.zoom;
     const points = shown.bodies && !lifted ? [...outline, domeTop] : outline;
