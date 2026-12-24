@@ -415,7 +415,7 @@ footer p { max-width: 68ch; margin-bottom: 12px; }
   .hours .icon { width: 18px; height: 18px; } .hours .temp td { font-size: .8125rem; } .hours td .chip { min-width: 28px; padding: 0 2px; border-radius: 5px; line-height: 1.35; } .hours .chip .arrow { width: 11px; height: 11px; margin-left: 2px; }
   .hours .after > * { padding-top: 5px; } .hours .falls td { height: 62px; padding: 0 1px 2px; } .col, .fall:empty { height: 40px; } .col { width: 15px; } .odds { margin-top: 1px; font-size: .6875rem; } .odds .amount, .amount { min-width: 28px; padding: 0 2px; border-radius: 5px; }
   .fogcell { font-size: .6875rem; gap: 0; } .fogcell i { width: 15px; height: 14px; } .sight { font-size: .6875rem; } .gap { font-size: .5625rem; }
-  .day { padding: 5px 12px; } .day b { font-size: 1.125rem; } .day b small { font-size: .75rem; } .day .what { gap: 6px; font-size: .875rem; } .day .what .icon { width: 20px; height: 20px; } .day .range { gap: 4px; } .day .range .chip { min-width: 38px; font-size: .9375rem; line-height: 1.35; } .day .winds span:first-child i { display: none; }
+  .day { padding: 4px 12px; grid-template-columns: 108px minmax(0, 1fr) auto auto 20px; gap: 1px 8px; } .day b { font-size: 1.3125rem; line-height: 1.35; } .day b small { font-size: .75rem; } .day .what { gap: 6px; font-size: .875rem; } .day .what .icon { width: 20px; height: 20px; } .day .range { gap: 4px; } .day .range .chip { min-width: 38px; font-size: .9375rem; line-height: 1.35; } .day .winds span:first-child i { display: none; }
   .lohi { margin-left: 6px; font-size: .75rem; } .day .chance { font-size: .8125rem; } .day .winds { font-size: .75rem; gap: 12px; }
   .later { margin-top: 18px; padding-top: 10px; font-size: .8125rem; }
 }
