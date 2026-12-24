@@ -209,13 +209,14 @@ mountain.innerHTML = `<div class="title"><h2>The mountain now</h2>${info("About 
     <div class="bands">${bandList()}</div>
     <div class="ltags"></div><div class="liftcard" hidden></div>
     <div class="views" hidden>
+      <button class="iconbtn viewmenu" aria-expanded="false" aria-controls="viewbody" aria-label="View options">${icon("tune")}</button><div class="viewbody" id="viewbody">
       <button class="iconbtn" data-look="1.25" aria-label="Closer">${icon("plus")}</button>
       <button class="iconbtn" data-look="0.8" aria-label="Farther">${icon("minus")}</button>
       <button class="iconbtn" data-look="home" aria-label="First view">${icon("home")}</button>
       ${options("wind", "Wind", "wind", "radio", [["wind", "all", "Arrows and labels"], ["wind", "arrows", "Arrows only"], ["wind", "off", "Off"]])}
       ${options("sky", "Sun, moon and shadows", "sunmoon", "checkbox", [["bodies", "", "Sun and moon"], ["shade", "", "Shadows"]])}
       <svg class="compass" viewBox="0 0 44 44" role="img" aria-label="North"><g class="rose"><path d="M22 14l6 17-6-4-6 4z"/><text x="22" y="11">N</text></g></svg>
-    </div>
+    </div></div>
     <div class="credits" hidden><span>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, Copernicus, ESA</span>${info("About the 3D model", '<p class="credit"></p>', "up")}</div>
   </div>
   <div class="time" role="group" aria-label="Time shown on this page">
@@ -239,7 +240,7 @@ function unfold(open) {
   mountain.querySelector("#fold").hidden = !open;
   button.parentElement.classList.toggle("open", open);
   const up = resort.bands.find((b) => b.folded);
-  button.querySelector(".upname").innerHTML = open ? `Hide ${metres(up.m)}` : `${metres(up.m)}<span class="name">, ${up.name}</span>`;
+  button.querySelector(".upname").innerHTML = open ? `Hide<span class="name"> ${metres(up.m)}</span>` : `${metres(up.m)}<span class="name">, ${up.name}</span>`;
   model?.draw();
 }
 let model = null; // the running 3D view
@@ -335,7 +336,7 @@ function fillMountain() {
     el.setAttribute("aria-pressed", n === state.band);
     el.querySelector("b").textContent = metres(b.m);
     el.querySelector(".t").innerHTML = tempChip(x.temp);
-    el.querySelector(".air").innerHTML = meter("Fog", fog == null ? "no estimate" : `${fog}%`, fog, "p-fog", fog == null ? `Fog can only be estimated about ${FOG_AHEAD / 24} days ahead.` : `Fog at ${metres(b.m)}, ${clock(x.time)}: about ${fog}% likely, from two weather models.`);
+    el.querySelector(".air").innerHTML = meter("Fog", fog == null ? '<span class="long">no estimate</span><span class="short">–</span>' : `${fog}%`, fog, "p-fog", fog == null ? `Fog can only be estimated about ${FOG_AHEAD / 24} days ahead.` : `Fog at ${metres(b.m)}, ${clock(x.time)}: about ${fog}% likely, from two weather models.`);
   });
   fillTime(at - nowIndex);
   unfold(resort.bands[state.band].folded || !$("fold")?.hidden); // the chosen altitude always shows
@@ -773,8 +774,23 @@ $("tabs").addEventListener("keydown", (event) => {
 });
 // An open note closes with a click elsewhere or Escape.
 const closeNotes = (keep) => document.querySelectorAll(".info[open]").forEach((el) => { if (el !== keep) el.open = false; });
-document.addEventListener("click", (event) => closeNotes(event.target.closest(".info")));
-document.addEventListener("keydown", (event) => { if (event.key === "Escape") closeNotes(); });
+/** On a small screen one button holds everything of the 3D view, with the choices already unfolded. */
+function openMenu(open) {
+  mountain.querySelector(".views").classList.toggle("open", open);
+  mountain.querySelector(".viewmenu").setAttribute("aria-expanded", open);
+  for (const el of mountain.querySelectorAll(".views .options")) el.open = open;
+}
+const menuOpen = () => mountain.querySelector(".views").classList.contains("open");
+document.addEventListener("click", (event) => {
+  if (menuOpen()) { if (event.target.closest(".views")) return; openMenu(false); }
+  closeNotes(event.target.closest(".info"));
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape") return;
+  if (menuOpen()) { openMenu(false); mountain.querySelector(".viewmenu").focus(); }
+  closeNotes();
+});
+matchMedia("(max-width: 520px)").addEventListener("change", () => openMenu(false));
 $("app").addEventListener("click", (event) => {
   if (event.target.closest("#again")) return load(true);
   if (event.target.closest("[data-reload]")) return location.reload();
@@ -785,6 +801,7 @@ $("app").addEventListener("click", (event) => {
     if (!open && resort.bands[state.band].folded) { state.band -= 1; refreshNow(); model?.follow(); } // the choice moves to the altitude that stays
     return unfold(open);
   }
+  if (event.target.closest(".viewmenu")) return openMenu(!menuOpen());
   if (event.target.closest(".liftbtn")) return showLifts(!lifts.open);
   const lift = event.target.closest("[data-lift]");
   if (lift) return pickLift(lift.dataset.lift ? +lift.dataset.lift : null);

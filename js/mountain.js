@@ -190,8 +190,8 @@ export async function startMountain(box, resort, url, { step: busy = () => {}, p
   }
   /** The altitudes that show, with their spot on the screen and the side of their box. */
   function pins() {
-    const column = box.querySelector(".bands"), x = column.offsetLeft + column.offsetWidth;
-    return spots.map((s, n) => ({ n, shown: labels[n].offsetParent, dot: screen(s), x, y: column.offsetTop + labels[n].offsetTop + labels[n].offsetHeight / 2, on: labels[n].getAttribute("aria-pressed") === "true" }))
+    const column = box.querySelector(".bands"), right = (el) => column.offsetLeft + el.offsetLeft + el.offsetWidth;
+    return spots.map((s, n) => ({ n, shown: labels[n].offsetParent, dot: screen(s), x: right(labels[n]), y: column.offsetTop + labels[n].offsetTop + labels[n].offsetHeight / 2, on: labels[n].getAttribute("aria-pressed") === "true" }))
       .filter((pin) => pin.shown) // a folded altitude has no line
       .sort((a, b) => a.on - b.on); // the chosen one on top
   }
@@ -412,7 +412,7 @@ export async function startMountain(box, resort, url, { step: busy = () => {}, p
 
   /** How far away the camera must be, and how far the picture must move, to fit the mountain as the first view shows it into the part of the box that is free: beside the labels, or nearly all of it in the lift view. */
   function fit(w, h) {
-    const narrow = w < 600, left = lifted ? 0 : box.querySelector(".bands").offsetWidth + (narrow ? 6 : 40), right = lifted && !narrow ? 0 : narrow ? 4 : 20;
+    const narrow = w < 600, left = lifted ? 0 : box.querySelector(".bands").offsetWidth + (narrow ? -12 : 40), right = lifted ? (narrow ? 4 : 0) : narrow ? 18 : 20; // on a phone only the chosen box is that wide, so the mountain can come closer
     const [top, bottom] = lifted ? (narrow ? [42, 124] : [14, 24]) : narrow ? [14, 14] : [50, 50]; // the same above and below, so the middle is level with the middle of the labels
     const room = { w: w - left - right, h: h - top - bottom };
     const away = new T.Vector3(...MAP_VIEW).normalize(), was = camera.position.clone(), p = new T.Vector3(), wasZoom = camera.zoom;
