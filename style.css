@@ -154,6 +154,7 @@ button.place:hover { background: var(--raise); } button.place:focus-visible { ou
 .bands { display: grid; gap: 6px; margin-top: 12px; }
 .band { width: 100%; display: grid; grid-template-columns: 126px 56px minmax(0, 1fr); align-items: center; gap: 12px; padding: 7px 12px; border-radius: 12px; background: var(--surface); transition: background .15s, min-height .28s var(--ease), padding .28s var(--ease), grid-template-columns .28s var(--ease), scale .2s var(--ease); transform-origin: 0 50%; }
 .band:hover { background: var(--raise); scale: 1.04; z-index: 1; }
+@media (hover: none) { .band:hover { scale: none; } }
 .band b, .band small, .band .t { transition: font-size .28s var(--ease); }
 .band[aria-pressed="true"] { background: var(--raise); box-shadow: inset 0 0 0 2px var(--ink); }
 .band b { display: block; font-weight: 800; }
@@ -205,7 +206,7 @@ button.place:hover { background: var(--raise); } button.place:focus-visible { ou
 #time::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: var(--bar); } #time::-moz-range-track { height: 8px; border-radius: 4px; background: var(--bar); }
 #time::-webkit-slider-thumb { appearance: none; width: 22px; height: 22px; margin-top: -7px; border-radius: 50%; border: 4px solid var(--focus); background: var(--surface); } #time::-moz-range-thumb { box-sizing: border-box; width: 22px; height: 22px; border-radius: 50%; border: 4px solid var(--focus); background: var(--surface); }
 .ticks { position: relative; height: 14px; margin: 0 11px; font-size: .75rem; font-weight: 600; color: var(--muted); line-height: 1.15; } .ticks span { position: absolute; top: 0; translate: -50% 0; white-space: nowrap; } .ticks .day0 { color: var(--ink); font-weight: 700; } .ticks small { font-size: inherit; }
-.solid .band[aria-pressed="true"] { min-height: 118px; grid-template-columns: 108px 74px minmax(0, 1fr); }
+.solid .band[aria-pressed="true"] { min-height: 118px; grid-template-columns: 132px 70px minmax(0, 1fr); gap: 8px; } .solid [aria-pressed="true"] .who small { font-size: .8125rem; letter-spacing: -.01em; }
 .views { display: flex; flex-direction: column; position: absolute; right: 0; top: 0; background: var(--surface); border-radius: 10px; }
 .credits { position: absolute; right: 0; bottom: 0; display: flex; align-items: center; font-size: .75rem; color: var(--muted); }
 .credits a { font-weight: 600; }
@@ -232,6 +233,9 @@ button.place:hover { background: var(--raise); } button.place:focus-visible { ou
 .fell dt { font-size: .875rem; color: var(--muted); }
 .fell dd { display: grid; grid-template-columns: 1fr 84px; align-items: center; gap: 12px; margin: 0; font-weight: 700; }
 .ground figure { margin: 0; max-width: 640px; } .ground figcaption { margin-bottom: 6px; font-weight: 700; }
+
+.wait { padding: 14px 16px; border-radius: 12px; background: var(--surface); font-weight: 600; } .wait small { display: block; margin-top: 4px; font-size: .8125rem; font-weight: 500; color: var(--muted); overflow-wrap: anywhere; } .wait button { min-height: 40px; padding: 0 6px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.scene:not(.solid) .wait { margin: 10px 0; } .loading .wait { position: absolute; left: 340px; right: 60px; top: 50%; translate: 0 -50%; background: none; color: var(--muted); text-align: center; } .loading .tag, .loading .credits { display: none !important; }
 
 /* ---- Lift status ---- */
 .liftbtn { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 12px; border-radius: 10px; background: var(--surface); font-size: .9375rem; font-weight: 700; transition: background .2s, color .2s; } .liftbtn:hover { background: var(--raise); }
@@ -363,31 +367,34 @@ footer p { max-width: 68ch; margin-bottom: 12px; }
   .hours .dates span, .hours .zones span { left: 104px; } .hours .blank span { left: 112px; }
 }
 @media (max-width: 520px) {
-  body { padding: 0 16px 32px; }
-  .top { padding: 16px 0; align-items: start; gap: 4px; }
+  body { padding: 0 12px 32px; }
+  .top { padding: 10px 4px 8px; gap: 4px; } .top h1 { font-size: 1.5rem; } .top p { font-size: .8125rem; } .reach { display: none; }
   .tools { flex: 0 0 132px; flex-wrap: wrap; gap: 0; justify-content: end; }
-  .tools p { order: 1; margin: 0; white-space: nowrap; font-size: .8125rem; }
-  .band { grid-template-columns: 92px 56px minmax(0, 1fr); gap: 8px; padding-inline: 10px; }
-  .scene.solid { height: 600px; margin-inline: -8px; }
-  .solid .bands { width: 134px; }
-  .solid .band { min-height: 56px; } .solid .band[aria-pressed="true"] { min-height: 100px; }
-  .solid .band, .solid .band[aria-pressed="true"] { grid-template-columns: minmax(0, 1fr) auto; gap: 4px; padding: 6px 9px; align-content: center; } .solid .band .who { display: contents; } .solid .air { grid-column: 1 / -1; }
-  .solid .band b { font-size: .875rem; white-space: nowrap; } .solid .band small { display: none; grid-area: 2 / 1 / 3 / 3; } .solid .band .t { grid-area: 1 / 2; font-size: .9375rem; }
-  .solid .band[aria-pressed="true"] .who b { font-size: 1.0625rem; } .solid .band[aria-pressed="true"] .t { font-size: 1.125rem; } .solid .band[aria-pressed="true"] .t .chip { padding: 0 3px; min-width: 0; }
-  .solid .band[aria-pressed="true"] small:not(:has(+ .known)) { display: block; font-size: .75rem; }
-  .air { gap: 4px; } .meter, [aria-pressed="true"] .meter { gap: 2px 4px; font-size: .6875rem; } .meter i, [aria-pressed="true"] .meter i { height: 6px; }
-  .time { margin-inline: -8px; grid-template-columns: minmax(0, 1fr) auto auto; gap: 2px 6px; padding: 5px 6px; } .when { padding-left: 8px; font-size: .875rem; } .tonow { padding: 0 9px; } .slide { grid-area: 2 / 1 / 3 / 4; } .spans.segment button { padding: 0 5px; font-size: .75rem; }
-  .lifting .scene.solid { height: 698px; } .mountain:has(.solid) .liftbtn { right: 46px; top: 48px; min-height: 36px; padding: 0 10px; font-size: .8125rem; }
-  .liftcard { top: auto; left: 0; right: 0; bottom: 44px; width: auto; padding: 8px 12px; } .liftcard dl { margin-top: 4px; } .liftcard dl div:nth-child(5) { display: none; } .liftcard dl { grid-template-columns: 1fr 1fr; gap: 0 18px; font-size: .8125rem; } .ltag { font-size: .6875rem; min-height: 22px; padding: 0 5px; gap: 4px; }
-  .unfold { padding: 0 9px; min-height: 40px; } .unfold .name { display: none; }
-  .solid .band .icon { width: 20px; height: 20px; }
-  .tag { font-size: .75rem; padding: 1px 7px; }
+  .tools p { order: 1; margin: 0 6px 0 0; white-space: nowrap; } .tools .iconbtn { height: 38px; }
+  .tabs.segment { max-width: none; margin-bottom: 10px; padding: 3px; } .tabs.segment button { min-height: 38px; }
+  .title { padding-left: 4px; } .title h2 { font-size: 1.125rem; } .title .iconbtn { height: 32px; width: 36px; }
+  .band .known { display: none !important; } [aria-pressed="true"].band small:has(+ .known) { display: block; }
+  .band { grid-template-columns: 104px 56px minmax(0, 1fr); gap: 8px; padding-inline: 10px; }
+  /* The mountain gets the room, and the labels a narrow column beside it */
+  .scene.solid { height: 432px; margin-top: 0; } .loading .wait { left: 120px; right: 46px; }
+  .solid .bands { width: 112px; gap: 4px; }
+  .solid .band, .solid .band[aria-pressed="true"] { grid-template-columns: minmax(0, 1fr) auto; gap: 3px 4px; padding: 4px 8px; align-content: center; min-height: 46px; } .solid .band .who { display: contents; } .solid .air { grid-column: 1 / -1; }
+  .solid .band[aria-pressed="true"] { min-height: 78px; padding-block: 7px; }
+  .solid .band b { font-size: .8125rem; white-space: nowrap; } .solid .band small { display: none; grid-area: 2 / 1 / 3 / 3; } .solid .band .t { grid-area: 1 / 2; font-size: .8125rem; } .solid .t .chip { min-width: 30px; padding: 0 3px; }
+  .solid .band[aria-pressed="true"] .who b { font-size: .9375rem; } .solid .band[aria-pressed="true"] .t { font-size: 1rem; }
+  .solid .band[aria-pressed="true"] .who small:not(.known) { display: block; font-size: .6875rem; }
+  .air { gap: 4px; } .solid .meter, .solid [aria-pressed="true"] .meter { gap: 1px 4px; font-size: .625rem; } .solid .meter i, .solid [aria-pressed="true"] .meter i { height: 5px; }
+  .views .iconbtn, .views .compass { width: 38px; height: 38px; } .options .note { right: 44px; }
+  .time { margin-top: 6px; grid-template-columns: minmax(0, 1fr) auto auto; gap: 0 6px; padding: 4px 6px; } .when { padding-left: 8px; font-size: .875rem; } .tonow { padding: 0 9px; } .slide { grid-area: 2 / 1 / 3 / 4; } .spans.segment button { min-height: 30px; padding: 0 5px; font-size: .75rem; }
+  .lifting .scene.solid { height: 620px; } .mountain:has(.solid) .liftbtn { right: 44px; top: 0; min-height: 36px; padding: 0 10px; font-size: .8125rem; }
+  .liftcard { top: auto; left: 0; right: 0; bottom: 40px; width: auto; padding: 8px 12px; } .liftcard dl { margin-top: 4px; } .liftcard dl div:nth-child(5) { display: none; } .liftcard dl { grid-template-columns: 1fr 1fr; gap: 0 18px; font-size: .8125rem; } .ltag { font-size: .6875rem; min-height: 22px; padding: 0 5px; gap: 4px; }
+  .unfold { padding: 0 4px 0 8px; gap: 0; min-height: 32px; font-size: .75rem; white-space: nowrap; letter-spacing: -.01em; } .unfold .icon { width: 18px; height: 18px; } .unfold .name { display: none; }
+  .tag { font-size: .75rem; padding: 1px 7px; } .credits { font-size: .6875rem; } .credits .iconbtn { width: 36px; height: 36px; }
   .solid .tag-wind { gap: 2px; padding: 3px; font-size: .625rem; } .solid .tag-wind button { gap: 2px; } .solid .tag-wind .chip { min-width: 20px; padding: 0 2px; }
   .segment button { padding: 0 2px; font-size: .8125rem; }
   .segment small { font-size: .625rem; }
-  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; margin-inline: -8px; }
-  .ground { padding: 0; }
-  .forecast .card { margin-inline: -8px; }
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; }
+  .ground { padding: 0 4px; }
 }
 @media (max-width: 360px) { h1 { font-size: 1.5rem; } .unit { grid-template-columns: 82px minmax(0, 1fr); gap: 8px; } .unit .segment { grid-auto-columns: minmax(auto, 1fr); } .unit .segment button { padding: 0 2px; font-size: .8125rem; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }

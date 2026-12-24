@@ -2,7 +2,7 @@
 // Bands run from the lowest to the highest. `at` is the middle of the slopes: the weather
 // models have a grid of about 5 km, so one point serves the whole mountain and the
 // elevation of each band does the rest. A band's own `at` only places its label on the 3D model,
-// and `known` is the name most people use, shown on the main band.
+// and `known` is the name most people use, shown on its band while that is selected.
 // A `folded` band is rarely open. In Now it stays closed behind the band below it.
 export const RESORTS = [
   {

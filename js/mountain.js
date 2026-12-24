@@ -22,11 +22,17 @@ async function bytes(url) {
 
 /**
  * Starts the 3D view in `box`, which already holds the labels ([data-band]), tags (.tag-snow, .tag-zero, .tag-wind), a .compass, and a [data-body] for the sun and the moon. Returns { update, theme, look, show }.
+ * `step` hears what it is busy with. `plain` leaves out what asks most of a phone: smooth edges, sharp pixels and shadows.
  */
-export async function startMountain(box, resort, url) {
-  const gltf = await new T.GLTFLoader().parseAsync(await bytes(url), "");
-  const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+export async function startMountain(box, resort, url, { step: busy = () => {}, plain = false } = {}) {
+  busy("loading the model");
+  const data = await bytes(url);
+  busy("reading the model");
+  const gltf = await new T.GLTFLoader().parseAsync(data, "");
+  busy("starting the graphics");
+  const renderer = new T.WebGLRenderer({ antialias: !plain, alpha: true });
+  busy("building the mountain");
+  renderer.setPixelRatio(plain ? 1 : Math.min(devicePixelRatio, 2));
   const canvas = renderer.domElement;
   const { extras = {}, copyright = "" } = gltf.asset;
   const up = extras.vertical_scale ?? 1; // the model's height is altitude times this
@@ -99,7 +105,9 @@ export async function startMountain(box, resort, url) {
 
   /** The highest ground within some distance of a point. */
   function outlineTop({ x, z }, reach) {
-    return Math.max(...corners.flat().filter((v) => Math.hypot(v.x - x, v.z - z) < reach).map((v) => v.y));
+    let top = -Infinity; // a loop, because handing this many values to Math.max can be too much for a phone
+    for (const corner of corners) for (const v of corner) if (v.y > top && Math.hypot(v.x - x, v.z - z) < reach) top = v.y;
+    return top;
   }
 
   /** Points where the ground has this height, to find the end of a line on the screen. */
@@ -210,7 +218,7 @@ export async function startMountain(box, resort, url) {
     geometry.setAttribute("color", new T.Float32BufferAttribute(color, 3));
   }
   const shown = { wind: true, labels: true, bodies: false, shade: true };
-  let sky = null, ground = null, fetched = false;
+  let sky = null, ground = null, fetched = plain;
 
   const wide = Math.ceil((box3.x1 - box3.x0) / CELL) + 1, deep = Math.ceil((box3.z1 - box3.z0) / CELL) + 1;
   const picture = new T.DataTexture(new Uint8Array(wide * deep), wide, deep, T.RedFormat);
@@ -404,8 +412,8 @@ export async function startMountain(box, resort, url) {
 
   /** How far away the camera must be, and how far the picture must move, to fit the mountain as the first view shows it into the part of the box that is free: beside the labels, or nearly all of it in the lift view. */
   function fit(w, h) {
-    const narrow = w < 600, left = lifted ? 0 : box.querySelector(".bands").offsetWidth + (narrow ? 14 : 40), right = lifted && !narrow ? 0 : narrow ? 4 : 20;
-    const [top, bottom] = lifted ? (narrow ? [88, 160] : [14, 24]) : narrow ? [32, 32] : [50, 50]; // the same above and below, so the middle is level with the middle of the labels
+    const narrow = w < 600, left = lifted ? 0 : box.querySelector(".bands").offsetWidth + (narrow ? 6 : 40), right = lifted && !narrow ? 0 : narrow ? 4 : 20;
+    const [top, bottom] = lifted ? (narrow ? [42, 124] : [14, 24]) : narrow ? [14, 14] : [50, 50]; // the same above and below, so the middle is level with the middle of the labels
     const room = { w: w - left - right, h: h - top - bottom };
     const away = new T.Vector3(...MAP_VIEW).normalize(), was = camera.position.clone(), p = new T.Vector3(), wasZoom = camera.zoom;
     const points = shown.bodies && !lifted ? [...outline, domeTop] : outline;
@@ -424,7 +432,7 @@ export async function startMountain(box, resort, url) {
       return ((x1 - x0) * w) / 2 <= room.w && ((y1 - y0) * h) / 2 <= room.h;
     };
     // The nearest place that fits, never inside the mountain.
-    let close = Math.max(...outline.map((v) => p.copy(v).sub(middle).dot(away))) + 200, far = Math.hypot(W, D) * 10;
+    let close = outline.reduce((most, v) => Math.max(most, p.copy(v).sub(middle).dot(away)), -Infinity) + 200, far = Math.hypot(W, D) * 10;
     for (let i = 0; i < 16; i++) { const half = (close + far) / 2; if (fits(half)) far = half; else close = half; }
     fits(far);
     camera.position.copy(was);
@@ -581,6 +589,8 @@ export async function startMountain(box, resort, url) {
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) draw(); }).observe(box);
   document.addEventListener("visibilitychange", draw);
 
+  canvas.addEventListener("webglcontextrestored", draw); // a phone can take the graphics away for a while
+  busy("drawing the mountain");
   box.prepend(canvas);
   box.classList.add("solid");
   look("home");

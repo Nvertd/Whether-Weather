@@ -202,7 +202,8 @@ const options = (id, name, art, role, list) => `<details class="info options" da
   <div class="note" role="group" aria-label="${name}"><b>${name}</b>${list.map(([key, value, words]) => `<button role="${role}" data-set="${key}" data-value="${value}"><i></i>${words}</button>`).join("")}</div></details>`;
 mountain.innerHTML = `<div class="title"><h2>The mountain now</h2>${info("About the fog bars", '<div class="about"></div>')}</div>
   ${resort.lifts && (LIFTS_ON_WEB || !location.hostname.endsWith("github.io")) ? `<button class="liftbtn" aria-pressed="false">${icon("lift")}<span>Lift status</span>${icon("close", "x")}</button>` : ""}
-  <div class="scene">
+  <div class="scene solid loading">
+    <div class="wait" role="status"></div>
     <button class="tag tag-zero"></button><button class="tag tag-snow"></button><div class="tag tag-wind"><button data-wind="open"></button><button data-wind="ground"></button></div>
     <button class="body" data-body="sun" hidden></button><button class="body" data-body="moon" hidden></button>
     <div class="bands">${bandList()}</div>
@@ -358,10 +359,32 @@ function fillMountain() {
   mountain.querySelector(".about").innerHTML = `<p><b>Fog</b> is a chance, and a full bar is 100%. ${NOTES.Fog} It is weakest low down, where the model’s mountain can be higher than the real one.</p><p><b>Sun and moon</b> are drawn small, in their true directions, with dotted lines for their way over the sky. The shadows are worked out from the real mountains for 30 km to the west and 75 km to the east, then painted on the model, which is taller than real. They leave out clouds and the shadows of trees.</p><p>The slider changes the time of the boxes and the 3D view. It also changes the snow and the boxes below.${m ? ` Recorded in ${resort.station.name} (${metres(resort.station.m)}) at ${clock(m.time)}: <b>${snowAmount(m.depth)}</b>.` : ""} See also the <a href="${resort.report}">resort’s own report</a>.</p>`;
   model?.update({ line: h.line, freezing: h.freezing, winds, sky: skyAt(at === nowIndex ? null : h.time) });
 }
+/** What this browser is, in short, for the note that 3D couldn't start. */
+function browserFacts() {
+  let gl = "no";
+  try { gl = document.createElement("canvas").getContext("webgl2") ? "yes" : "no"; } catch (error) { gl = error.message; }
+  const { userAgent } = navigator, version = /Version\/([\d.]+)/.exec(userAgent)?.[1] ?? /Chrome\/(\d+)/.exec(userAgent)?.[1] ?? "?";
+  return `WebGL 2: ${gl}, ${/iPhone|iPad|Android|Windows|Mac|Linux/.exec(userAgent)?.[0] ?? "browser"} ${version}`;
+}
 async function startModel() {
-  try {
+  const scene = mountain.querySelector(".scene"), wait = scene.querySelector(".wait");
+  let step = "loading the 3D program";
+  const say = (now) => { step = now; };
+  wait.textContent = "Loading the 3D view…";
+  const slow = setTimeout(() => { wait.textContent = `Still ${step}. This can take a while on a slow connection.`; }, 8000);
+  const start = async (plain) => {
     const { startMountain } = await import("./mountain.js");
-    model = await startMountain(mountain.querySelector(".scene"), resort, resort.model);
+    return startMountain(scene, resort, resort.model, { step: say, plain });
+  };
+  let stopped = null; // the step of the first failure, which tells more than the second
+  try {
+    model = await start(false).catch((error) => {
+      console.warn(error);
+      stopped = step;
+      return start(true).catch(() => { throw error; }); // once more, asking less of the phone
+    });
+    scene.classList.remove("loading");
+    wait.remove();
     mountain.querySelector(".views").hidden = mountain.querySelector(".credits").hidden = false;
     mountain.querySelector(".credit").textContent = `${model.copyright} Heights are exaggerated.`;
     model.theme(document.documentElement.dataset.theme);
@@ -369,7 +392,16 @@ async function startModel() {
     fillMountain();
     drawLifts();
     if (lifts.open) model.openLifts(true);
-  } catch (error) { console.warn(error); } // no WebGL or no model: the labels stay a list
+  } catch (error) { // the labels become a list, with the reason above it
+    console.warn(error);
+    model = null;
+    scene.classList.remove("solid", "loading");
+    for (const canvas of scene.querySelectorAll("canvas")) canvas.remove();
+    mountain.querySelector(".views").hidden = mountain.querySelector(".credits").hidden = true;
+    scene.prepend(wait);
+    wait.innerHTML = "<b>The 3D view couldn’t start.</b> <button data-reload>Try again</button><small></small>";
+    wait.querySelector("small").textContent = `It stopped while ${stopped ?? step}: ${String(error?.message ?? error).replace(/\.+$/, "")}. ${browserFacts()}`;
+  } finally { clearTimeout(slow); }
 }
 
 function groundPart(band) {
@@ -566,7 +598,7 @@ function draw() {
     if (scrolls.has(el.id)) el.scrollLeft = scrolls.get(el.id); else if (el.id === "strip") toNow(el); else toHour(el, startOf(el));
   }
   if (find) document.querySelector(find)?.focus({ preventScroll: true });
-  $("place").textContent = `${resort.place}, ${metres(resort.bands[0].m)} to ${metres(resort.bands.at(-1).m)}`;
+  $("place").innerHTML = `${resort.place}<span class="reach">, ${metres(resort.bands[0].m)} to ${metres(resort.bands.at(-1).m)}</span>`;
   $("updated").textContent = `Updated ${clock(localTime(resort.timezone, new Date(state.at)))} ${resort.clock}`;
 }
 /** Shows one of the two tabs. */
@@ -745,6 +777,7 @@ document.addEventListener("click", (event) => closeNotes(event.target.closest(".
 document.addEventListener("keydown", (event) => { if (event.key === "Escape") closeNotes(); });
 $("app").addEventListener("click", (event) => {
   if (event.target.closest("#again")) return load(true);
+  if (event.target.closest("[data-reload]")) return location.reload();
   if (event.target.closest("[data-retry]")) { const again = load(); draw(); return again; }
   const fold = event.target.closest("#unfold");
   if (fold) {
