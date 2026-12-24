@@ -32,7 +32,7 @@ To publish it, serve this folder from any static host.
 
 - [Open-Meteo](https://open-meteo.com/) forecast API: 14 days ahead and 7 back, for each altitude. Free for non-commercial use, up to 10,000 calls a day per visitor's address. One request here counts as several calls because it asks for five altitudes and many values.
 - Open-Meteo historical forecast API: hourly weather since 1 November, kept in the browser for the day.
-- Open-Meteo wind at 900, 850, 800 and 700 hPa: mixed to the height of the lifts that wind stops first (`windy` in `js/resorts.js`). Below about 1,500 m these levels hold the same wind as the ground, so the page shows two winds and not one per altitude. There are no gusts by height.
+- Open-Meteo wind at 900, 850, 800 and 700 hPa: mixed to the height of the lifts that wind stops first (`windy` in `js/resorts.js`), and for the 3D model to the height in `nowWind`. Below about 1,500 m these levels hold the same wind as the ground, so the page shows two winds and not one per altitude. There are no gusts by height.
 - Japan Meteorological Agency, AMeDAS station 48141 (Hakuba, 701 m): recorded temperature, wind, precipitation and snow depth, every hour. These files serve JMA's own website and may change without notice. The forecast works without them.
 
 Hours before now show only what the station recorded. A missing reading stays empty and is never filled from the model. The station measures the amount of water, so rain, slush or snow is worked out from its temperature and humidity. There is no public hourly station on the mountain itself, and the resort's snow report can't be read by a page in the browser.
@@ -41,7 +41,7 @@ Hours before now show only what the station recorded. A missing reading stays em
 
 x is east, z is south, and y is altitude in metres times `asset.extras.vertical_scale`. The nodes `terrain`, `base` and `runs` carry the snow line and the freezing level. Labels point at the `at` coordinates of each altitude in `js/resorts.js`. Without WebGL the same labels show as a list.
 
-The credits in the model's `asset.copyright` (Copernicus, OpenStreetMap, ESA WorldCover) must stay visible. The page shows them below the mountain.
+The credits in the model's `asset.copyright` (Copernicus, OpenStreetMap, ESA WorldCover) must stay visible. The short form stays visible in the corner of the 3D view, and the full text is behind the info icon next to it.
 
 ## How the numbers are made
 

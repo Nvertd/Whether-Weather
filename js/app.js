@@ -17,6 +17,8 @@ const savedBand = bandAt(+read(`${resort.id}:band`));
 const state = {
   band: savedBand < 0 ? bandAt(resort.main) : savedBand,
   open: new Set(), // the days that are unfolded
+  tab: location.hash === "#forecast" ? "forecast" : "now",
+  scrolls: new Map(), // how far each table of hours is scrolled
   view: null, station: null, // the recorded hours, once they are in
   at: 0, stale: false,
 };
@@ -85,10 +87,11 @@ function nowPart(n) {
   const change = (band.hours[nowIndex + 6]?.pressure ?? h.pressure) - h.pressure;
   const tile = (cls, name, picture, text) => `<div class="tile ${cls}"><h3>${name}</h3>${picture}<p>${text}</p></div>`;
 
-  return `<section aria-label="Now">
+  return `<section class="tilesec" aria-label="More for now">
     <p class="muted">Now at ${metres(band.m)}, ${band.name} (${band.lift})</p>
     <div class="tiles">
       ${tile("wide", `${hint("Chance", NOTES.Chance)} of rain or snow, next 12 hours`, chanceBars(next), `${h.chance ?? dash}% now, up to ${Math.max(0, ...next.map((x) => x.chance ?? 0))}%`)}
+      ${tile("wide", `${hint("Pressure")}, next 36 hours`, h.pressure == null ? "" : trend(air, 0), h.pressure == null ? dash : `${Math.round(h.pressure)} hPa, ${change > 1 ? "rising" : change < -1 ? "falling" : "steady"}`)}
       ${tile("", "Sun", sunny ? sunArc(minutes(now), minutes(sunny.rise), minutes(sunny.set)) : "", sunny ? `<span class="ends"><span><span class="sr">Sunrise </span>${sunny.rise.slice(11)}</span><span><span class="sr">Sunset </span>${sunny.set.slice(11)}</span></span>` : dash)}
       ${tile("", "Humidity", ring(h.rh), `${hint("Dew point")} ${deg(h.dew)}`)}
       ${tile("", "Cloud cover", ring(h.cloud), h.cloud == null ? dash : h.cloud < 20 ? "Clear" : h.cloud < 60 ? "Some cloud" : h.cloud < 90 ? "Mostly cloudy" : "Overcast")}
@@ -96,7 +99,6 @@ function nowPart(n) {
         <div><h3>${hint("Visibility")}</h3>${steps(views, viewAt)}<p>${h.visibility == null ? dash : `${seen(h.visibility)}, ${views[viewAt][1].toLowerCase()}`}</p></div>
         <div><h3>${hint("UV index")} today</h3>${steps(UV, uvAt, (i) => UV[i][2])}<p>${uv}, ${UV[uvAt][1].toLowerCase()}</p></div>
       </div>
-      ${tile("full", `${hint("Pressure")}, next 36 hours`, h.pressure == null ? "" : trend(air, 0), h.pressure == null ? dash : `${Math.round(h.pressure)} hPa, ${change > 1 ? "rising" : change < -1 ? "falling" : "steady"}`)}
     </div>
   </section>`;
 }
@@ -106,19 +108,36 @@ function nowPart(n) {
 const mountain = document.createElement("section");
 mountain.className = "mountain";
 mountain.setAttribute("aria-label", "The mountain now");
-mountain.innerHTML = `<h2>The mountain now</h2>
+const info = (label, inside, cls = "") => `<details class="info ${cls}"><summary class="iconbtn" aria-label="${label}">${icon("info")}</summary><div class="note">${inside}</div></details>`;
+const bandButton = (n) => `<button class="band${resort.bands[n].m === resort.main ? " main" : ""}" data-band="${n}"></button>`;
+/** The labels from the top down. A folded altitude sits closed on top of the one below it. */
+const bandList = () => resort.bands.map((b, n) => {
+  if (b.folded) return "";
+  const up = resort.bands[n + 1];
+  return up?.folded ? `<div class="stack"><button class="unfold" id="unfold" aria-expanded="false" aria-controls="fold"><span>${metres(up.m)}<span class="name">, ${up.name}</span></span>${icon("chevron", "chev")}</button>
+    <div class="fold" id="fold" hidden>${bandButton(n + 1)}</div>${bandButton(n)}</div>` : bandButton(n);
+}).reverse().join("");
+mountain.innerHTML = `<div class="title"><h2>The mountain now</h2>${info("About the snow depths", '<p class="about"></p>')}</div>
   <div class="scene">
     <svg class="leaders" aria-hidden="true"></svg>
     <div class="tag tag-zero"></div><div class="tag tag-snow"></div><div class="tag tag-wind" data-wind="high"></div><div class="tag tag-wind" data-wind="low"></div>
-    <div class="bands">${resort.bands.map((b, n) => `<button class="band${b.m === resort.main ? " main" : ""}" data-band="${n}"></button>`).reverse().join("")}</div>
+    <div class="bands">${bandList()}</div>
     <div class="views" hidden>
       <button class="iconbtn" data-look="1.25" aria-label="Closer">${icon("plus")}</button>
       <button class="iconbtn" data-look="0.8" aria-label="Farther">${icon("minus")}</button>
       <button class="iconbtn" data-look="home" aria-label="First view">${icon("home")}</button>
       <svg class="compass" viewBox="0 0 44 44" role="img" aria-label="North"><g class="rose"><path d="M22 14l6 17-6-4-6 4z"/><text x="22" y="11">N</text></g></svg>
     </div>
-  </div>
-  <p class="about"></p><p class="credit"></p>`;
+    <div class="credits" hidden><span>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, Copernicus, ESA</span>${info("About the 3D model", '<p class="credit"></p>', "up")}</div>
+  </div>`;
+/** Opens or closes the altitude that is rarely open. */
+function unfold(open) {
+  const button = mountain.querySelector("#unfold");
+  if (!button) return;
+  button.setAttribute("aria-expanded", open);
+  mountain.querySelector("#fold").hidden = !open;
+  model?.draw();
+}
 let model = null; // the running 3D view
 
 function fillMountain() {
@@ -135,6 +154,7 @@ function fillMountain() {
       <span class="sky">${icon(art)}<span>${words}</span></span>
       <span class="snowy">${ground}</span>`;
   });
+  if (resort.bands[state.band].folded) unfold(true); // the chosen altitude always shows
   const level = (cls, name, m, low) => {
     const el = mountain.querySelector(cls);
     el.hidden = m == null;
@@ -142,8 +162,8 @@ function fillMountain() {
   };
   level(".tag-snow", "Snow line", h.line, h.line < bands[0].m);
   level(".tag-zero", "0 °C", h.freezing, h.freezing < bands[0].m);
-  // Two winds: the open air at the upper lifts, and the ground of the resort area. Without the first there is one.
-  const winds = { high: h.high && { ...h.high, name: `Wind at ${metres(resort.windy.m)}` }, low: h.wind == null ? null : { wind: h.wind, dir: h.dir, name: h.high ? "Lower slopes" : "Wind" } };
+  // Two winds: the open air at the top, and the ground of the resort area. Without the first there is one.
+  const winds = { high: h.top && { ...h.top, name: `Wind at ${metres((resort.nowWind ?? resort.windy).m)}` }, low: h.wind == null ? null : { wind: h.wind, dir: h.dir, name: h.top ? "Lower slopes" : "Wind" } };
   for (const [key, w] of Object.entries(winds)) {
     const el = mountain.querySelector(`[data-wind="${key}"]`);
     el.hidden = !w;
@@ -157,7 +177,7 @@ async function startModel() {
   try {
     const { startMountain } = await import("./mountain.js");
     model = await startMountain(mountain.querySelector(".scene"), resort, resort.model);
-    mountain.querySelector(".views").hidden = false;
+    mountain.querySelector(".views").hidden = mountain.querySelector(".credits").hidden = false;
     mountain.querySelector(".credit").textContent = `${model.copyright} Heights are exaggerated.`;
     model.theme(document.documentElement.dataset.theme);
     fillMountain();
@@ -325,23 +345,37 @@ function draw() {
   if (!state.view) return;
   hideTip();
   const band = state.view.bands[state.band];
-  const scrolls = new Map([...document.querySelectorAll(".hours:not([hidden])")].map((el) => [el.id, el.scrollLeft]));
+  if ($("strip")) state.scrolls = new Map([...document.querySelectorAll(".hours:not([hidden])")].map((el) => [el.id, el.scrollLeft]));
+  const { scrolls } = state;
   const focus = document.activeElement?.closest?.("[data-band], [data-day]");
   const inBar = focus?.closest(".segment") ? ".segment " : focus?.dataset.band ? ".bands " : "";
   const find = focus && (focus.dataset.day ? `[data-day="${focus.dataset.day}"]` : `${inBar}[data-band="${focus.dataset.band}"]`);
   $("app").innerHTML = `${state.stale ? '<p class="notice bad">Couldn’t reach the weather service. This is the last saved forecast.</p>' : ""}
-    <div id="mountain"></div>
-    <div class="first">${nowPart(state.band)}${groundPart(band)}</div>
-    <section class="forecast" aria-label="Forecast">${altitudes()}${stripPart()}${daysPart(band)}</section>`;
-  $("mountain").replaceWith(mountain);
-  fillMountain();
-  if (!model && !state.asked) { state.asked = true; startModel(); }
+    ${state.tab === "now" ? `<div class="nowtop"><div id="mountain"></div>${groundPart(band)}</div>${nowPart(state.band)}`
+      : `<section class="forecast" aria-label="Forecast">${altitudes()}${stripPart()}${daysPart(band)}</section>`}`;
+  if (state.tab === "now") {
+    $("mountain").replaceWith(mountain);
+    fillMountain();
+    if (!state.asked) { state.asked = true; startModel(); }
+  }
   for (const el of document.querySelectorAll(".hours:not([hidden])")) {
     if (el.id !== "strip") widen(el);
     if (scrolls.has(el.id)) el.scrollLeft = scrolls.get(el.id); else if (el.id === "strip") toNow(el); else toHour(el, startOf(el));
   }
   if (find) document.querySelector(find)?.focus({ preventScroll: true });
   $("updated").textContent = `Updated ${localTime(resort.timezone, new Date(state.at)).slice(11)} ${resort.clock}`;
+}
+/** Shows one of the two tabs. */
+function showTab(name) {
+  if ($("strip")) state.scrolls = new Map([...document.querySelectorAll(".hours:not([hidden])")].map((el) => [el.id, el.scrollLeft]));
+  state.tab = name;
+  for (const tab of document.querySelectorAll("[role=tab]")) {
+    const on = tab.dataset.tab === name;
+    tab.setAttribute("aria-selected", on);
+    tab.tabIndex = on ? 0 : -1;
+    if (on) $("app").setAttribute("aria-labelledby", tab.id);
+  }
+  draw();
 }
 /** The hour an unfolded day opens on: the first full one after sunrise, or for today a few hours before now if that is later. */
 function startOf(el) {
@@ -444,8 +478,30 @@ $("theme").addEventListener("click", () => {
   drawTheme();
   model?.theme(theme);
 });
+$("tabs").addEventListener("click", (event) => {
+  const tab = event.target.closest("[data-tab]");
+  if (!tab || tab.dataset.tab === state.tab) return;
+  showTab(tab.dataset.tab);
+  try { history.replaceState(null, "", `#${state.tab}`); } catch { /* not allowed in some previews */ }
+});
+$("tabs").addEventListener("keydown", (event) => {
+  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+  const other = document.querySelector("[role=tab][aria-selected=false]");
+  other.click();
+  other.focus();
+});
+// An open note closes with a click elsewhere or Escape.
+const closeNotes = (keep) => document.querySelectorAll(".info[open]").forEach((el) => { if (el !== keep) el.open = false; });
+document.addEventListener("click", (event) => closeNotes(event.target.closest(".info")));
+document.addEventListener("keydown", (event) => { if (event.key === "Escape") closeNotes(); });
 $("app").addEventListener("click", (event) => {
   if (event.target.closest("#again")) return load(true);
+  const fold = event.target.closest("#unfold");
+  if (fold) {
+    const open = fold.getAttribute("aria-expanded") !== "true";
+    if (!open && resort.bands[state.band].folded) { state.band -= 1; draw(); } // the choice moves to the altitude that stays
+    return unfold(open);
+  }
   const look = event.target.closest("[data-look]");
   if (look) return model.look(look.dataset.look === "home" ? "home" : +look.dataset.look);
   const band = event.target.closest("[data-band]"), day = event.target.closest("[data-day]");
@@ -462,4 +518,5 @@ $("app").addEventListener("click", (event) => {
 const wake = () => { if (document.visibilityState === "visible") load(); };
 document.addEventListener("visibilitychange", wake);
 setInterval(wake, 10 * 60e3);
+showTab(state.tab);
 load();

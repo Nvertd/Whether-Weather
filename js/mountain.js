@@ -26,6 +26,7 @@ export async function startMountain(box, resort, url) {
   const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   const canvas = renderer.domElement;
+  const windy = resort.nowWind ?? resort.windy;
   const { extras = {}, copyright = "" } = gltf.asset;
   const up = extras.vertical_scale ?? 1; // the model's height is altitude times this
   const [lat0, lon0] = extras.origin_lat_lon, [perLat, perLon] = extras.meters_per_degree_lat_lon;
@@ -105,26 +106,25 @@ export async function startMountain(box, resort, url) {
   };
   const spots = resort.bands.map((b) => onGround(b.at, b.m));
 
-  /* Wind: one arrow high above the upper lifts and one above the lower slopes, pointing where the wind goes. */
-  const W = box3.x1 - box3.x0, D = box3.z1 - box3.z0, ABOVE = 330 * up;
-  const flat = (r, y) => { // r is the width of the dark rim
-    const w = 42 + r, back = 270 + r, neck = -60 + r, wide = 144 + 2 * r, tip = -300 - 2 * r;
-    return new T.BufferGeometry().setAttribute("position", new T.Float32BufferAttribute([-w, y, back, w, y, back, w, y, neck, -w, y, back, w, y, neck, -w, y, neck, -wide, y, neck, wide, y, neck, 0, y, tip], 3));
-  };
+  /* Wind: one round arrow high above the upper mountain and one above the lower slopes, pointing where the wind goes. */
+  const W = box3.x1 - box3.x0, D = box3.z1 - box3.z0, ABOVE = { high: 520 * up, low: 330 * up };
   const low = spots[0].clone().lerp(spots[resort.bands.findIndex((b) => b.m === resort.main)], 0.4);
-  const arrows = Object.fromEntries([["high", onGround(resort.windy.at, resort.windy.m)], ["low", low]].map(([key, foot]) => {
-    const group = new T.Group(), face = new T.Mesh(flat(0, 0), new T.MeshBasicMaterial({ side: T.DoubleSide }));
-    group.add(face, new T.Mesh(flat(20, -16), new T.MeshBasicMaterial({ side: T.DoubleSide, color: "#202225" })));
-    group.position.copy(foot).y += ABOVE;
+  const arrows = Object.fromEntries([["high", onGround(windy.at, windy.m)], ["low", low]].map(([key, foot]) => {
+    const group = new T.Group(), skin = new T.MeshLambertMaterial();
+    const shaft = new T.Mesh(new T.CylinderGeometry(38, 38, 330, 28), skin), head = new T.Mesh(new T.ConeGeometry(112, 260, 36), skin);
+    shaft.rotation.x = head.rotation.x = -Math.PI / 2; // their long side lies along -z, which is north
+    shaft.position.z = 135; head.position.z = -160;
+    group.add(shaft, head);
+    group.position.copy(foot).y += ABOVE[key];
     group.visible = false;
     scene.add(group);
-    return [key, { group, face, foot, el: box.querySelector(`[data-wind="${key}"]`) }];
+    return [key, { group, skin, foot, el: box.querySelector(`[data-wind="${key}"]`) }];
   }));
 
   const controls = new T.OrbitControls(camera, canvas);
   Object.assign(controls, { enableZoom: false, enablePan: false, enableDamping: false, minPolarAngle: 0.5, maxPolarAngle: 1.45, rotateSpeed: 0.6 });
   canvas.style.touchAction = "pan-y"; // a finger moving up or down still scrolls the page
-  outline.push(arrows.high.group.position.clone().add(new T.Vector3(0, 60, 0))); // the arrow must fit in the view too
+  outline.push(arrows.high.group.position.clone().add(new T.Vector3(0, 130, 0))); // the arrow must fit in the view too
   const middle = new T.Vector3((box3.x0 + box3.x1) / 2, box3.y0 + (box3.y1 - box3.y0) * 0.42, (box3.z0 + box3.z1) / 2);
   let zoom = 1;
 
@@ -133,7 +133,7 @@ export async function startMountain(box, resort, url) {
     const w = box.clientWidth, h = box.clientHeight;
     if (!w || !h) return;
     renderer.setSize(w, h, false);
-    const narrow = w < 600, left = box.querySelector(".bands").offsetWidth + (narrow ? 14 : 60), top = 44;
+    const narrow = w < 600, left = box.querySelector(".bands").offsetWidth + (narrow ? 14 : 40), top = 44;
     const room = { w: w - left - (narrow ? 4 : 20), h: h - top - 12 };
     camera.aspect = w / h;
     camera.setViewOffset(w, h, 0, 0, w, h);
@@ -189,7 +189,8 @@ export async function startMountain(box, resort, url) {
   function place2d() {
     const H = box.clientHeight, column = box.querySelector(".bands"), x = column.offsetLeft + column.offsetWidth;
     // The boxes stay where they are, and only the lines follow the model.
-    const pins = spots.map((s, n) => ({ n, dot: screen(s), y: column.offsetTop + labels[n].offsetTop + labels[n].offsetHeight / 2, on: labels[n].getAttribute("aria-pressed") === "true" ? "on" : "" }))
+    const pins = spots.map((s, n) => ({ n, shown: labels[n].offsetParent, dot: screen(s), y: column.offsetTop + labels[n].offsetTop + labels[n].offsetHeight / 2, on: labels[n].getAttribute("aria-pressed") === "true" ? "on" : "" }))
+      .filter((pin) => pin.shown) // a folded altitude has no line
       .sort((a, b) => a.on.length - b.on.length); // the chosen one on top
     const blown = Object.values(arrows).filter((a) => a.group.visible);
     leaders.innerHTML = blown.map((a) => { const [ax, ay] = screen(a.group.position), [bx, by] = screen(a.foot); return `<path class="stem" d="M${ax.toFixed(1)} ${ay.toFixed(1)}L${bx.toFixed(1)} ${by.toFixed(1)}"/>`; }).join("")
@@ -201,7 +202,7 @@ export async function startMountain(box, resort, url) {
     for (const a of blown) {
       const [ax, ay] = screen(a.group.position), w = a.el.offsetWidth, h = a.el.offsetHeight;
       const ty = a === arrows.low && right < 600 ? ay + 40 : ay - h - 40; // on a phone, clear of the main station
-      a.el.style.transform = `translate(${Math.max(x + 4, Math.min(right - w, (right < 600 && a === arrows.low ? 0 : ax - w / 2))).toFixed(1)}px, ${Math.max(0, Math.min(H - h, ty)).toFixed(1)}px)`;
+      a.el.style.transform = `translate(${Math.max(x + 4, Math.min(right - w - (ty < 190 ? 50 : 0), (right < 600 && a === arrows.low ? 0 : ax - w / 2))).toFixed(1)}px, ${Math.max(0, Math.min(H - h, ty)).toFixed(1)}px)`;
     }
 
     const put = [];
@@ -230,7 +231,9 @@ export async function startMountain(box, resort, url) {
   box.classList.add("solid");
   look("home");
   return {
-    copyright, look, draw,
+    copyright, look,
+    /** Call it when the labels have changed. */
+    draw() { place2d(); draw(); },
     /** The weather to show: snow line and freezing level in metres, winds as { wind, dir } in km/h or null. */
     update({ line, freezing, winds }) {
       for (const [tag, m, uniform] of [[tags.snow, line, lines.uSnow], [tags.zero, freezing, lines.uZero]]) {
@@ -239,13 +242,14 @@ export async function startMountain(box, resort, url) {
         tag.points = m == null ? [] : contour(m * up);
         uniform.value = m == null ? -1e6 : m * up;
       }
-      for (const [key, { group, face }] of Object.entries(arrows)) {
+      for (const [key, { group, skin }] of Object.entries(arrows)) {
         const w = winds[key];
         group.visible = w?.dir != null;
         if (!group.visible) continue;
         group.rotation.y = (-(w.dir + 180) * Math.PI) / 180;
-        face.material.color.set(windColor(w.wind));
+        skin.color.set(windColor(w.wind));
       }
+      place2d(); // the labels are new, and drawing can take a moment
       draw();
     },
     theme(name) {

@@ -16,6 +16,7 @@ const ART = {
   rain: `${CLOUD}${drop(8, 19)}${drop(12, 20)}${drop(16, 19)}`,
   mix: `${CLOUD}${flake(8, 19.5)}${drop(15.5, 19.5)}`,
   refresh: '<path d="M20 11a8 8 0 0 0-14.300-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14.300 4L20 15M20 20v-5h-5"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.1"/>',
   plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>',
   home: '<path d="M3 19L10 6l4 7 2-3 5 9z"/>',
   chevron: '<path d="M6 9l6 6 6-6"/>',

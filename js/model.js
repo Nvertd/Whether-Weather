@@ -98,7 +98,8 @@ export function build(resort, forecast, season, now, levels = null) {
 
   const times = bands[0].hours.map((h) => h.time);
   const lines = times.map((_, i) => snowLine(metres, bands.map((b) => b.hours[i].tw)));
-  const high = resort.windy ? windAt(levels, resort.windy.m) : {};
+  const windOf = (spot) => (spot ? windAt(levels, spot.m) : {});
+  const high = windOf(resort.windy), top = windOf(resort.nowWind ?? resort.windy);
   // The hour nearest to now.
   const ms = (t) => Date.parse(`${t}Z`);
   let nowIndex = times.findIndex((t) => ms(t) > ms(now) - 30 * 60e3);
@@ -109,6 +110,7 @@ export function build(resort, forecast, season, now, levels = null) {
     hours.forEach((h, i) => {
       h.line = lines[i];
       h.high = high[h.time] ?? null; // wind at the upper lifts
+      h.top = top[h.time] ?? null; // wind for the 3D model
       // The models give gusts for the area as a whole. A gust is never weaker than the wind itself.
       h.highGust = h.high && h.gust != null ? Math.max(h.gust, h.high.wind) : h.gust;
     });
