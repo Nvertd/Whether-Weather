@@ -14,10 +14,12 @@ npm test    # needs Node 20 or newer
 `page.html` is the page to work on: open `http://localhost:8080/page.html`. `index.html` is the one that people open, made by
 
 ```
-node tools/release.mjs 25   # the version number
+node tools/release.mjs 30   # the version number
 ```
 
 It copies every file to `assets/` under a name that changes with its content. Browsers keep files for a while (GitHub Pages asks for 10 minutes), and a page that mixes an old script with a new one breaks, as the 3D view did in version 24. Run it before each push. To publish, serve this folder from any static host.
+
+The release also writes `sw.js` from `tools/sw.js`, a service worker that keeps the page's own files on the device, so a later visit downloads only what changed. The page itself is always asked for fresh; the saved one stands in without a connection, or after 4 seconds on a weak one. Weather and lift answers are never saved by it. Safari may throw the files away after about a week without a visit. To turn this off, run `node tools/release.mjs 31 off` and push: browsers then remove the worker and its files on the next visit. Keep `sw.js` at its address, because browsers look for updates there.
 
 ## Where things are
 

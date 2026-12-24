@@ -14,3 +14,10 @@ test("the page only asks for files whose address changes with them", () => {
   assert.ok(asked.length > 30);
   for (const path of asked) assert.ok(files.includes(path.replace("assets/", "")) && /-[0-9a-f]{10}\.\w+$/.test(path), path);
 });
+test("the script that saves files lists this release's files, and the page turns it on", () => {
+  const [now, before] = JSON.parse(file("assets/releases.json")), sw = file("sw.js");
+  assert.doesNotMatch(sw, /"%\w+%"/);
+  assert.ok(sw.includes(`FILES = ${JSON.stringify(now.files)}`) && sw.includes(`OLDER = ${JSON.stringify(before.files)}`));
+  assert.match(file("index.html"), /<meta name="saving" content="on">/);
+  assert.match(file("page.html"), /<meta name="saving" content="">/); // a file on the device and the page to work on save nothing
+});

@@ -4,6 +4,7 @@ import { build, recordedHour, snowAt } from "./model.js";
 import { icon, sky } from "./icons.js";
 import { startSearch } from "./search.js";
 import { load as loadPacked } from "./pack.js";
+import { keepFiles } from "./saving.js";
 import { tempColor, windColor, tempInk, windInk, gradient, UV } from "./scales.js";
 import { CHOICES, units, setUnit, unit, deg, metres, roughly, roughNumber, far, windNumber, snowAmount, rainAmount, snowNumber, rainNumber, depthIn, deep, pressure, clock, hourName } from "./units.js";
 import { moonAt, moonEvents, moonHeight, moonPhase, passage, sunAt } from "./moon.js";
@@ -357,11 +358,13 @@ function fillMountain() {
   const level = (cls, name, m, note) => {
     const el = mountain.querySelector(cls);
     el.hidden = m == null;
-    if (m != null) el.innerHTML = `${name} <b>${m < bands[0].m ? "below the base" : m > bands.at(-1).m ? "above the top" : roughly(m)}</b>`;
+    if (m != null) el.innerHTML = `${name} <b>${m > bands.at(-1).m ? "above the top" : roughly(m)}</b>`;
     el.dataset.tip = NOTES[note];
   };
-  level(".tag-snow", "Snow line", h.line, "Snow line");
-  level(".tag-zero", `${deg(0)}${unit("temp").slice(1)}`, h.freezing, "Freezing level");
+  // A line that lies below the base is nowhere on the mountain, so it doesn’t show at all.
+  const [line, freezing] = [h.line, h.freezing].map((m) => (m < bands[0].m ? null : m));
+  level(".tag-snow", "Snow line", line, "Snow line");
+  level(".tag-zero", `${deg(0)}${unit("temp").slice(1)}`, freezing, "Freezing level");
   // Two winds: near the ground, and in the open air at the most exposed lift.
   const winds = { open: h.open, ground: h.wind == null ? null : { wind: h.wind, dir: h.dir } };
   for (const [key, name] of [["open", "Open air"], ["ground", "Ground"]]) {
@@ -372,7 +375,7 @@ function fillMountain() {
   }
   const m = state.station?.latest;
   mountain.querySelector(".about").innerHTML = `<p class="aboutfog"><b>Fog</b> is a chance, and a full bar is 100%. ${NOTES.Fog} It is weakest low down, where the model’s mountain can be higher than the real one.</p><p><b>Sun and moon</b> are drawn small, in their true directions, with dotted lines for their way over the sky. The shadows are worked out from the real mountains for 30 km to the west and 75 km to the east, then painted on the model, which is taller than real. They leave out clouds and the shadows of trees.</p>${resort.lifts ? "<p><b>Lifts</b> have the color of their live status, whatever hour the slider shows. Gray means it is not known. “Lift status” explains the colors.</p>" : ""}<p>The slider changes the time of the boxes and the 3D view. It also changes the snow and the boxes below.${m ? ` Recorded in ${resort.station.name} (${metres(resort.station.m)}) at ${clock(m.time)}: <b>${snowAmount(m.depth)}</b>.` : ""} See also the <a href="${resort.report}">resort’s own report</a>.</p>`;
-  model?.update({ line: h.line, freezing: h.freezing, winds, sky: skyAt(at === nowIndex ? null : h.time) });
+  model?.update({ line, freezing, winds, sky: skyAt(at === nowIndex ? null : h.time) });
 }
 /** What this browser is, in short, for the note that 3D couldn't start. */
 function browserFacts() {
@@ -936,3 +939,6 @@ if (state.tab === "now" && !state.searching) { // the 3D view starts while the f
   state.asked = true;
   startModel();
 } else if (!state.searching && state.tab !== "cams") $("app").innerHTML = '<p class="notice">Loading the forecast…</p>';
+// Once the page has what it needs, so that saving takes nothing from it.
+const settled = () => setTimeout(keepFiles, 3000);
+if (document.readyState === "complete") settled(); else addEventListener("load", settled);

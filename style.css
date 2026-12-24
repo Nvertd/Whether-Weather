@@ -390,9 +390,8 @@ footer p { max-width: 68ch; margin-bottom: 12px; }
 }
 @media (max-width: 520px) {
   body { padding: 0 12px 32px; }
-  .top { padding: 8px 4px 3px; gap: 4px; } .top h1 { font-size: 1.5rem; } .top p { font-size: .8125rem; } .reach { display: none; }
-  .tools { flex: 0 0 132px; flex-wrap: wrap; gap: 0; justify-content: end; }
-  .tools p { order: 1; margin: 0 6px 0 0; white-space: nowrap; } .tools .iconbtn { height: 38px; }
+  .top { padding: 3px 0 3px 4px; gap: 4px; } .top h1 { font-size: 1.3125rem; line-height: 1.15; } .top p { font-size: .6875rem; line-height: 1.25; } .top #resort { min-height: 0; } .reach { display: none; }
+  h1 button { position: relative; } h1 button::after { content: ""; position: absolute; inset: -4px -6px -16px -8px; } .tools { gap: 0; } .tools p { width: min-content; min-width: 54px; margin: 0 4px 0 0; } .tools .iconbtn { height: 40px; width: 42px; }
   .tabs.segment { --pad: 2px; max-width: none; margin-bottom: 5px; border-radius: 9px; } .tabs.segment button { min-height: 30px; overflow: visible; } .tabs.segment .liftbtn { gap: 4px; } .liftbtn .icon { width: 17px; height: 17px; } .liftbtn[aria-pressed="true"] .x { width: 14px; height: 14px; } .tabs.segment button::after { content: ""; position: absolute; inset: -7px 0; } /* taller to the finger than to the eye */
   .title { padding-left: 4px; } .title h2 { font-size: 1.125rem; } .title .iconbtn { height: 32px; width: 36px; }
   .band .known { display: none !important; } [aria-pressed="true"].band small:has(+ .known) { display: block; }
@@ -416,7 +415,7 @@ footer p { max-width: 68ch; margin-bottom: 12px; }
   .time { margin-top: 6px; grid-template-columns: minmax(0, 1fr) auto auto; gap: 1px 6px; padding: 3px 4px; } .when { padding-left: 8px; font-size: .8125rem; } .tonow { min-height: 26px; padding: 0 9px; font-size: .75rem; } .slide { grid-area: 2 / 1 / 3 / 4; } .slide .iconbtn { height: 34px; }
   .spans.segment { padding: 1px; } .spans.segment button { position: relative; min-height: 24px; padding: 0 5px; font-size: .75rem; } .spans.segment button::after { content: ""; position: absolute; inset: -8px 0 -2px; }
   #time { height: 34px; margin: -5px 0 -7px; } .ticks { height: 12px; font-size: .6875rem; line-height: 1.1; pointer-events: none; } /* the slider takes a thumb beyond what it shows */
-  .lifting .scene.solid { height: 550px; } .mountain.lifting + .side.lifting { margin-top: -20px; } .lifting .scene.solid:has(.liftcard:not([hidden])) { margin-bottom: 142px; } .hours .long { display: none; } .hours .short { display: inline; }
+  .lifting .scene.solid { height: 496px; } .mountain.lifting + .side.lifting { margin-top: -20px; } .lifting .scene.solid:has(.liftcard:not([hidden])) { margin-bottom: 142px; } .hours .long { display: none; } .hours .short { display: inline; }
   .liftcard { top: calc(100% + 4px); left: 0; right: 0; width: auto; padding: 8px 12px; } .liftcard dl { margin-top: 4px; } .liftcard dl { grid-template-columns: 1fr 1fr; gap: 0 18px; font-size: .8125rem; } .ltag { font-size: .6875rem; min-height: 22px; padding: 0 5px; gap: 4px; }
   .unfold { padding: 0 4px 0 8px; gap: 0; min-height: 27px; font-size: .75rem; white-space: nowrap; letter-spacing: -.01em; } .unfold .icon { width: 18px; height: 18px; } .unfold .name { display: none; }
   .tag { font-size: .75rem; padding: 1px 7px; } .credits { font-size: .6875rem; } .credits { height: 18px; } .credits .iconbtn { width: 32px; height: 32px; } .credits .icon { width: 18px; height: 18px; }

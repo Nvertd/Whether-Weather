@@ -1,4 +1,5 @@
-// Makes the page that people open, index.html, from page.html:  node tools/release.mjs 25
+// Makes the page that people open, index.html, from page.html:  node tools/release.mjs 30
+// With "off" after the number, browsers stop saving the files and throw away what they have saved (see tools/sw.js).
 // Browsers keep files for a while, and a page made of an old script and a new one breaks. So every file goes to assets/
 // under a name with a fingerprint of what is in it: a file that changes gets a new address, and versions can't mix.
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, rmSync, existsSync } from "node:fs";
@@ -6,8 +7,9 @@ import { createHash } from "node:crypto";
 import { basename, extname, join, posix } from "node:path";
 
 const KEEP = 4; // releases whose files stay, for pages that are still open or saved
-const version = process.argv[2];
-if (!version) throw new Error("Which version? node tools/release.mjs 25");
+const [, , version, saving = "on"] = process.argv;
+if (!version) throw new Error("Which version? node tools/release.mjs 30");
+if (saving !== "on" && saving !== "off") throw new Error("After the version only \"on\" or \"off\"");
 const root = new URL("..", import.meta.url).pathname, out = join(root, "assets");
 mkdirSync(out, { recursive: true });
 
@@ -28,12 +30,16 @@ function add(path) {
 }
 const page = readFileSync(join(root, "page.html"), "utf8")
   .replace(/(href|src)="((?:js|vendor|models)\/[^"]+|style\.css)"/g, (_, word, path) => `${word}="assets/${add(path)}"`)
-  .replace('<meta name="version" content="">', `<meta name="version" content="${version}">`);
+  .replace('<meta name="version" content="">', `<meta name="version" content="${version}">`)
+  .replace('<meta name="saving" content="">', `<meta name="saving" content="${saving}">`);
 writeFileSync(join(root, "index.html"), page.replace("<!DOCTYPE html>", "<!DOCTYPE html>\n<!-- Made by tools/release.mjs from page.html -->"));
 
 const list = join(out, "releases.json"), before = existsSync(list) ? JSON.parse(readFileSync(list)) : [];
 const releases = [{ version, files: [...made.values()].sort() }, ...before.filter((r) => r.version !== version)].slice(0, KEEP);
 writeFileSync(list, JSON.stringify(releases, null, 1));
+writeFileSync(join(root, "sw.js"), readFileSync(join(root, "tools/sw.js"), "utf8")
+  .replace("// Saves this page's own files", `// Version ${version}, made by tools/release.mjs from tools/sw.js.\n// Saves this page's own files`)
+  .replace('"%ON%"', saving === "on").replace('"%FILES%"', JSON.stringify(releases[0].files)).replace('"%OLDER%"', JSON.stringify(releases[1]?.files ?? [])));
 const used = new Set(["releases.json", ...releases.flatMap((r) => r.files)]);
 for (const name of readdirSync(out)) if (!used.has(name)) rmSync(join(out, name));
 console.log(`Version ${version}: ${made.size} files`);

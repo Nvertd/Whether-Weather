@@ -1,0 +1,66 @@
+// Version 30, made by tools/release.mjs from tools/sw.js.
+// Saves this page's own files on the device. tools/release.mjs writes sw.js from tools/sw.js, with the list of files.
+// Its address must never change, or a browser that has it would not find the next one.
+// - The page itself is asked for fresh each time. The saved one only stands in without a connection, or after a few seconds on a weak one.
+// - The files in assets/ have a fingerprint in their names, so a saved one is always the right one.
+// - Everything else, such as the weather and the lifts, passes by and is never saved here.
+const ON = true, FILES = ["api-5d78f5d1f5.js","app-c40c6e112d.js","gfx-74d017fbe7.js","happo-one-a0a8c9aad8.json","happo-one-bb1762c911.webp","happo-one-ground-ae01eb59f9.json","icons-1ba1ae881d.js","lifts-79c71b9d5a.js","liftview-b170fbf23f.js","model-ca7f9724e7.js","moon-706c8c5558.js","mountain-f006876a3f.js","pack-73bf8e10e1.js","physics-0e52766f37.js","red-hat-display-f7a7830b81.woff2","resorts-d62a769d1b.js","saving-ab4c956d64.js","scales-176a09b7ea.js","search-f7502f370e.js","shade-8194453130.js","style-caffa5cc1d.css","three-60d70deb82.js","units-ac0e581982.js","world-ac48c5b23e.js","worldmap-51acf06b77.js"], OLDER = ["api-5d78f5d1f5.js","app-a24d41704e.js","gfx-74d017fbe7.js","happo-one-985db2bbe8.webp","happo-one-a0a8c9aad8.json","happo-one-ground-ae01eb59f9.json","icons-1ba1ae881d.js","lifts-79c71b9d5a.js","liftview-b170fbf23f.js","model-ca7f9724e7.js","moon-706c8c5558.js","mountain-3c09f1393a.js","pack-73bf8e10e1.js","physics-0e52766f37.js","red-hat-display-f7a7830b81.woff2","resorts-d62a769d1b.js","scales-176a09b7ea.js","search-5b27c07ca9.js","shade-8194453130.js","style-3fa0099938.css","three-60d70deb82.js","units-ac0e581982.js","world-ac48c5b23e.js","worldmap-51acf06b77.js"]; // this release, and the one before it, which an open page may still use
+const NAME = "whether-weather:files", PAGE = new URL("./", self.location).href, ASSETS = `${PAGE}assets/`;
+const PATIENCE = 4000; // ms to wait for a fresh page when there is a saved one
+
+self.addEventListener("install", (event) => {
+  self.skipWaiting();
+  if (!ON) return;
+  event.waitUntil((async () => {
+    const cache = await caches.open(NAME);
+    await Promise.allSettled(FILES.map(async (file) => {
+      const url = ASSETS + file;
+      if (await cache.match(url)) return;
+      const res = await fetch(url); // the browser usually still has it from the page itself
+      if (res.ok) await cache.put(url, res);
+    }));
+    if (!(await cache.match(PAGE))) { const res = await fetch(PAGE); if (res.ok) await cache.put(PAGE, res); }
+  })().catch(() => {})); // what is missing is saved when the page asks for it
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil((async () => {
+    if (!ON) {
+      await caches.delete(NAME);
+      await self.registration.unregister();
+      return;
+    }
+    const cache = await caches.open(NAME), wanted = new Set([PAGE, ...[...FILES, ...OLDER].map((f) => ASSETS + f)]);
+    for (const { url } of await cache.keys()) if (!wanted.has(url)) await cache.delete(url);
+    await self.clients.claim();
+  })());
+});
+
+/** Saves a good answer without holding it up. */
+const save = async (cache, url, res) => { try { await cache.put(url, res); } catch { /* the device is full */ } };
+
+async function page(event) {
+  const cache = await caches.open(NAME);
+  const fresh = fetch(PAGE, { cache: "no-cache" }).then((res) => {
+    if (!res.ok) throw new Error(`The page answered ${res.status}`);
+    event.waitUntil(save(cache, PAGE, res.clone()));
+    return res;
+  });
+  event.waitUntil(fresh.catch(() => {})); // a late one is still saved for the next visit
+  const saved = await cache.match(PAGE);
+  if (!saved) return fresh;
+  return Promise.race([fresh.catch(() => saved), new Promise((go) => setTimeout(go, PATIENCE, saved))]);
+}
+async function file(event) {
+  const { url } = event.request, cache = await caches.open(NAME), saved = await cache.match(url);
+  if (saved) return saved;
+  const res = await fetch(event.request);
+  if (res.ok) event.waitUntil(save(cache, url, res.clone()));
+  return res;
+}
+self.addEventListener("fetch", (event) => {
+  const { request } = event, url = request.url.split(/[?#]/)[0];
+  if (!ON || request.method !== "GET") return;
+  if (request.mode === "navigate" && (url === PAGE || url === `${PAGE}index.html`)) event.respondWith(page(event));
+  else if (url === request.url && url.startsWith(ASSETS) && /-[0-9a-f]{10}\.\w+$/.test(url)) event.respondWith(file(event));
+});
