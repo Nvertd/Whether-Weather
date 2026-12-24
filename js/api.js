@@ -30,7 +30,10 @@ const store = {
 };
 
 async function getJson(url) {
-  const res = await fetch(url, { signal: AbortSignal.timeout(20e3) });
+  // A plain timer, not an AbortSignal: some previewers pass fetch on with postMessage, which can't copy a signal.
+  let timer;
+  const late = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`${new URL(url).host} took too long`)), 20e3); });
+  const res = await Promise.race([fetch(url), late]).finally(() => clearTimeout(timer));
   if (!res.ok) throw Object.assign(new Error(`${new URL(url).host} answered ${res.status}`), { status: res.status });
   return res.json();
 }
