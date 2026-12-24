@@ -10,7 +10,7 @@ const COLORS = {
   dark: { sky: "#e6eefb", ground: "#4a4d55", freezing: "#6f86ff" },
   light: { sky: "#ffffff", ground: "#aab3c4", freezing: "#2f59d9" },
 };
-const FOREST = { terrain: "#17432a", trees: "#0c2d1b" }; // the ground between the runs, and the trees on it
+const FOREST = { terrain: "#022412", trees: "#011208" }; // the ground between the runs, and the trees on it
 const OPENING = 1000; // ms that the lift view takes to open or close
 const MAP_VIEW = [0.91, 0.62, -0.42]; // where the resort's trail map is drawn from, fitted to five stations on its 2022-23 edition
 
@@ -44,7 +44,9 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
     const shape = new T.BufferGeometry();
     shape.setAttribute("position", new T.BufferAttribute(position, 3));
     shape.setIndex(new T.BufferAttribute(index, 1));
-    const mesh = new T.Mesh(shape, new T.MeshStandardMaterial({ color: FOREST[name] ? new T.Color(FOREST[name]) : new T.Color(...color), roughness: 0.95, metalness: 0, side: double ? T.DoubleSide : T.FrontSide, flatShading: true }));
+    const side = double ? T.DoubleSide : T.FrontSide;
+    const mesh = new T.Mesh(shape, FOREST[name] ? new T.MeshLambertMaterial({ color: FOREST[name], side, flatShading: true }) // without the gloss, which would turn so dark a green gray
+      : new T.MeshStandardMaterial({ color: new T.Color(...color), roughness: 0.95, metalness: 0, side, flatShading: true }));
     mesh.name = name;
     mesh.userData = facts ?? {};
     model.add(mesh);
@@ -55,7 +57,7 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
 
   /* The snow line and the freezing level are drawn on the ground itself, in the shader. */
   const lines = { uSnow: { value: -1e6 }, uZero: { value: -1e6 }, uZeroColor: { value: new T.Color() } };
-  // The snow line is dark with a white rim, so that it shows on snow and rock, and all white on the dark sides.
+  // The snow line is dark with a white rim on the runs, and all white on the dark forest and the sides.
   const drawn = new Set();
   /* Sun and shade lie over the model as a small picture, seen from straight above. It changes with the time and not with the view, so turning stays quick. */
   const CELL = 30; // metres for each dot of it
@@ -65,7 +67,7 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
       if (!o.isMesh) return;
       if (drawn.has(o.material)) return;
       drawn.add(o.material);
-      o.material.customProgramCacheKey = () => (name === "trees" ? "trees" : "ground"); // no lines on the trees
+      o.material.customProgramCacheKey = () => name;
       o.material.onBeforeCompile = (s) => {
         Object.assign(s.uniforms, lines, shade);
         s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vSpot;")
@@ -76,11 +78,11 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
             vec3 bare = gl_FragColor.rgb;
             float px = max(fwidth(vSpot.y), 0.001);
             float a = abs(vSpot.y - uZero) / px, b = abs(vSpot.y - uSnow) / px;
-            ${name === "trees" ? "a = b = 99.0;" : ""}
+            ${name === "trees" ? "a = b = 99.0; // no lines on the trees" : ""}
             if (fract((vSpot.x + vSpot.z) / 150.0) > 0.68) b = 99.0; // dashes, so it isn't taken for a run
             gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.0), 0.9 * (1.0 - smoothstep(3.0, 4.5, min(a, b))));
             gl_FragColor.rgb = mix(gl_FragColor.rgb, uZeroColor, 1.0 - smoothstep(1.3, 2.3, a));
-            gl_FragColor.rgb = mix(gl_FragColor.rgb, diffuse.g < 0.03 ? vec3(1.0) : vec3(0.012, 0.014, 0.02), 1.0 - smoothstep(1.3, 2.3, b));
+            gl_FragColor.rgb = mix(gl_FragColor.rgb, ${name === "runs" ? "vec3(0.012, 0.014, 0.02)" : "vec3(1.0)"}, 1.0 - smoothstep(1.3, 2.3, b));
             gl_FragColor.rgb = mix(gl_FragColor.rgb, bare, uLifts);`);
       };
     });
@@ -369,8 +371,8 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
     const w = box.clientWidth, h = box.clientHeight, rect = (el) => ({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight });
     const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
     const taken = [".views", ".credits", ".liftcard", ".liftsync"].map((s) => box.querySelector(s)).filter((el) => el?.offsetParent).map(rect);
-    const title = box.parentElement.querySelector(".title"), button = box.parentElement.querySelector(".liftbtn");
-    for (const el of [title, button]) if (el) taken.push({ x: 0, y: 0, w: 0, h: 0, ...rect(el) });
+    const title = box.parentElement.querySelector(".title");
+    if (title) taken.push(rect(title));
     const ropesAt = cables.flatMap((c) => c.parts.flatMap((part) => part.seen ?? []));
     const spots = [0.5, 0.3, 0.7, 0.15, 0.88].flatMap((f) => [[f, 1], [f, -1]]);
     for (const c of [...cables].sort((a, b) => (b.id === picked) - (a.id === picked) || b.long - a.long)) {

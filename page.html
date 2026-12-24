@@ -46,9 +46,13 @@
     <details class="info" id="settings"><summary class="iconbtn" aria-label="Settings"></summary><div class="note" id="units"></div></details>
   </div>
 </header>
-<div class="segment tabs" id="tabs" role="tablist" aria-label="View">
+<div class="segment tabs" id="tabs" data-on="now">
+  <div role="tablist" aria-label="View">
   <button role="tab" id="tab-now" data-tab="now" aria-controls="app" aria-selected="true" aria-label="The mountain now"><span class="full">The mountain now</span><span class="brief">Now</span></button>
   <button role="tab" id="tab-forecast" data-tab="forecast" aria-controls="app" aria-selected="false" tabindex="-1" aria-label="The mountain forecast"><span class="full">The mountain forecast</span><span class="brief">Forecast</span></button>
+    <button role="tab" id="tab-cams" data-tab="cams" aria-controls="app" aria-selected="false" tabindex="-1" aria-label="The mountain cams"><span class="full">The mountain cams</span><span class="brief">Cams</span></button>
+  </div>
+  <button class="liftbtn" id="lifts" aria-label="Lift status" aria-pressed="false"></button>
 </div>
 <main id="app" role="tabpanel" aria-labelledby="tab-now"><div class="nowtop"><div class="mountain"><div class="title"><h2 class="sr">The mountain</h2></div>
   <div class="scene solid loading empty"><div class="poster"></div><div class="wait">Loading the 3D view…</div><div class="credits"><span>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, Copernicus, ESA</span></div></div><div class="time"></div></div>

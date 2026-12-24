@@ -1,7 +1,7 @@
 // The page that finds a resort. It covers the rest of the page while it is open.
-import { RESORTS, SOON } from "./resorts-269a42d623.js";
-import { icon } from "./icons-76f5799683.js";
-import { startMap } from "./worldmap-b077afd599.js";
+import { RESORTS, SOON } from "./resorts-d62a769d1b.js";
+import { icon } from "./icons-1ba1ae881d.js";
+import { startMap } from "./worldmap-51acf06b77.js";
 
 /** Lower case, without accents, hyphens and spaces, so that "happoone" and "Happo-One" are the same. */
 const plain = (text) => text.normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");

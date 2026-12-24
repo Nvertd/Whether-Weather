@@ -30,6 +30,7 @@ export const RESORTS = [
     lifts: true, // js/lifts.js reads the live status of this resort
     exposed: { m: 1680, at: [36.69916, 137.80547], name: "Kurobishi lift" },
     report: "https://www.happo-one.jp/en/", // the resort's own snow report
+    cams: "https://www.happo-one.jp/en/gelande/livecamera",
     // A Japan Meteorological Agency station: temperature, wind, precipitation and snow depth.
     station: { id: "48141", name: "Hakuba village", m: 701 },
   },

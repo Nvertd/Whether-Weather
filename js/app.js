@@ -24,8 +24,9 @@ const state = {
   hour: null, // the time that the slider shows, or null for now
   band: savedBand < 0 ? bandAt(resort.main) : savedBand,
   open: new Set(), // the days that are unfolded
-  tab: location.hash === "#forecast" ? "forecast" : "now",
+  tab: ["forecast", "cams"].find((t) => location.hash === `#${t}`) ?? "now",
   searching: false, // the page of resorts is open
+  shut: new Set(), // the tables of hours that show only the icons of their rows
   scrolls: new Map(), // how far each table of hours is scrolled
   view: null, station: null, // the recorded hours, once they are in
   spread: null, // how far apart the runs of the ensemble are
@@ -172,7 +173,7 @@ function nameTab(words) {
 function fillTime(ahead) {
   const { bands, nowIndex } = state.view, hours = bands[0].hours.slice(nowIndex, Math.min(lastIndex(), nowIndex + span) + 1), { time } = hours[ahead], most = Math.max(1, hours.length - 1);
   const range = mountain.querySelector("#time"), words = ahead ? timeWords(time) : `Now, ${clock(time)}`;
-  nameTab(ahead && !lifts.open ? `The mountain, ${fmt(time.slice(0, 10), { weekday: "short", day: "numeric" })}, ${clock(time)}` : "The mountain now");
+  nameTab(ahead && !lifts.open ? `${phone.matches ? "Mountain" : "The mountain"}, ${fmt(time.slice(0, 10), { weekday: "short", day: "numeric" })}, ${clock(time)}` : "The mountain now");
   mountain.querySelector(".when").textContent = words;
   mountain.querySelector(".tonow").disabled = !ahead;
   range.max = most;
@@ -210,7 +211,6 @@ const bandList = () => resort.bands.map((b, n) => {
 const options = (id, name, art, role, list) => `<details class="info options" data-options="${id}"><summary class="iconbtn" aria-label="${name}">${icon(art)}</summary>
   <div class="note" role="group" aria-label="${name}"><b>${name}</b>${list.map(([key, value, words]) => `<button role="${role}" data-set="${key}" data-value="${value}"><i></i>${words}</button>`).join("")}</div></details>`;
 mountain.innerHTML = `<div class="title"><h2 class="sr">The mountain</h2>${info("About the mountain", '<div class="about"></div>')}</div>
-  ${resort.lifts ? `<button class="liftbtn" aria-label="Lift status" aria-pressed="false">${icon("lift")}<span class="long">Lift status</span><span class="short">Lifts</span>${icon("close", "x")}</button>` : ""}
   <div class="scene solid loading empty">
     <div class="poster"></div><div class="wait" role="status"></div>
     <button class="tag tag-zero"></button><button class="tag tag-snow"></button><div class="tag tag-wind"><button data-wind="open"></button><button data-wind="ground"></button></div>
@@ -282,7 +282,7 @@ function drawLifts() {
   card.hidden = !chosen;
   if (chosen) card.innerHTML = liftCard(chosen);
   model?.setLifts(list.map((l, i) => ({ ...l, color: LIFT_COLORS[l.status], dashed: l.status === "UNKNOWN", tag: tags.children[i] })), lifts.picked);
-  if (where) (where.querySelector(`[data-lift="${focus.dataset.lift}"]`) ?? mountain.querySelector(".liftbtn")).focus({ preventScroll: true });
+  if (where) (where.querySelector(`[data-lift="${focus.dataset.lift}"]`) ?? $("lifts")).focus({ preventScroll: true });
 }
 const KEEP = 15 * 60e3; // how long a status still counts when the lift map can't be reached
 async function syncLifts() {
@@ -300,7 +300,7 @@ async function syncLifts() {
 function showLifts(open) {
   lifts.open = open;
   lifts.picked = null;
-  mountain.querySelector(".liftbtn").setAttribute("aria-pressed", open);
+  $("lifts").setAttribute("aria-pressed", open);
   mountain.classList.toggle("lifting", open);
   liftBox.parentElement?.classList.toggle("lifting", open);
   $("app").classList.toggle("lifts-open", open);
@@ -469,7 +469,7 @@ function groundPart(band) {
  * Hours `first` to `last` as a table. Before now it shows only what the station recorded, and
  * says why where it has nothing. From now on it shows the forecast for the chosen altitude.
  */
-function hoursTable(first, last, caption) {
+function hoursTable(first, last, caption, id) {
   const { bands, nowIndex } = state.view, { station } = resort, band = bands[state.band];
   const hours = band.hours.slice(first, last).map((h, i) => {
     const past = first + i < nowIndex;
@@ -502,8 +502,8 @@ function hoursTable(first, last, caption) {
       if (x.h.likely) return lowest(x, i);
       return `<td rowspan="2" class="${classes[i]} both">${x.past ? (x.got ? wasTemp(x.got, x.h) : gap(x.h)) : x.h.temp == null ? "" : tempCell(x.h.temp)}</td>`;
     }).join("");
-    return `<tr class="temp"><th scope="row">${head("temp", "Min", unit("temp"), "Lowest likely temperature")}</th>${loaded ? "" : waiting.replace("<td", '<td rowspan="2"')}${cells}</tr>
-      <tr class="temp"><th scope="row">${head("temp", "Max", unit("temp"), "Highest likely temperature")}</th>${hours.map((x, i) => (x.h.likely ? highest(x, i) : "")).join("")}</tr>`;
+    return `<tr class="temp"><th scope="row">${head("tempmin", "Min", unit("temp"), "Lowest likely temperature")}</th>${loaded ? "" : waiting.replace("<td", '<td rowspan="2"')}${cells}</tr>
+      <tr class="temp"><th scope="row">${head("tempmax", "Max", unit("temp"), "Highest likely temperature")}</th>${hours.map((x, i) => (x.h.likely ? highest(x, i) : "")).join("")}</tr>`;
   };
   const amount = (v, number, kind, zero) => (v < 0.05 ? zero : `<span class="amount of-${kind}">${number(v)}</span>`); // a recorded zero is "0", because it is not a gap
   const speed = unit("wind");
@@ -525,10 +525,11 @@ function hoursTable(first, last, caption) {
     return picture(r.sun >= 0.7 ? "sun" : r.sun >= 0.2 ? "partly" : "cloud", `${Math.round(r.sun * 60)} minutes of sunshine recorded`, clock(h.time));
   };
 
-  const zone = (count, cls, text) => (count ? `<th colspan="${count}" class="${cls}"><span>${text}</span></th>` : "");
-  const zones = `<tr class="zones"><td></td>${zone(split, "zone-past", "Past")}${zone(ahead, "zone-next", `Forecast, ${metres(band.m)}`)}</tr>`;
   const days = [...new Set(hours.map(({ h }) => h.time.slice(0, 10)))];
-  const heads = days.length < 2 ? "" : `<tr class="dates"><td></td>${days.map((day, i) =>
+  const corner = `<td class="corner" ${days.length < 2 ? "" : 'rowspan="2"'}><button class="iconbtn" data-names aria-label="Names of the rows" aria-expanded="${!state.shut.has(id)}">${icon("chevron")}</button></td>`;
+  const zone = (count, cls, text) => (count ? `<th colspan="${count}" class="${cls}"><span>${text}</span></th>` : "");
+  const zones = `<tr class="zones">${days.length < 2 ? corner : ""}${zone(split, "zone-past", "Past")}${zone(ahead, "zone-next", `Forecast, ${metres(band.m)}`)}</tr>`;
+  const heads = days.length < 2 ? "" : `<tr class="dates">${corner}${days.map((day, i) =>
     `<th colspan="${hours.filter(({ h }) => h.time.startsWith(day)).length}" class="${i ? "newday" : ""}"><span>${shortDate(day)} <small>${day === state.view.today ? "Today" : fmt(day, { weekday: "short" })}</small></span></th>`).join("")}</tr>`;
 
   const falls = (x, tip, chance = "") => `<span class="fall">${bar(x, tip)}</span><span class="odds">${chance}</span>`;
@@ -585,7 +586,7 @@ function stripPart() {
       <span class="ramp">Wind 0 <i class="scale" style="background:${gradient(windInk, 0, 80)}"></i> ${windNumber(80)} ${unit("wind")}</span>
     </div>
     ${state.spread || state.waiting ? "" : '<p class="norange">The minimum and maximum didn’t load, so each hour shows one forecast temperature. <button data-retry aria-label="Load the minimum and maximum again">Retry</button></p>'}
-    <div class="hours card" id="strip" tabindex="0" role="region" aria-label="Hour by hour">${hoursTable(first, end < 0 ? hours.length : end, `Hours from ${clock(hours[first].time)} today for ${STRIP_DAYS} days`)}</div>`;
+    <div class="hours card${state.shut.has("strip") ? " shut" : ""}" id="strip" tabindex="0" role="region" aria-label="Hour by hour">${hoursTable(first, end < 0 ? hours.length : end, `Hours from ${clock(hours[first].time)} today for ${STRIP_DAYS} days`, "strip")}</div>`;
 }
 
 /* ---- 14 days ---- */
@@ -609,7 +610,7 @@ function daysPart(band) {
         <span class="faint winds">${[["Ground", d.wind], ["Open air", d.open]].map(([name, v]) => (v == null ? "" : `<span>${name} ${windCell(v)} <i>${unit("wind")}</i></span>`)).join("")}</span>
         ${icon("chevron", "chev")}
       </button>
-      <div class="hours" id="h-${d.day}" tabindex="0" role="region" aria-label="Hours of ${dayName(d.day)}" ${open ? "" : "hidden"}>${open ? hoursTable(d.first, d.first + d.hours.length, `Hours of ${fmt(d.day, { weekday: "long", day: "numeric", month: "long" })}`) : ""}</div>
+      <div class="hours${state.shut.has(`h-${d.day}`) ? " shut" : ""}" id="h-${d.day}" tabindex="0" role="region" aria-label="Hours of ${dayName(d.day)}" ${open ? "" : "hidden"}>${open ? hoursTable(d.first, d.first + d.hours.length, `Hours of ${fmt(d.day, { weekday: "long", day: "numeric", month: "long" })}`, `h-${d.day}`) : ""}</div>
       </div>`;
   }).join("");
   return `<div class="head"><h2>${days.length}-day forecast</h2>${info("About the days", `<p>${state.spread ? "The two temperatures are the lowest and highest that are likely in the day. They come from the Min and Max of its hours." : "The two temperatures are the lowest and highest of the forecast. The likely range didn’t load."}</p><p>Wind is the strongest of the day: near the ground, and in the open air at the most exposed lift (${metres(resort.exposed.m)}). The first row leaves out the hours that have passed.</p><p>Open a day to see its hours. They read like the table above.</p>`)}</div>
@@ -619,12 +620,19 @@ function daysPart(band) {
 const altitudes = () => `<div class="bar"><div class="segment" role="group" aria-label="Altitude">${resort.bands.map((b, n) =>
   `<button data-band="${n}" aria-pressed="${n === state.band}">${metres(b.m)}<small>${b.name}</small></button>`).join("")}</div></div>`;
 
+/* ---- Cameras and satellite: only their places so far ---- */
+const camsPart = () => `<section class="cams" aria-label="Cameras and satellite">${[
+  ["camera", "Live cameras", "Pictures from the cameras on the mountain will go here.", resort.cams && `<a href="${resort.cams}">See the resort’s own cameras</a>`],
+  ["satellite", "Satellite view", "Clouds seen from space will go here.", ""],
+].map(([art, name, words, link]) => `<article class="soonbox"><div class="empty">${icon(art, "big")}<b>Coming later</b></div><h2>${name}</h2><p class="muted">${words}</p>${link ? `<p>${link}</p>` : ""}</article>`).join("")}</section>`;
+
 /* ---- Drawing ---- */
 /** Remembers how far the tables are scrolled. A hidden table has lost its place, so it doesn't count. */
 function keepScrolls() {
   if ($("strip") && !state.searching) state.scrolls = new Map([...document.querySelectorAll(".hours:not([hidden])")].map((el) => [el.id, el.scrollLeft]));
 }
 function draw() {
+  if (state.tab === "cams" && !state.searching) { hideTip(); $("app").innerHTML = camsPart(); return; }
   if (!state.view || state.searching) return; // closing the search page draws again
   hideTip();
   const band = state.view.bands[state.band];
@@ -652,10 +660,32 @@ function draw() {
   $("place").innerHTML = `${resort.place}<span class="reach">, ${metres(resort.bands[0].m)} to ${metres(resort.bands.at(-1).m)}</span>`;
   $("updated").textContent = `Updated ${clock(localTime(resort.timezone, new Date(state.at)))} ${resort.clock}`;
 }
+/* The names of the rows start open. They fold to their icons when the person scrolls the table sideways, and the arrow in the corner opens and closes them. The columns stay where they are, so nothing moves under the finger: the names only uncover what was behind them. */
+let hand = null; // the table that the person touched last, because the page scrolls the tables too
+function showNames(el, on) {
+  if (on === !state.shut.has(el.id)) return;
+  if (on) state.shut.delete(el.id); else state.shut.add(el.id);
+  el.classList.toggle("shut", !on);
+  el.querySelector("[data-names]").setAttribute("aria-expanded", on);
+}
+for (const type of ["pointerdown", "touchstart", "wheel", "keydown"]) document.addEventListener(type, (e) => { hand = e.target.closest?.(".hours") ?? null; }, { capture: true, passive: true });
+document.addEventListener("scroll", (e) => {
+  const el = e.target;
+  if (el !== hand || !el.isConnected) return;
+  if (el.scrollLeft > 4) showNames(el, false); else showNames(el, true); // back at the start there is nothing behind them
+}, { capture: true, passive: true });
+/** The arrow. At the start of the table the first columns come along, so that no gap stays beside the icons. */
+function toggleNames(el) {
+  const on = state.shut.has(el.id), th = el.querySelector("tbody th"), gap = parseFloat(getComputedStyle(th).getPropertyValue("--cut"));
+  hand = null; // the page scrolls here, not the person
+  showNames(el, on);
+  if (el.scrollLeft <= gap) el.scrollTo({ left: on ? 0 : gap, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
 /** Shows one of the two tabs. */
 function showTab(name) {
   keepScrolls();
   state.tab = name;
+  $("tabs").dataset.on = name;
   for (const tab of document.querySelectorAll("[role=tab]")) {
     const on = tab.dataset.tab === name;
     tab.setAttribute("aria-selected", on);
@@ -750,7 +780,7 @@ async function load(force = false) {
     show(past);
   } catch (error) {
     console.error(error);
-    if (!state.view) $("app").innerHTML = `<p class="notice bad">${error.status === 429 ? "The free weather service has had too many requests from your network. Try again later." : "The forecast didn’t load. Check your connection."} <button id="again">Try again</button></p>`;
+    if (!state.view && state.tab !== "cams") $("app").innerHTML = `<p class="notice bad">${error.status === 429 ? "The free weather service has had too many requests from your network. Try again later." : "The forecast didn’t load. Check your connection."} <button id="again">Try again</button></p>`;
   } finally {
     shownForecast();
     loading = false;
@@ -814,6 +844,9 @@ $("theme").addEventListener("click", () => {
   drawTheme();
   model?.theme(theme);
 });
+$("lifts").innerHTML = `${icon("lift")}<span>Lifts</span>${icon("close", "x")}`;
+$("lifts").hidden = !resort.lifts;
+$("lifts").addEventListener("click", () => { if (state.view) showLifts(!lifts.open); });
 $("tabs").addEventListener("click", (event) => {
   const tab = event.target.closest("[data-tab]");
   if (!tab || tab.dataset.tab === state.tab) return;
@@ -822,7 +855,7 @@ $("tabs").addEventListener("click", (event) => {
 });
 $("tabs").addEventListener("keydown", (event) => {
   if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-  const other = document.querySelector("[role=tab][aria-selected=false]");
+  const all = [...document.querySelectorAll("[role=tab]")], other = all[(all.findIndex((t) => t.dataset.tab === state.tab) + (event.key === "ArrowLeft" ? 2 : 1)) % all.length];
   other.click();
   other.focus();
 });
@@ -856,7 +889,6 @@ $("app").addEventListener("click", (event) => {
     return unfold(open);
   }
   if (event.target.closest(".viewmenu")) return openMenu(!menuOpen());
-  if (event.target.closest(".liftbtn")) return showLifts(!lifts.open);
   const lift = event.target.closest("[data-lift]");
   if (lift) return pickLift(lift.dataset.lift ? +lift.dataset.lift : null);
   const choice = event.target.closest("[data-set]");
@@ -867,6 +899,8 @@ $("app").addEventListener("click", (event) => {
     drawSwitches();
     return showParts();
   }
+  const names = event.target.closest("[data-names]");
+  if (names) return toggleNames(names.closest(".hours"));
   const wide = event.target.closest("[data-span]");
   if (wide) {
     span = +wide.dataset.span;
@@ -901,4 +935,4 @@ if (state.tab === "now" && !state.searching) { // the 3D view starts while the f
   $("mountain").replaceWith(mountain);
   state.asked = true;
   startModel();
-} else if (!state.searching) $("app").innerHTML = '<p class="notice">Loading the forecast…</p>';
+} else if (!state.searching && state.tab !== "cams") $("app").innerHTML = '<p class="notice">Loading the forecast…</p>';

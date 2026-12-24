@@ -1,7 +1,7 @@
 // The map on the resort page. Resorts that are close together share one mark until the map is near enough.
 // Those that stay together even then, such as the ones in Hakuba, fan out from their mark.
 import { SIZE, TOP, BOTTOM, LAND, BORDERS } from "./world-ac48c5b23e.js";
-import { icon } from "./icons-76f5799683.js";
+import { icon } from "./icons-1ba1ae881d.js";
 
 const north = (lat) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
 /** Where a [latitude, longitude] is on the map, in its own units. */
