@@ -632,7 +632,7 @@ const phone = matchMedia("(max-width: 520px)");
 /** Makes the columns of a day wide enough that it can open on its first hour, with the night before to the left. */
 function widen(el) {
   const left = 24 - startOf(el), room = el.clientWidth - el.querySelector("thead tr:last-child th").offsetWidth;
-  el.style.setProperty("--col", `${Math.max(phone.matches ? 42 : 52, Math.ceil(room / left))}px`);
+  el.style.setProperty("--col", `${Math.max(phone.matches ? 38 : 47, Math.ceil(room / left))}px`);
 }
 /** Scrolls the hours so that the view opens a few hours before now. */
 function toNow(el) {
