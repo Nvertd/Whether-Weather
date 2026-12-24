@@ -8,19 +8,19 @@
 <script>
   try { document.documentElement.dataset.theme = localStorage.getItem("weather:theme") || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"); } catch { document.documentElement.dataset.theme = "dark"; }
 </script>
-<meta name="version" content="26">
+<meta name="version" content="27">
 <title>Whether Weather: Happo One</title>
 <meta name="description" content="Snow, rain or a mix, hour by hour and at every altitude of the mountain.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='32' height='32' rx='8' fill='%232f3136'/%3E%3Cpath d='M5 25L14 8l5 9 3-4 5 12' stroke='%23f0f1f2'/%3E%3Cpath d='M9.500 17h9' stroke='%233fa9e0'/%3E%3C/svg%3E">
 <link rel="preload" href="assets/red-hat-display-f7a7830b81.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/happo-one-16a4e60578.webp" as="image" type="image/webp">
-<link rel="stylesheet" href="assets/style-48850cde42.css">
-<link rel="modulepreload" href="assets/api-ade60e4033.js">
+<link rel="stylesheet" href="assets/style-2dcf1e78e7.css">
+<link rel="modulepreload" href="assets/api-5d78f5d1f5.js">
 <link rel="modulepreload" href="assets/gfx-74d017fbe7.js">
 <link rel="modulepreload" href="assets/icons-8a82de98c6.js">
 <link rel="modulepreload" href="assets/lifts-79c71b9d5a.js">
 <link rel="modulepreload" href="assets/liftview-089db23fb9.js">
-<link rel="modulepreload" href="assets/model-595be29e4c.js">
+<link rel="modulepreload" href="assets/model-ca7f9724e7.js">
 <link rel="modulepreload" href="assets/moon-706c8c5558.js">
 <link rel="modulepreload" href="assets/pack-73bf8e10e1.js">
 <link rel="modulepreload" href="assets/physics-0e52766f37.js">
@@ -30,7 +30,7 @@
 <link rel="modulepreload" href="assets/units-ac0e581982.js">
 <link rel="modulepreload" href="assets/world-ac48c5b23e.js">
 <link rel="modulepreload" href="assets/worldmap-4057f0f817.js">
-<script type="module" src="assets/app-9777cb4f2a.js"></script>
+<script type="module" src="assets/app-5b52eac743.js"></script>
 </head>
 <body>
 <section id="search" aria-label="Resorts" hidden></section>
@@ -48,10 +48,10 @@
   </div>
 </header>
 <div class="segment tabs" id="tabs" role="tablist" aria-label="View">
-  <button role="tab" id="tab-now" data-tab="now" aria-controls="app" aria-selected="true">Now</button>
-  <button role="tab" id="tab-forecast" data-tab="forecast" aria-controls="app" aria-selected="false" tabindex="-1">Forecast</button>
+  <button role="tab" id="tab-now" data-tab="now" aria-controls="app" aria-selected="true" aria-label="The mountain now"><span class="full">The mountain now</span><span class="brief">Now</span></button>
+  <button role="tab" id="tab-forecast" data-tab="forecast" aria-controls="app" aria-selected="false" tabindex="-1" aria-label="The mountain forecast"><span class="full">The mountain forecast</span><span class="brief">Forecast</span></button>
 </div>
-<main id="app" role="tabpanel" aria-labelledby="tab-now"><div class="nowtop"><div class="mountain"><div class="title"><h2>The mountain now</h2></div>
+<main id="app" role="tabpanel" aria-labelledby="tab-now"><div class="nowtop"><div class="mountain"><div class="title"><h2 class="sr">The mountain</h2></div>
   <div class="scene solid loading empty"><div class="poster"></div><div class="wait">Loading the 3D view…</div><div class="credits"><span>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, Copernicus, ESA</span></div></div><div class="time"></div></div>
   <div class="side"><p class="notice">Loading the forecast…</p></div></div></main>
 <div id="tip" role="tooltip" hidden></div>
@@ -59,6 +59,7 @@
   <details>
     <summary>How these numbers are made</summary>
     <p>Forecasts come from <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0), which picks the finest weather model available for each hour. Its temperatures are adjusted to each altitude. Cloud, gusts and total precipitation come from one grid cell about 5 km wide, so they are the same at every altitude. Exposed ridges can be snowier than shown.</p>
+    <p>The minimum and maximum temperature of an hour come from the 51 runs of the European ensemble (ECMWF). The page takes how far apart the runs are and lays 1.28 standard deviations to both sides of its own forecast, which holds about 8 in 10 runs. The ensemble’s grid is about 25 km wide, so the width of the range is the same at every altitude.</p>
     <p>Wind comes as two numbers. Ground is the forecast 10 m above the ground, as one average for the grid cell, so the valley is often calmer and open ridges windier. Open air is the forecast for the free air at 1,680 m, the height of the top of the Kurobishi lift, worked out from the levels above and below. Neither is a reading from a lift. After about four days both come from coarser models.</p>
     <p>Before now, the hourly temperature, rain, snow and ground wind, and the snow depth in Hakuba village, are readings from the <a href="https://www.jma.go.jp/bosai/amedas/">Japan Meteorological Agency</a>’s station there. What it doesn’t measure, such as fog, gusts and visibility, is the past forecast. Snow totals and depths at the altitudes of the mountain are worked out from the weather models, also for past days.</p>
     <p>Rain or snow is worked out here from the wet-bulb temperature at each altitude, because dry air lets snow fall a little above freezing. The 0° line is where the air near the ground is at freezing, read between the temperatures of the altitudes. New snow depth allows for cold snow being lighter.</p>

@@ -47,7 +47,13 @@ h2 { font-size: 1.375rem; font-weight: 800; letter-spacing: -.015em; line-height
 
 /* ---- Now, beside the mountain ---- */
 .nowtop { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; align-items: start; margin-bottom: 32px; }
-.tabs.segment { grid-template-columns: 1fr 1fr; max-width: 360px; margin-bottom: 24px; }
+/* The chosen tab is wider and says more. The highlight, the widths and the words move together. */
+.tabs.segment { --pad: 4px; --wide: .62; position: relative; grid-template-columns: 62fr 38fr; gap: 0; max-width: 440px; margin-bottom: 20px; padding: var(--pad); transition: grid-template-columns .38s var(--ease); }
+.tabs:has(#tab-forecast[aria-selected="true"]) { grid-template-columns: 38fr 62fr; }
+.tabs::before { content: ""; position: absolute; inset: var(--pad) auto var(--pad) var(--pad); width: calc((100% - 2 * var(--pad)) * var(--wide)); border-radius: 7px; background: var(--line); transition: translate .38s var(--ease); }
+.tabs:has(#tab-forecast[aria-selected="true"])::before { translate: calc(100% * (1 - var(--wide)) / var(--wide)) 0; }
+.tabs.segment button { position: relative; display: grid; place-items: center; overflow: clip; background: none; } .tabs.segment button > span { grid-area: 1 / 1; transition: opacity .22s, translate .38s var(--ease); }
+.tabs [aria-selected="false"] .full { opacity: 0; translate: 0 35%; } .tabs [aria-selected="true"] .brief { opacity: 0; translate: 0 -35%; }
 .segment button[aria-selected="true"] { background: var(--line); color: var(--ink); }
 /* A note behind an icon */
 .info { position: relative; }
@@ -336,6 +342,7 @@ button.place:hover { background: var(--raise); } button.place:focus-visible { ou
 .hours .past .icon { opacity: .65; }
 .hours .icon { margin: 0 auto; width: 22px; height: 22px; }
 .hours .temp td { font-size: 1rem; }
+.hours .both { vertical-align: middle; } .hours .both .chip { padding-block: 13px; } .norange { margin: 0 0 8px; color: var(--muted); font-size: .875rem; } .norange button { min-height: 32px; font-weight: 700; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .hours td .chip { min-width: 34px; padding: 0 3px; }
 .hours .none { opacity: .6; font-weight: 500; }
 .hours .falls td { height: 92px; vertical-align: bottom; padding: 0 2px 3px; }
@@ -377,7 +384,7 @@ footer p { max-width: 68ch; margin-bottom: 12px; }
   .top { padding: 8px 4px 3px; gap: 4px; } .top h1 { font-size: 1.5rem; } .top p { font-size: .8125rem; } .reach { display: none; }
   .tools { flex: 0 0 132px; flex-wrap: wrap; gap: 0; justify-content: end; }
   .tools p { order: 1; margin: 0 6px 0 0; white-space: nowrap; } .tools .iconbtn { height: 38px; }
-  .tabs.segment { max-width: none; margin-bottom: 5px; padding: 2px; border-radius: 9px; } .tabs.segment button { position: relative; min-height: 28px; } .tabs.segment button::after { content: ""; position: absolute; inset: -7px 0; } /* taller to the finger than to the eye */
+  .tabs.segment { --pad: 2px; max-width: none; margin-bottom: 5px; border-radius: 9px; } .tabs.segment button { min-height: 28px; overflow: visible; } .tabs.segment button::after { content: ""; position: absolute; inset: -7px 0; } /* taller to the finger than to the eye */
   .title { padding-left: 4px; } .title h2 { font-size: 1.125rem; } .title .iconbtn { height: 32px; width: 36px; }
   .band .known { display: none !important; } [aria-pressed="true"].band small:has(+ .known) { display: block; }
   .band { grid-template-columns: 104px 56px minmax(0, 1fr); gap: 8px; padding-inline: 10px; }
@@ -385,12 +392,13 @@ footer p { max-width: 68ch; margin-bottom: 12px; }
   .scene.solid { height: 388px; margin-top: 0; } .mountain:not(.lifting) .scene.solid:has(.stack.open) { height: 474px; } /* so that the top box stays clear of the title */ .poster { inset: 8px 18px 6px 72px; } .loading .wait { left: calc(50% + 27px); max-width: 180px; font-size: .75rem; }
   .solid .bands { width: 84px; gap: 4px; } .solid .bands, .solid .stack, .solid .fold { justify-items: start; }
   .solid .band, .solid .unfold { width: 64px; } .solid .band[aria-pressed="true"] { width: 84px; } /* only the chosen one takes the whole column */
-  .solid .band, .solid .band[aria-pressed="true"] { grid-template-columns: minmax(0, 1fr); gap: 1px; padding: 3px 6px; align-content: center; min-height: 60px; } .solid .band { transition: background .15s, width .28s var(--ease), min-height .28s var(--ease), padding .28s var(--ease); }
-  .solid .band[aria-pressed="true"] { min-height: 86px; padding: 4px 8px; } .solid .band .long { display: none; } .solid .band .short { display: inline; }
+  .solid .band, .solid .band[aria-pressed="true"] { grid-template-columns: minmax(0, 1fr); gap: 1px; padding: 3px 6px; align-content: center; min-height: 48px; } .solid .band { transition: background .15s, width .28s var(--ease), min-height .28s var(--ease), padding .28s var(--ease); }
+  .solid .band[aria-pressed="true"] { min-height: 74px; padding: 4px 8px; } .solid .band .long { display: none; } .solid .band .short { display: inline; }
   .solid .band b { font-size: .6875rem; line-height: 1.25; white-space: nowrap; } .solid .band small { display: none; } .solid .band .t { font-size: 1.0625rem; } .solid .t .chip { min-width: 100%; padding: 0 4px; line-height: 1.3; }
   .solid .band[aria-pressed="true"] .who b { font-size: .8125rem; } .solid .band[aria-pressed="true"] .t { font-size: 1.5rem; } .solid [aria-pressed="true"] .t .chip { line-height: 1.25; }
   .solid .band[aria-pressed="true"] .who small:not(.known) { display: block; font-size: .625rem; line-height: 1.15; letter-spacing: -.02em; }
-  .air { gap: 4px; } .solid .meter, .solid [aria-pressed="true"] .meter { gap: 1px 4px; font-size: .625rem; } .solid .meter i, .solid [aria-pressed="true"] .meter i { height: 5px; }
+  .solid .air, .aboutfog { display: none; } .aboutfog + p { margin-top: 0; }
+  .hours .both .chip { padding-block: 9px; }
   /* One button for everything in the 3D view */
   .views { z-index: 6; } .viewmenu { display: grid; width: 38px; height: 36px; } .views.open .viewmenu { background: var(--ink); color: var(--bg); }
   .viewbody { display: none; } .views.open .viewbody { display: grid; grid-template-columns: repeat(4, 1fr); position: absolute; right: 0; top: 42px; width: 208px; padding: 6px; border-radius: 12px; background: var(--raise); box-shadow: 0 6px 24px rgb(0 0 0 / .28), inset 0 0 0 1px var(--line); }

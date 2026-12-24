@@ -89,6 +89,29 @@ export async function loadForecast(resort, { force = false } = {}) {
   }
 }
 
+/**
+ * How far apart the 51 runs of the European ensemble are in temperature: { time: standard deviation in °C }.
+ * One place and one value, because its grid (about 25 km) is too coarse to tell the altitudes apart.
+ * New runs come every 6 hours, so an answer is kept for 3, and used for up to 12 when a new one doesn't load.
+ */
+export async function loadSpread(resort) {
+  const key = `${resort.id}:spread`, saved = store.get(key), age = saved ? Date.now() - saved.at : Infinity;
+  if (age < 3 * 3600e3) return saved.hours;
+  try {
+    const { hourly } = await getJson(`https://ensemble-api.open-meteo.com/v1/ensemble?${new URLSearchParams({
+      latitude: resort.at[0], longitude: resort.at[1], hourly: "temperature_2m_spread", models: "ecmwf_ifs025_ensemble_mean",
+      timezone: resort.timezone, forecast_days: FORECAST_DAYS,
+    })}`);
+    const hours = Object.fromEntries(hourly.time.map((time, i) => [time, hourly.temperature_2m_spread[i]]).filter(([, v]) => v != null));
+    if (!Object.keys(hours).length) throw new Error("No spread in the answer");
+    store.set(key, { at: Date.now(), hours });
+    return hours;
+  } catch (error) {
+    if (age < 12 * 3600e3) return saved.hours;
+    throw error;
+  }
+}
+
 /** Weather from the start of the season up to where the forecast request begins. Null when out of season. */
 export async function loadSeason(resort) {
   const today = localTime(resort.timezone).slice(0, 10);

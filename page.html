@@ -47,10 +47,10 @@
   </div>
 </header>
 <div class="segment tabs" id="tabs" role="tablist" aria-label="View">
-  <button role="tab" id="tab-now" data-tab="now" aria-controls="app" aria-selected="true">Now</button>
-  <button role="tab" id="tab-forecast" data-tab="forecast" aria-controls="app" aria-selected="false" tabindex="-1">Forecast</button>
+  <button role="tab" id="tab-now" data-tab="now" aria-controls="app" aria-selected="true" aria-label="The mountain now"><span class="full">The mountain now</span><span class="brief">Now</span></button>
+  <button role="tab" id="tab-forecast" data-tab="forecast" aria-controls="app" aria-selected="false" tabindex="-1" aria-label="The mountain forecast"><span class="full">The mountain forecast</span><span class="brief">Forecast</span></button>
 </div>
-<main id="app" role="tabpanel" aria-labelledby="tab-now"><div class="nowtop"><div class="mountain"><div class="title"><h2>The mountain now</h2></div>
+<main id="app" role="tabpanel" aria-labelledby="tab-now"><div class="nowtop"><div class="mountain"><div class="title"><h2 class="sr">The mountain</h2></div>
   <div class="scene solid loading empty"><div class="poster"></div><div class="wait">Loading the 3D view…</div><div class="credits"><span>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, Copernicus, ESA</span></div></div><div class="time"></div></div>
   <div class="side"><p class="notice">Loading the forecast…</p></div></div></main>
 <div id="tip" role="tooltip" hidden></div>
@@ -58,6 +58,7 @@
   <details>
     <summary>How these numbers are made</summary>
     <p>Forecasts come from <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0), which picks the finest weather model available for each hour. Its temperatures are adjusted to each altitude. Cloud, gusts and total precipitation come from one grid cell about 5 km wide, so they are the same at every altitude. Exposed ridges can be snowier than shown.</p>
+    <p>The minimum and maximum temperature of an hour come from the 51 runs of the European ensemble (ECMWF). The page takes how far apart the runs are and lays 1.28 standard deviations to both sides of its own forecast, which holds about 8 in 10 runs. The ensemble’s grid is about 25 km wide, so the width of the range is the same at every altitude.</p>
     <p>Wind comes as two numbers. Ground is the forecast 10 m above the ground, as one average for the grid cell, so the valley is often calmer and open ridges windier. Open air is the forecast for the free air at 1,680 m, the height of the top of the Kurobishi lift, worked out from the levels above and below. Neither is a reading from a lift. After about four days both come from coarser models.</p>
     <p>Before now, the hourly temperature, rain, snow and ground wind, and the snow depth in Hakuba village, are readings from the <a href="https://www.jma.go.jp/bosai/amedas/">Japan Meteorological Agency</a>’s station there. What it doesn’t measure, such as fog, gusts and visibility, is the past forecast. Snow totals and depths at the altitudes of the mountain are worked out from the weather models, also for past days.</p>
     <p>Rain or snow is worked out here from the wet-bulb temperature at each altitude, because dry air lets snow fall a little above freezing. The 0° line is where the air near the ground is at freezing, read between the temperatures of the altitudes. New snow depth allows for cold snow being lighter.</p>

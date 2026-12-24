@@ -114,6 +114,9 @@ export function windAt(raw, metres) {
   return out;
 }
 
+/** Where about 8 in 10 runs of an ensemble fall around a temperature: 1.28 standard deviations to both sides. Null without a spread. */
+export const likely = (temp, spread) => (temp == null || spread == null ? null : { low: temp - 1.28 * spread, high: temp + 1.28 * spread });
+
 /** The snow on the ground at one of the band's hours, and what fell before it. */
 export function snowAt({ hours, all, depths, offset }, i) {
   const back = (n) => sum(hours.slice(Math.max(0, i - n + 1), i + 1), "snowCm");
@@ -124,7 +127,7 @@ export function snowAt({ hours, all, depths, offset }, i) {
  * `forecast` and `season` are lists with one answer per band, in the order of resort.bands.
  * `season` is null when the past weather is missing, and then there is no snowpack.
  */
-export function build(resort, forecast, season, now, levels = null, clouds = null) {
+export function build(resort, forecast, season, now, levels = null, clouds = null, spreads = null) {
   const metres = resort.bands.map((b) => b.m);
   const bands = resort.bands.map((band, n) => {
     const hours = readHours(forecast[n], band.m);
@@ -151,6 +154,7 @@ export function build(resort, forecast, season, now, levels = null, clouds = nul
       h.line = lines[i];
       h.freezing = zeros[i];
       h.open = open[h.time] ?? null; // wind in the open air at the most exposed lift
+      h.likely = i >= nowIndex ? likely(h.temp, spreads?.[h.time]) : null; // what has passed has one temperature
       h.fog = i <= nowIndex + FOG_AHEAD ? fog[h.time] ?? null : null;
     });
     band.now = hours[nowIndex];
@@ -167,7 +171,8 @@ export function build(resort, forecast, season, now, levels = null, clouds = nul
       band.days.push({
         day, first: hours.indexOf(list[0]), hours: list, kind: dayKind(ahead), sky: daySky(ahead), light: ahead.some((h) => h.day),
         snowCm: sum(ahead, "snowCm"), rainMm: sum(ahead, "rainMm"),
-        low: least(ahead, "temp"), high: most(ahead, "temp"),
+        // The coldest and warmest that is likely at any hour, or that is forecast when the spread is missing.
+        low: least(ahead.map((h) => h.likely ?? { low: h.temp }), "low"), high: most(ahead.map((h) => h.likely ?? { high: h.temp }), "high"),
         chance: most(ahead, "chance"), wind: most(ahead, "wind"), open: most(ahead.map((h) => h.open ?? {}), "wind"),
         depth: list.at(-1).depth,
       });
