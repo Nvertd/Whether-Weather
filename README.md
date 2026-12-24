@@ -22,6 +22,7 @@ To publish it, serve this folder from any static host.
 | `js/physics.js` | Rain or snow, new snow depth, snowpack, surface |
 | `js/model.js` | Raw answers to hours and days for each altitude |
 | `js/search.js` | The page that finds a resort. `SOON` in `js/resorts.js` lists the ones without data |
+| `js/worldmap.js` | The map on that page. `js/world.js` is its data, made by `tools/world.mjs` from [Natural Earth](https://www.naturalearthdata.com/) (public domain) |
 | `js/units.js` | The chosen units and all numbers as words |
 | `js/moon.js` | Moonrise and moonset |
 | `js/scales.js` | Temperature and wind colors |

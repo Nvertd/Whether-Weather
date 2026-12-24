@@ -1,6 +1,7 @@
 // The page that finds a resort. It covers the rest of the page while it is open.
 import { RESORTS, SOON } from "./resorts.js";
 import { icon } from "./icons.js";
+import { startMap } from "./worldmap.js";
 
 /** Lower case, without accents, hyphens and spaces, so that "happoone" and "Happo-One" are the same. */
 const plain = (text) => text.normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
@@ -14,7 +15,9 @@ export function findResorts(query, list) {
 export function startSearch(box, choose) {
   box.innerHTML = `<div class="searchtop"><button class="iconbtn" data-back aria-label="Back">${icon("back")}</button><h1>Resorts</h1></div>
     <label class="searchbox">${icon("search")}<span class="sr">Search resorts</span><input type="search" placeholder="Search by name or place" autocomplete="off" spellcheck="false" enterkeyhint="search"></label>
+    <div class="worldmap" role="group" aria-label="Map of the resorts"></div>
     <div class="found" aria-live="polite"></div>`;
+  const map = startMap(box.querySelector(".worldmap"), [...RESORTS, ...SOON]);
   const input = box.querySelector("input"), found = box.querySelector(".found");
   const names = (r) => `<span><b>${r.name}</b><small>${r.place}</small></span>`;
   function list() {
@@ -22,6 +25,7 @@ export function startSearch(box, choose) {
     found.innerHTML = (open.length ? `<h2>Available</h2><ul class="card">${open.map((r) => `<li><button class="place" data-resort="${r.id}">${names(r)}${icon("chevron", "go")}</button></li>`).join("")}</ul>` : "")
       + (soon.length ? `<h2>More resorts</h2><ul class="card">${soon.map((r) => `<li class="place soon">${names(r)}<em>Not available yet</em></li>`).join("")}</ul>` : "")
       || '<p class="notice">No resort matches your search.</p>';
+    map.show([...open, ...soon], Boolean(input.value.trim()));
   }
   input.addEventListener("input", list);
   input.addEventListener("keydown", (e) => {
