@@ -34,4 +34,5 @@ To publish it, serve this folder from any static host.
 - **Rain or snow:** the wet-bulb temperature at each altitude gives the snow share of each hour's precipitation (Wang et al. 2019, half and half at +0.8 °C). Above 85% counts as snow, below 15% as rain, and the rest as a mix.
 - **New snow depth:** density depends on temperature (Hedstrom and Pomeroy 1998), so colder snow is deeper for the same water.
 - **Snow on the ground:** an estimate that starts from bare ground on 1 November, adds snow, settles it, and melts 4 mm of water per degree and day. It leaves out grooming, snowmaking, wind drift and slope direction.
+  On 24 December 2026 it gave 61 cm at Kurobishidaira (1,680 m), where the resort had reported 65 cm the day before. Lower down it reads less than the resort, which makes snow there: 11 cm against 50 cm at Usagidaira.
 - **Surface:** rules over the last week's thaw, rain, new snow and wind, in `surface()`.

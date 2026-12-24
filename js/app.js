@@ -90,7 +90,7 @@ function mountainPart() {
   return `<section class="mountain" aria-label="The mountain now">
     <h2>The mountain now</h2>
     <div class="bands">${rows.join("")}</div>
-    <p>Snow depths by altitude are estimates.${m ? ` Measured in ${resort.station.name} (${metres(resort.station.m)}) at ${m.time}: <b>${m.depth} cm</b>.` : ""}</p>
+    <p>Depths by altitude are estimates for natural snow, so groomed runs with snowmaking can have more.${m ? ` Measured in ${resort.station.name} (${metres(resort.station.m)}) at ${m.time}: <b>${m.depth} cm</b>.` : ""} See also the <a href="${resort.report}">resort’s own report</a>.</p>
   </section>`;
 }
 

@@ -19,6 +19,7 @@ export const RESORTS = [
       { m: 1680, name: "Kurobishidaira" },
       { m: 1831, name: "Top lift" },
     ],
+    report: "https://www.happo-one.jp/en/", // the resort's own snow report
     // A Japan Meteorological Agency station that measures snow depth.
     station: { id: "48141", name: "Hakuba village", m: 701 },
   },

@@ -39,7 +39,9 @@ function query(resort, extra) {
   const each = (value) => resort.bands.map(value).join(",");
   return new URLSearchParams({
     latitude: each(() => resort.at[0]), longitude: each(() => resort.at[1]), elevation: each((b) => b.m),
-    timezone: resort.timezone, ...extra,
+    // One grid cell for all bands. The default picks a cell by elevation, which for the upper
+    // bands is another mountain 8 km away with far more snow.
+    cell_selection: "nearest", timezone: resort.timezone, ...extra,
   });
 }
 
