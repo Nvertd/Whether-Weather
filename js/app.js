@@ -11,6 +11,7 @@ import { liftPanel, liftCard, liftTag, LIFT_COLORS } from "./liftview.js";
 import { ring, skyCircle, moonFace, phaseName, chanceBars, trend, depthChart } from "./gfx.js";
 
 const resort = RESORTS[0];
+const LIFTS_ON_WEB = false; // whether the public web page also has the lift status. A downloaded file always has it
 const LOOK_BACK = 4; // hours before now that the hourly view opens on
 const STRIP_DAYS = 3; // days in the hourly view, from today
 const $ = (id) => document.getElementById(id);
@@ -200,7 +201,7 @@ const bandList = () => resort.bands.map((b, n) => {
 const options = (id, name, art, role, list) => `<details class="info options" data-options="${id}"><summary class="iconbtn" aria-label="${name}">${icon(art)}</summary>
   <div class="note" role="group" aria-label="${name}"><b>${name}</b>${list.map(([key, value, words]) => `<button role="${role}" data-set="${key}" data-value="${value}"><i></i>${words}</button>`).join("")}</div></details>`;
 mountain.innerHTML = `<div class="title"><h2>The mountain now</h2>${info("About the fog bars", '<div class="about"></div>')}</div>
-  ${resort.lifts ? `<button class="liftbtn" aria-pressed="false">${icon("lift")}<span>Lift status</span>${icon("close", "x")}</button>` : ""}
+  ${resort.lifts && (LIFTS_ON_WEB || !location.hostname.endsWith("github.io")) ? `<button class="liftbtn" aria-pressed="false">${icon("lift")}<span>Lift status</span>${icon("close", "x")}</button>` : ""}
   <div class="scene">
     <button class="tag tag-zero"></button><button class="tag tag-snow"></button><div class="tag tag-wind"><button data-wind="open"></button><button data-wind="ground"></button></div>
     <button class="body" data-body="sun" hidden></button><button class="body" data-body="moon" hidden></button>
