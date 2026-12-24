@@ -273,7 +273,7 @@ export async function startMountain(box, resort, url) {
       const w = tag.el.offsetWidth, h = tag.el.offsetHeight;
       const covers = ([x, y]) => taken.some((t) => x < t.x + t.w && x + w > t.x && y < t.y + t.h && y + h > t.y);
       if (best && covers([Math.min(right - w, best[0] + 8), best[1] - h / 2]) && !covers([least[0] - w - 8, least[1] - h / 2])) best = [least[0] - w - 16, least[1]]; // a wind label is there
-      best ??= [right - w - 8, tag.m * up > box3.y1 ? h : H - h]; // the line is above or below the mountain
+      best ??= tag.m * up > box3.y1 ? [right - w - 64, 52] : [right - w - 8, H - 70]; // the line is above or below the mountain: beside the buttons, or over the credits
       put.push({ el: tag.el, x: Math.max(left, Math.min(right - w, best[0] + 8)), y: Math.min(H - h, Math.max(0, best[1] - h / 2)), h });
     }
     if (put.length === 2 && Math.abs(put[0].y - put[1].y) < put[0].h + 4) { // the freezing level is the higher one

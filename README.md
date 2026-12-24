@@ -50,6 +50,8 @@ The credits in the model's `asset.copyright` (Copernicus, OpenStreetMap, ESA Wor
 ## How the numbers are made
 
 - **Fog:** cloud cover on pressure levels (estimated by Open-Meteo from humidity), read between the two levels around an altitude, for 72 hours. It is a share of the sky at that height, shown as a chance, and says nothing about thickness.
+- **Visibility:** one value for the grid cell, so it is the same at every altitude and can disagree with the fog estimate. Its bar is logarithmic, from 50 m to 10 km.
+- **Time slider:** `showHour()` in `js/app.js` sets one hour, and the boxes and 3D view read that hour from the same `hours` list as the Forecast tab.
 - **Rain or snow:** the wet-bulb temperature at each altitude gives the snow share of each hour's precipitation (Wang et al. 2019, half and half at +0.8 °C). Above 85% counts as snow, below 15% as rain, and the rest as a mix.
 - **New snow depth:** density depends on temperature (Hedstrom and Pomeroy 1998), so colder snow is deeper for the same water.
 - **Snow on the ground:** an estimate that starts from bare ground on 1 November, adds snow, settles it, and melts 4 mm of water per degree and day. It leaves out grooming, snowmaking, wind drift and slope direction.

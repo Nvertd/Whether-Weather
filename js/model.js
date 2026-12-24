@@ -60,7 +60,7 @@ function daySky(hours) {
   return cloud < 20 ? 0 : cloud < 45 ? 1 : cloud < 80 ? 2 : 3;
 }
 
-const FOG_AHEAD = 72; // hours: after that the fine Japanese model ends, and coarse ones have too few heights
+export const FOG_AHEAD = 72; // hours: after that the fine Japanese model ends, and coarse ones have too few heights
 
 /** The two levels around a height, and how far it is from the lower one to the upper one: [a, b, part]. */
 function around(levels, metres) {

@@ -1,6 +1,6 @@
 import { RESORTS } from "./resorts.js";
 import { loadForecast, loadSeason, loadRecorded, localTime, addDays } from "./api.js";
-import { build, recordedHour } from "./model.js";
+import { build, recordedHour, FOG_AHEAD } from "./model.js";
 import { icon, sky } from "./icons.js";
 import { startSearch } from "./search.js";
 import { tempColor, windColor, gradient, UV } from "./scales.js";
@@ -18,6 +18,7 @@ const save = (key, value) => { try { localStorage.setItem(`weather:${key}`, valu
 const bandAt = (m) => resort.bands.findIndex((b) => b.m === m);
 const savedBand = bandAt(+read(`${resort.id}:band`));
 const state = {
+  hour: null, // the time that the slider shows, or null for now
   band: savedBand < 0 ? bandAt(resort.main) : savedBand,
   open: new Set(), // the days that are unfolded
   tab: location.hash === "#forecast" ? "forecast" : "now",
@@ -49,7 +50,7 @@ const NOTES = {
   "Snow line": "The altitude where falling rain turns to snow. Expect snow above it and rain below it.",
   get "Freezing level"() { return `The altitude where the air is ${deg(0)}. Snow on the ground can melt below it.`; },
   "Slush": "Rain and snow falling together. It lands wet and heavy.",
-  get Visibility() { return `How far you can see. Under ${far(200)} you can’t make out the next marker pole.`; },
+  get Visibility() { return `How far you can see, as one value for the whole resort. Falling snow and rain shorten it as well as fog. Under ${far(200)} you can’t make out the next marker pole.`; },
   "UV index": "How fast the sun burns skin. Snow reflects much of it, so slopes get more than this number.",
   "Pressure": "Air pressure at sea level. Falling often means bad weather is coming, rising that it clears.",
   "Estimated": "Worked out from this season’s snowfall, warmth and rain at this altitude. Natural snow only.",
@@ -126,12 +127,50 @@ function nowPart(n) {
   </section>`;
 }
 
-/* ---- The mountain and its fog ---- */
-const FOG_HOURS = 8; // how far the bars in the boxes look ahead
+/* ---- The mountain at the hour of the slider ---- */
+const FULL_VIEW = 10000, LEAST_VIEW = 50; // metres of visibility that fill the bar, and that leave it empty
+/** How much of the bar a visibility fills. Each doubling adds the same, because the short distances matter most. */
+const viewPart = (m) => (m == null ? null : Math.min(100, Math.max(0, (Math.log(m / LEAST_VIEW) / Math.log(FULL_VIEW / LEAST_VIEW)) * 100)));
+const WHY_VIEW = "It is forecast separately from the fog estimate, so the two can disagree. Falling snow and rain shorten it too.";
+const meter = (name, value, part, cls, note) => `<span class="meter" data-tip="${note}"><span>${name}</span><b>${value}</b><i class="${cls}${part == null ? " none" : ""}" style="--w:${part ?? 0}%"></i></span>`;
+/** The hour that the boxes and the 3D view show, as a place in every band's `hours`, which the Forecast tab reads too. */
+function shownIndex() {
+  const { bands, nowIndex } = state.view, at = state.hour ? bands[0].hours.findIndex((h) => h.time === state.hour) : -1;
+  if (at <= nowIndex) state.hour = null; // that hour has passed
+  return Math.max(nowIndex, at);
+}
+/** Moves the boxes and the 3D view to an hour, counted from now. */
+function showHour(ahead) {
+  const { bands, nowIndex } = state.view, hours = bands[0].hours;
+  state.hour = ahead > 0 ? hours[Math.min(nowIndex + ahead, lastIndex())].time : null;
+  hideTip();
+  fillMountain();
+}
+const lastIndex = () => state.view.bands[0].hours.findLastIndex((h) => h.temp != null);
+/** Fills the slider under the 3D view. */
+function fillTime(ahead) {
+  const { bands, nowIndex } = state.view, hours = bands[0].hours.slice(nowIndex, lastIndex() + 1), { time } = hours[ahead], day = time.slice(0, 10);
+  const words = `${fmt(day, { weekday: "short", day: "numeric", month: "short" })}, ${clock(time)}`, range = mountain.querySelector("#time");
+  const put = (q, text) => { mountain.querySelector(q).textContent = text; };
+  put("h2", ahead ? words : "The mountain now");
+  put(".when", ahead ? words : `Now, ${words}`);
+  put(".later-by", ahead ? `${ahead < 48 ? `${ahead} h` : `${Math.floor(ahead / 24)} days`} from now` : "");
+  mountain.querySelector(".tonow").hidden = !ahead;
+  range.max = hours.length - 1;
+  range.value = ahead;
+  range.style.setProperty("--w", `${(ahead / Math.max(1, hours.length - 1)) * 100}%`);
+  range.setAttribute("aria-valuetext", ahead ? words : `Now, ${words}`);
+  mountain.querySelector('[data-step="-1"]').disabled = !ahead;
+  mountain.querySelector('[data-step="1"]').disabled = ahead === hours.length - 1;
+  mountain.querySelector(".ticks").innerHTML = [...new Set(hours.map((h) => h.time.slice(0, 10)))].map((d, i, days) => {
+    const count = hours.filter((h) => h.time.startsWith(d)).length - (i === days.length - 1 ? 1 : 0); // the last hour is the end of the slider
+    return `<span class="${d === day ? "on" : ""}" style="flex:${count}">${count < 12 ? "" : `<small>${fmt(d, { weekday: "short" })} </small>${+d.slice(8)}`}</span>`;
+  }).join("");
+}
 // This part is made once and then only filled again, because the 3D view lives in it.
 const mountain = document.createElement("section");
 mountain.className = "mountain";
-mountain.setAttribute("aria-label", "The mountain now");
+mountain.setAttribute("aria-label", "The mountain");
 const info = (label, inside, cls = "") => `<details class="info ${cls}"><summary class="iconbtn" aria-label="${label}">${icon("info")}</summary><div class="note">${inside}</div></details>`;
 const bandButton = (n) => `<button class="band${resort.bands[n].m === resort.main ? " main" : ""}" data-band="${n}"></button>`;
 /** The labels from the top down. A folded altitude opens upward from a button on the box below it, and the button then belongs to it. */
@@ -141,7 +180,7 @@ const bandList = () => resort.bands.map((b, n) => {
   return up?.folded ? `<div class="stack"><div class="fold" id="fold" hidden>${bandButton(n + 1)}</div>
     <button class="unfold" id="unfold" aria-expanded="false" aria-controls="fold"><span class="upname"></span>${icon("chevron", "chev")}</button>${bandButton(n)}</div>` : bandButton(n);
 }).reverse().join("");
-mountain.innerHTML = `<div class="title"><h2>The mountain now</h2>${info("About the fog bars", '<p class="about"></p>')}</div>
+mountain.innerHTML = `<div class="title"><h2>The mountain now</h2>${info("About the bars", '<div class="about"></div>')}</div>
   <div class="scene">
     <div class="tag tag-zero"></div><div class="tag tag-snow"></div><div class="tag tag-wind"><button data-wind="open"></button><button data-wind="ground"></button></div>
     <div class="bands">${bandList()}</div>
@@ -152,7 +191,19 @@ mountain.innerHTML = `<div class="title"><h2>The mountain now</h2>${info("About 
       <svg class="compass" viewBox="0 0 44 44" role="img" aria-label="North"><g class="rose"><path d="M22 14l6 17-6-4-6 4z"/><text x="22" y="11">N</text></g></svg>
     </div>
     <div class="credits" hidden><span>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, Copernicus, ESA</span>${info("About the 3D model", '<p class="credit"></p>', "up")}</div>
+  </div>
+  <div class="time" role="group" aria-label="Time shown on the mountain">
+    <p><b class="when"></b> <span class="later-by muted"></span><button class="tonow" data-tonow hidden>Back to now</button></p>
+    <div class="slide"><button class="iconbtn" data-step="-1" aria-label="One hour earlier">${icon("chevron")}</button>
+      <div><input type="range" id="time" min="0" step="1" value="0" aria-label="Hour"><div class="ticks" aria-hidden="true"></div></div>
+      <button class="iconbtn" data-step="1" aria-label="One hour later">${icon("chevron")}</button></div>
   </div>`;
+let moving = false; // a drag sends more changes than the screen can draw
+mountain.querySelector("#time").addEventListener("input", () => {
+  if (moving) return;
+  moving = true;
+  requestAnimationFrame(() => { moving = false; showHour(+mountain.querySelector("#time").value); });
+});
 /** Opens or closes the altitude that is rarely open. */
 function unfold(open) {
   const button = mountain.querySelector("#unfold");
@@ -167,18 +218,18 @@ function unfold(open) {
 let model = null; // the running 3D view
 
 function fillMountain() {
-  const { bands } = state.view, h = bands[state.band].now;
+  const { bands, nowIndex } = state.view, at = shownIndex(), h = bands[state.band].hours[at];
   bands.forEach((b, n) => {
-    const next = b.hours.slice(state.view.nowIndex, state.view.nowIndex + FOG_HOURS), some = next.some((x) => x.fog != null);
-    const most = tens(Math.max(0, ...next.map((x) => x.fog ?? 0)));
-    const el = mountain.querySelector(`[data-band="${n}"]`);
+    const x = b.hours[at], el = mountain.querySelector(`[data-band="${n}"]`), fog = x.fog == null ? null : tens(x.fog);
     el.setAttribute("aria-pressed", n === state.band);
     el.innerHTML = `<span class="who"><b>${metres(b.m)}</b><small>${b.m === resort.main ? b.known ?? b.name : b.name}</small></span>
-      <span class="t">${tempChip(b.now.temp)}</span>
-      ${some ? `<span class="fog"><span class="sr">Chance of fog, next ${FOG_HOURS} hours: up to ${most}%</span>
-        <span class="fogbars" aria-hidden="true">${next.map((x) => `<i style="--h:${x.fog ?? 0}%" data-tip="Fog at ${metres(b.m)}, ${clock(x.time)}: ${x.fog == null ? "no estimate" : `about ${tens(x.fog)}%, estimated from humidity`}"></i>`).join("")}</span>
-        <span class="foghours" aria-hidden="true"><span>Now</span><b>Fog</b><span>${hourName(next.at(-1).time)}</span></span></span>` : '<span class="fog"><small>No fog estimate</small></span>'}`;
+      <span class="t">${tempChip(x.temp)}</span>
+      <span class="air">
+        ${meter("Fog", fog == null ? "no estimate" : `${fog}%`, fog, "p-fog", fog == null ? `Fog can only be estimated about ${FOG_AHEAD / 24} days ahead.` : `Fog at ${metres(b.m)}, ${clock(x.time)}: about ${fog}% likely, estimated from humidity.`)}
+        ${meter("Visibility", x.visibility == null ? dash : far(x.visibility), viewPart(x.visibility), "p-view", `One value for the whole resort, the same at every altitude. ${WHY_VIEW}`)}
+      </span>`;
   });
+  fillTime(at - nowIndex);
   unfold(resort.bands[state.band].folded || !$("fold")?.hidden); // the chosen altitude always shows
   const level = (cls, name, m, low) => {
     const el = mountain.querySelector(cls);
@@ -196,7 +247,7 @@ function fillMountain() {
     el.dataset.tip = NOTES[name];
   }
   const m = state.station?.latest;
-  mountain.querySelector(".about").innerHTML = `<b>The bars show the chance of fog for the next ${FOG_HOURS} hours.</b> A full bar is 100%. ${NOTES.Fog} It is weakest low down, where the model’s mountain can be higher than the real one.${m ? ` Recorded in ${resort.station.name} (${metres(resort.station.m)}) at ${clock(m.time)}: <b>${snowAmount(m.depth)}</b>.` : ""} See also the <a href="${resort.report}">resort’s own report</a>.`;
+  mountain.querySelector(".about").innerHTML = `<p><b>Fog</b> is a chance, and a full bar is 100%. ${NOTES.Fog} It is weakest low down, where the model’s mountain can be higher than the real one.</p><p><b>Visibility</b> is one value for the whole resort. A full bar is ${far(FULL_VIEW)} or more. ${WHY_VIEW}</p><p>The slider changes the time of the boxes and the 3D view. The rest of this page stays at now.${m ? ` Recorded in ${resort.station.name} (${metres(resort.station.m)}) at ${clock(m.time)}: <b>${snowAmount(m.depth)}</b>.` : ""} See also the <a href="${resort.report}">resort’s own report</a>.</p>`;
   model?.update({ line: h.line, freezing: h.freezing, winds });
 }
 async function startModel() {
@@ -227,7 +278,7 @@ function groundPart(band) {
     chart = `<figure><figcaption>Estimated depth, past week and next two</figcaption>${depthChart(points, points.findIndex((p) => p.here))}</figure>`;
   }
   return `<section class="ground" aria-label="Snow on the ground">
-    <h2>Snow on the ground at ${metres(band.m)}</h2>
+    <h2>Snow on the ground now, ${metres(band.m)}</h2>
     <div class="deeprow">
       <p class="deep">${s.surface ? `${deep(s.depth)} <small>${unit("snow")}, ${hint("estimated", NOTES.Estimated)}</small>` : `${dash} <small>${unit("snow")}</small>`}</p>
       ${s.surface ? `<div><h3>${surfaceName(s.surface)}</h3><p class="muted">${s.surface.why.replace("#", snowAmount(Math.round(s.surface.cm ?? 0)))}</p></div>`
@@ -302,6 +353,7 @@ function hoursTable(first, last, caption) {
     row(`Rain, ${unit("rain")}`, (h) => amount(h.rainMm ?? 0, rainNumber, "rain", none), (r, h) => (r.rainMm == null ? gap(h) : amount(r.rainMm, rainNumber, "rain", "0"))),
     hours.some(({ h, past }) => !past && h.fog != null) ? row(`${hint("Fog", NOTES.Fog)} chance`, (h) => (h.fog == null ? none
       : `<span class="fogcell" data-tip="Fog at ${metres(band.m)}, ${clock(h.time)}: about ${tens(h.fog)}%, estimated from humidity"><i style="--h:${h.fog}%"></i>${tens(h.fog)}%</span>`)) : "",
+    row(hint("Visibility"), (h) => (h.visibility == null ? none : `<span class="sight">${far(h.visibility)}</span>`)),
     row(`${hint("Ground", NOTES.Ground)} wind, ${speed}`, wind, (r, h) => (r.wind == null ? gap(h) : wind(r)), "after"),
     hours.some(({ h }) => h.open) ? row(`${hint("Open air", NOTES["Open air"])} wind, ${speed}`, (h) => (h.open ? wind(h.open) : none)) : "",
     row(`${hint("Gusts")}, ${speed}`, (h) => windChip(h.gust)),
@@ -585,6 +637,9 @@ $("app").addEventListener("click", (event) => {
     if (!open && resort.bands[state.band].folded) { state.band -= 1; draw(); } // the choice moves to the altitude that stays
     return unfold(open);
   }
+  const step = event.target.closest("[data-step]");
+  if (step) return showHour(shownIndex() - state.view.nowIndex + +step.dataset.step);
+  if (event.target.closest("[data-tonow]")) { showHour(0); return $("time").focus({ preventScroll: true }); }
   const look = event.target.closest("[data-look]");
   if (look) return model.look(look.dataset.look === "home" ? "home" : +look.dataset.look);
   const band = event.target.closest("[data-band]"), day = event.target.closest("[data-day]");
