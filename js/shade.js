@@ -1,18 +1,18 @@
 // Which spots the mountains around the resort keep in the shade. The ground here has its true height and reaches far
 // beyond the 3D model, which is taller than real and cut off at the edge of the slopes.
 // Angles are in degrees, azimuth 0 is north and 90 is east. x points east and z south, in metres, like the model.
+import { readGrid } from "./pack.js";
+
 const RAD = Math.PI / 180;
 const FALL = (1 - 0.13) / 2 / 6371000; // the earth's curve, less the usual bending of light
 const DISC = 0.53; // the width of the sun and of the moon
 
-/** Reads a ground file: grids of heights in decimetres, the finest first. Returns light(x, z, azimuth, height), from 0 in the shade to 1 in the light. */
+/** Reads a ground file: grids of heights, the finest first. Returns light(x, z, azimuth, height), from 0 in the shade to 1 in the light. */
 export function readGround(json) {
   let top = 0;
   const grids = json.grids.map((g) => {
-    const text = atob(g.data), bytes = new Uint8Array(text.length);
-    for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
-    const h = new Uint16Array(bytes.buffer);
-    for (const v of h) top = Math.max(top, v / 10);
+    const h = readGrid(g);
+    for (const v of h) top = Math.max(top, v);
     return { ...g, h };
   });
   /** Altitude from the finest grid that has the spot, or NaN beyond all of them. */
@@ -21,7 +21,7 @@ export function readGround(json) {
       const c = (x - g.x0) / g.step, r = (z - g.z0) / g.step;
       if (c < 0 || r < 0 || c >= g.nx - 1 || r >= g.nz - 1) continue;
       const j = c | 0, i = r | 0, u = c - j, v = r - i, k = i * g.nx + j, h = g.h;
-      return ((h[k] * (1 - u) + h[k + 1] * u) * (1 - v) + (h[k + g.nx] * (1 - u) + h[k + g.nx + 1] * u) * v) / 10;
+      return ((h[k] * (1 - u) + h[k + 1] * u) * (1 - v) + (h[k + g.nx] * (1 - u) + h[k + g.nx + 1] * u) * v);
     }
     return NaN;
   }

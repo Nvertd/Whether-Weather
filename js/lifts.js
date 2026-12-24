@@ -20,7 +20,7 @@ export const STATUS = {
 // 970 m there, about 1,300 m between its two stations on the map, so that one is measured on the map.
 // `grip` is how the cable holds the chairs. Detachable ones slow down in the stations and run faster between them.
 const TABLE = [
-  // feed id, name, nodes in models/happo-one.glb, type, seats, grip, length in m
+  // feed id, name, nodes in models/happo-one.json, type, seats, grip, length in m
   [60, "Gondola Adam", ["Gondola Adam"], "gondola", 6, "detachable", 2064],
   [53, "Grat Quad", ["Grat Quad"], "chair", 4, "detachable", 598],
   [54, "Alpen Quad", ["Alpen Quad"], "chair", 4, "detachable", 782],

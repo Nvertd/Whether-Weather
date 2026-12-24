@@ -11,7 +11,23 @@
 <meta name="description" content="Snow, rain or a mix, hour by hour and at every altitude of the mountain.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='32' height='32' rx='8' fill='%232f3136'/%3E%3Cpath d='M5 25L14 8l5 9 3-4 5 12' stroke='%23f0f1f2'/%3E%3Cpath d='M9.500 17h9' stroke='%233fa9e0'/%3E%3C/svg%3E">
 <link rel="preload" href="vendor/red-hat-display.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="models/happo-one.webp" as="image" type="image/webp">
 <link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="js/api.js">
+<link rel="modulepreload" href="js/gfx.js">
+<link rel="modulepreload" href="js/icons.js">
+<link rel="modulepreload" href="js/lifts.js">
+<link rel="modulepreload" href="js/liftview.js">
+<link rel="modulepreload" href="js/model.js">
+<link rel="modulepreload" href="js/moon.js">
+<link rel="modulepreload" href="js/pack.js">
+<link rel="modulepreload" href="js/physics.js">
+<link rel="modulepreload" href="js/resorts.js">
+<link rel="modulepreload" href="js/scales.js">
+<link rel="modulepreload" href="js/search.js">
+<link rel="modulepreload" href="js/units.js">
+<link rel="modulepreload" href="js/world.js">
+<link rel="modulepreload" href="js/worldmap.js">
 <script type="module" src="js/app.js"></script>
 </head>
 <body>
@@ -20,7 +36,7 @@
 <header class="top">
   <div>
     <h1><button id="resort" aria-label="Happo One, choose another resort">Happo One</button></h1>
-    <p class="muted" id="place"></p>
+    <p class="muted" id="place">Hakuba, Nagano, Japan</p>
   </div>
   <div class="tools">
     <p class="muted" id="updated" role="status"></p>
@@ -33,7 +49,9 @@
   <button role="tab" id="tab-now" data-tab="now" aria-controls="app" aria-selected="true">Now</button>
   <button role="tab" id="tab-forecast" data-tab="forecast" aria-controls="app" aria-selected="false" tabindex="-1">Forecast</button>
 </div>
-<main id="app" role="tabpanel" aria-labelledby="tab-now"><p class="notice">Loading the forecast…</p></main>
+<main id="app" role="tabpanel" aria-labelledby="tab-now"><div class="nowtop"><div class="mountain"><div class="title"><h2>The mountain now</h2></div>
+  <div class="scene solid loading empty"><div class="poster"></div><div class="wait">Loading the 3D view…</div><div class="credits"><span>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, Copernicus, ESA</span></div></div><div class="time"></div></div>
+  <div class="side"><p class="notice">Loading the forecast…</p></div></div></main>
 <div id="tip" role="tooltip" hidden></div>
 <footer>
   <details>

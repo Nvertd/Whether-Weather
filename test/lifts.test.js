@@ -31,8 +31,8 @@ test("only the gondola's ride time is published", () => {
   assert.deepEqual(read.lifts.filter((l) => l.ride_source === "published").map((l) => [l.name, l.ride_min]), [["Gondola Adam", 8]]);
 });
 test("every lift in the 3D model has exactly one entry", () => {
-  const glb = readFileSync(new URL("../models/happo-one.glb", import.meta.url));
-  const { nodes } = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString());
+  const glb = readFileSync(new URL("../models/happo-one.json", import.meta.url));
+  const { parts: nodes } = JSON.parse(glb);
   assert.deepEqual(read.lifts.flatMap((l) => l.modelNames).sort(), nodes.filter((n) => n.extras?.name_ja).map((n) => n.name).sort());
 });
 test("the site is asked once a minute, and a failure is passed on", async (t) => {

@@ -27,7 +27,8 @@ To publish it, serve this folder from any static host.
 | `js/moon.js` | Moonrise and moonset |
 | `js/scales.js` | Temperature and wind colors |
 | `js/mountain.js` | The 3D mountain: labels, wind, snow line, freezing level |
-| `models/happo-one.glb` | The mountain model |
+| `models/happo-one.json`, `models/happo-one-ground.json` | The mountain model and the ground for its shadows, packed small by `tools/pack.mjs` from the full files in `models/source/` and read by `js/pack.js` |
+| `models/happo-one.webp` | A picture of the model without weather, shown until the 3D view is ready. Make a new one when the model or its first view changes |
 | `vendor/three.js` | The parts of three.js 0.188 that `mountain.js` uses, bundled with esbuild |
 | `js/gfx.js` | Small graphics |
 | `js/app.js` | The page |
@@ -43,7 +44,7 @@ Before now, temperature, precipitation and ground wind show only what the statio
 
 ## The 3D model
 
-x is east, z is south, and y is altitude in metres times `asset.extras.vertical_scale`. The nodes `terrain`, `base` and `runs` carry the snow line and the freezing level. Labels point at the `at` coordinates of each altitude in `js/resorts.js`. Without WebGL the same labels show as a list.
+x is east, z is south, and y is altitude in metres times `asset.extras.vertical_scale`. To change it, replace the files in `models/source/` and run `node tools/pack.mjs models/source/happo-one.glb models/source/happo-one-ground.json models`. The nodes `terrain`, `base` and `runs` carry the snow line and the freezing level. Labels point at the `at` coordinates of each altitude in `js/resorts.js`. Without WebGL the same labels show as a list.
 
 The credits in the model's `asset.copyright` (Copernicus, OpenStreetMap, ESA WorldCover) must stay visible. The short form stays visible in the corner of the 3D view, and the full text is behind the info icon next to it.
 

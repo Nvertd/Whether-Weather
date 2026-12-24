@@ -4,6 +4,7 @@
 import * as T from "../vendor/three.js";
 import { windColor } from "./scales.js";
 import { readGround } from "./shade.js";
+import { load, readModel } from "./pack.js";
 
 const COLORS = {
   dark: { sky: "#e6eefb", ground: "#4a4d55", freezing: "#6f86ff" },
@@ -12,36 +13,41 @@ const COLORS = {
 const OPENING = 1000; // ms that the lift view takes to open or close
 const MAP_VIEW = [0.91, 0.62, -0.42]; // where the resort's trail map is drawn from, fitted to five stations on its 2022-23 edition
 
-/** The model as bytes, from its file or from a data address. */
-async function bytes(url) {
-  if (url.startsWith("data:")) return Uint8Array.from(atob(url.slice(url.indexOf(",") + 1)), (c) => c.charCodeAt(0)).buffer;
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`The mountain model answered ${res.status}`);
-  return res.arrayBuffer();
-}
-
+const pause = () => new Promise((go) => setTimeout(go)); // lets the forecast show in between
 /**
  * Starts the 3D view in `box`, which already holds the labels ([data-band]), tags (.tag-snow, .tag-zero, .tag-wind), a .compass, and a [data-body] for the sun and the moon. Returns { update, theme, look, show }.
- * `step` hears what it is busy with. `plain` leaves out what asks most of a phone: smooth edges, sharp pixels and shadows.
+ * `file` is the promise of the packed model. `step` hears what it is busy with. `plain` leaves out what asks most of a phone: smooth edges, sharp pixels and shadows.
  */
-export async function startMountain(box, resort, url, { step: busy = () => {}, plain = false } = {}) {
+export async function startMountain(box, resort, file, { step: busy = () => {}, plain = false } = {}) {
   busy("loading the model");
-  const data = await bytes(url);
+  const data = await file;
+  await pause();
   busy("reading the model");
-  const gltf = await new T.GLTFLoader().parseAsync(data, "");
+  const { asset, parts: shapes } = readModel(data);
+  await pause();
   busy("starting the graphics");
   const renderer = new T.WebGLRenderer({ antialias: !plain, alpha: true });
+  await pause();
   busy("building the mountain");
   renderer.setPixelRatio(plain ? 1 : Math.min(devicePixelRatio, 2));
   const canvas = renderer.domElement;
-  const { extras = {}, copyright = "" } = gltf.asset;
+  const { extras = {}, copyright = "" } = asset;
   const up = extras.vertical_scale ?? 1; // the model's height is altitude times this
   const [lat0, lon0] = extras.origin_lat_lon, [perLat, perLon] = extras.meters_per_degree_lat_lon;
   const place = ([lat, lon]) => [(lon - lon0) * perLon, (lat0 - lat) * perLat]; // x east, z south
 
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(28, 1, 100, 40000);
   const hemi = new T.HemisphereLight("#fff", "#555", 1.6), sun = new T.DirectionalLight("#fff4e2", 2.4);
-  const model = gltf.scene;
+  const model = new T.Group();
+  for (const { name, extras: facts, color, double, position, index } of shapes) {
+    const shape = new T.BufferGeometry();
+    shape.setAttribute("position", new T.BufferAttribute(position, 3));
+    shape.setIndex(new T.BufferAttribute(index, 1));
+    const mesh = new T.Mesh(shape, new T.MeshStandardMaterial({ color: new T.Color(...color), roughness: 0.95, metalness: 0, side: double ? T.DoubleSide : T.FrontSide, flatShading: true }));
+    mesh.name = name;
+    mesh.userData = facts ?? {};
+    model.add(mesh);
+  }
   scene.add(model, hemi, sun);
   model.updateMatrixWorld(true);
   const terrain = model.getObjectByName("terrain");
@@ -56,7 +62,6 @@ export async function startMountain(box, resort, url, { step: busy = () => {}, p
   for (const name of ["terrain", "base", "runs", "trees"]) {
     model.getObjectByName(name)?.traverse((o) => {
       if (!o.isMesh) return;
-      if (!o.geometry.attributes.normal) o.material.flatShading = true;
       if (drawn.has(o.material)) return;
       drawn.add(o.material);
       o.material.customProgramCacheKey = () => (name === "trees" ? "trees" : "ground"); // no lines on the trees
@@ -192,7 +197,7 @@ export async function startMountain(box, resort, url, { step: busy = () => {}, p
   function pins() {
     const column = box.querySelector(".bands"), right = (el) => column.offsetLeft + el.offsetLeft + el.offsetWidth;
     return spots.map((s, n) => ({ n, shown: labels[n].offsetParent, dot: screen(s), x: right(labels[n]), y: column.offsetTop + labels[n].offsetTop + labels[n].offsetHeight / 2, on: labels[n].getAttribute("aria-pressed") === "true" }))
-      .filter((pin) => pin.shown) // a folded altitude has no line
+      .filter((pin) => pin.shown && !box.classList.contains("empty")) // a folded altitude has no line
       .sort((a, b) => a.on - b.on); // the chosen one on top
   }
 
@@ -286,7 +291,7 @@ export async function startMountain(box, resort, url, { step: busy = () => {}, p
     return even;
   }
   const nodes = new Map();
-  model.traverse((o) => { if (o.userData.bottom_m != null) nodes.set(o.userData.name ?? o.name, o); });
+  model.traverse((o) => { if (o.userData.bottom_m != null) nodes.set(o.name, o); });
   const parts = new Map();
   function partOf(name) {
     if (!nodes.has(name)) return null;
@@ -395,9 +400,9 @@ export async function startMountain(box, resort, url, { step: busy = () => {}, p
       path.instanceMatrix.needsUpdate = true;
     }
     if (sky) drawPhase(sky.phase);
-    if (shown.shade && !fetched) {
+    if (shown.shade && sky && !fetched) { // after the forecast, which it would slow down
       fetched = true;
-      bytes(resort.ground).then((data) => { ground = readGround(JSON.parse(new TextDecoder().decode(data))); castShade(); }).catch((error) => console.warn(error)); // the rest works without shadows
+      load(resort.ground).then((data) => { ground = readGround(data); castShade(); }).catch((error) => console.warn(error)); // the rest works without shadows
     }
     castShade();
   }

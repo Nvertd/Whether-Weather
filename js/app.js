@@ -3,6 +3,7 @@ import { loadForecast, loadSeason, loadRecorded, localTime, addDays } from "./ap
 import { build, recordedHour, snowAt } from "./model.js";
 import { icon, sky } from "./icons.js";
 import { startSearch } from "./search.js";
+import { load as loadPacked } from "./pack.js";
 import { tempColor, windColor, gradient, UV } from "./scales.js";
 import { CHOICES, units, setUnit, unit, deg, metres, roughly, roughNumber, far, windNumber, snowAmount, rainAmount, snowNumber, rainNumber, depthIn, deep, pressure, clock, hourName } from "./units.js";
 import { moonAt, moonEvents, moonHeight, moonPhase, passage, sunAt } from "./moon.js";
@@ -202,8 +203,8 @@ const options = (id, name, art, role, list) => `<details class="info options" da
   <div class="note" role="group" aria-label="${name}"><b>${name}</b>${list.map(([key, value, words]) => `<button role="${role}" data-set="${key}" data-value="${value}"><i></i>${words}</button>`).join("")}</div></details>`;
 mountain.innerHTML = `<div class="title"><h2>The mountain now</h2>${info("About the fog bars", '<div class="about"></div>')}</div>
   ${resort.lifts ? `<button class="liftbtn" aria-label="Lift status" aria-pressed="false">${icon("lift")}<span class="long">Lift status</span><span class="short">Lifts</span>${icon("close", "x")}</button>` : ""}
-  <div class="scene solid loading">
-    <div class="wait" role="status"></div>
+  <div class="scene solid loading empty">
+    <div class="poster"></div><div class="wait" role="status"></div>
     <button class="tag tag-zero"></button><button class="tag tag-snow"></button><div class="tag tag-wind"><button data-wind="open"></button><button data-wind="ground"></button></div>
     <button class="body" data-body="sun" hidden></button><button class="body" data-body="moon" hidden></button>
     <div class="bands">${bandList()}</div>
@@ -217,7 +218,7 @@ mountain.innerHTML = `<div class="title"><h2>The mountain now</h2>${info("About 
       ${options("sky", "Sun, moon and shadows", "sunmoon", "checkbox", [["bodies", "", "Sun and moon"], ["shade", "", "Shadows"]])}
       <svg class="compass" viewBox="0 0 44 44" role="img" aria-label="North"><g class="rose"><path d="M22 14l6 17-6-4-6 4z"/><text x="22" y="11">N</text></g></svg>
     </div></div>
-    <div class="credits" hidden><span>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, Copernicus, ESA</span>${info("About the 3D model", '<p class="credit"></p>', "up")}</div>
+    <div class="credits"><span>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, Copernicus, ESA</span>${info("About the 3D model", '<p class="credit"></p>', "up")}</div>
   </div>
   <div class="time" role="group" aria-label="Time shown on this page">
     <b class="when"></b><button class="tonow" data-tonow>Now</button>
@@ -332,6 +333,8 @@ function skyAt(time) {
 }
 
 function fillMountain() {
+  if (!state.view) return; // the 3D view can be ready before the forecast
+  mountain.querySelector(".scene").classList.remove("empty");
   const { bands, nowIndex } = state.view, at = shownIndex(), h = bands[state.band].hours[at];
   bands.forEach((b, n) => {
     const x = b.hours[at], el = mountain.querySelector(`[data-band="${n}"]`), fog = x.fog == null ? null : tens(x.fog);
@@ -369,6 +372,8 @@ function browserFacts() {
   const { userAgent } = navigator, version = /Version\/([\d.]+)/.exec(userAgent)?.[1] ?? /Chrome\/(\d+)/.exec(userAgent)?.[1] ?? "?";
   return `WebGL 2: ${gl}, ${/iPhone|iPad|Android|Windows|Mac|Linux/.exec(userAgent)?.[0] ?? "browser"} ${version}`;
 }
+let shownForecast;
+const forecastShown = new Promise((done) => { shownForecast = done; }); // or it failed
 async function startModel() {
   const scene = mountain.querySelector(".scene"), wait = scene.querySelector(".wait");
   let step = "loading the 3D program";
@@ -376,8 +381,13 @@ async function startModel() {
   wait.textContent = "Loading the 3D view…";
   const slow = setTimeout(() => { wait.textContent = `Still ${step}. This can take a while on a slow connection.`; }, 8000);
   const start = async (plain) => {
+    const file = loadPacked(resort.model); // at the same time as the program
+    file.catch(() => {}); // startMountain tells
+    import("../vendor/three.js"); // mountain.js asks for it, but only once it is here itself
     const { startMountain } = await import("./mountain.js");
-    return startMountain(scene, resort, resort.model, { step: say, plain });
+    await file.catch(() => {});
+    await Promise.race([forecastShown, new Promise((go) => setTimeout(go, 4000))]); // building takes a slow phone a second, and the numbers come first
+    return startMountain(scene, resort, file, { step: say, plain });
   };
   let stopped = null; // the step of the first failure, which tells more than the second
   try {
@@ -388,7 +398,8 @@ async function startModel() {
     });
     scene.classList.remove("loading");
     wait.remove();
-    mountain.querySelector(".views").hidden = mountain.querySelector(".credits").hidden = false;
+    mountain.querySelector(".views").hidden = false;
+    setTimeout(() => scene.querySelector(".poster").remove(), 600); // it has faded by then
     mountain.querySelector(".credit").textContent = `${model.copyright} Heights are exaggerated.`;
     model.theme(document.documentElement.dataset.theme);
     showParts();
@@ -695,6 +706,7 @@ async function load(force = false) {
       draw();
     };
     if (!state.view) show(null);
+    shownForecast();
     const [past, m] = await Promise.all([season, station]);
     state.station = m ?? state.station;
     state.waiting = false;
@@ -703,6 +715,7 @@ async function load(force = false) {
     console.error(error);
     if (!state.view) $("app").innerHTML = `<p class="notice bad">${error.status === 429 ? "The free weather service has had too many requests from your network. Try again later." : "The forecast didn’t load. Check your connection."} <button id="again">Try again</button></p>`;
   } finally {
+    shownForecast();
     loading = false;
     $("refresh").classList.remove("busy");
   }
@@ -846,3 +859,9 @@ document.addEventListener("visibilitychange", wake);
 setInterval(wake, 10 * 60e3);
 showTab(state.tab);
 load();
+if (state.tab === "now" && !state.searching) { // the 3D view starts while the forecast is on its way
+  $("app").innerHTML = '<div class="nowtop"><div id="mountain"></div><div class="side"><p class="notice">Loading the forecast…</p></div></div>';
+  $("mountain").replaceWith(mountain);
+  state.asked = true;
+  startModel();
+} else if (!state.searching) $("app").innerHTML = '<p class="notice">Loading the forecast…</p>';
