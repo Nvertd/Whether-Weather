@@ -114,6 +114,12 @@ export function windAt(raw, metres) {
   return out;
 }
 
+/** The snow on the ground at one of the band's hours, and what fell before it. */
+export function snowAt({ hours, all, depths, offset }, i) {
+  const back = (n) => sum(hours.slice(Math.max(0, i - n + 1), i + 1), "snowCm");
+  return { depth: hours[i].depth, new24: back(24), new72: back(72), new7d: back(168), surface: surface(all, depths, offset + i) };
+}
+
 /**
  * `forecast` and `season` are lists with one answer per band, in the order of resort.bands.
  * `season` is null when the past weather is missing, and then there is no snowpack.
@@ -140,7 +146,7 @@ export function build(resort, forecast, season, now, levels = null, clouds = nul
   if (nowIndex < 0) nowIndex = times.length - 1;
 
   for (const band of bands) {
-    const { hours, offset } = band, fog = fogAt(clouds, band.m);
+    const { hours } = band, fog = fogAt(clouds, band.m);
     hours.forEach((h, i) => {
       h.line = lines[i];
       h.freezing = zeros[i];
@@ -148,11 +154,7 @@ export function build(resort, forecast, season, now, levels = null, clouds = nul
       h.fog = i <= nowIndex + FOG_AHEAD ? fog[h.time] ?? null : null;
     });
     band.now = hours[nowIndex];
-    const back = (n) => sum(hours.slice(Math.max(0, nowIndex - n + 1), nowIndex + 1), "snowCm");
-    band.snow = {
-      depth: band.now.depth, new24: back(24), new72: back(72), new7d: back(168),
-      surface: surface(band.all, band.depths, offset + nowIndex),
-    };
+    band.snow = snowAt(band, nowIndex);
     band.days = [];
     const today = now.slice(0, 10);
     for (const day of [...new Set(times.map((t) => t.slice(0, 10)))]) {

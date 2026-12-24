@@ -206,7 +206,7 @@ export async function startMountain(box, resort, url) {
     for (let i = 0; i < n.count; i++) color.push(...(n.getX(i) * Math.sin(turn) - n.getZ(i) * Math.cos(turn) > 0 ? [0.93, 0.91, 0.82] : [0.1, 0.12, 0.2]));
     geometry.setAttribute("color", new T.Float32BufferAttribute(color, 3));
   }
-  const shown = { wind: true, sky: true };
+  const shown = { wind: true, labels: true, bodies: false, shade: true };
   let sky = null, ground = null, fetched = false;
 
   const wide = Math.ceil((box3.x1 - box3.x0) / CELL) + 1, deep = Math.ceil((box3.z1 - box3.z0) / CELL) + 1;
@@ -228,7 +228,7 @@ export async function startMountain(box, resort, url) {
   let running = false, wanted = null;
   /** Works out the shade in small steps between frames, so that a slow phone can go on turning the model. A newer time waits until the running one shows. */
   function castShade() {
-    if (!sky || !shown.sky || !ground) { shade.uLit.value.setRGB(1, 1, 1); shade.uDark.value.setRGB(1, 1, 1); wanted = null; draw(); return; }
+    if (!sky || !shown.shade || !ground) { shade.uLit.value.setRGB(1, 1, 1); shade.uDark.value.setRGB(1, 1, 1); wanted = null; draw(); return; }
     wanted = lightOf(sky);
     if (!running) step();
   }
@@ -244,7 +244,7 @@ export async function startMountain(box, resort, url) {
       }
       if (row < deep) { setTimeout(work); return; }
       running = false;
-      if (shown.sky) {
+      if (shown.shade) {
         picture.image.data.set(next);
         picture.needsUpdate = true;
         shade.uLit.value.setRGB(...lit); shade.uDark.value.setRGB(...dark);
@@ -256,9 +256,9 @@ export async function startMountain(box, resort, url) {
   }
   function drawSky() {
     for (const key of ["sun", "moon"]) {
-      const { ball, halo, path } = bodies[key], at = sky?.[key], on = shown.sky && at?.height > 0;
+      const { ball, halo, path } = bodies[key], at = sky?.[key], on = shown.bodies && at?.height > 0;
       ball.visible = halo.visible = Boolean(on);
-      path.visible = Boolean(sky && shown.sky);
+      path.visible = Boolean(sky && shown.bodies);
       if (on) { ball.position.copy(onDome(at)); halo.position.copy(ball.position); }
       if (!sky) continue;
       const way = sky[`${key}Path`], gap = Math.max(3, way.length / DOTS); // half an hour, or more on a long way
@@ -267,7 +267,7 @@ export async function startMountain(box, resort, url) {
       path.instanceMatrix.needsUpdate = true;
     }
     if (sky) drawPhase(sky.phase);
-    if (shown.sky && !fetched) {
+    if (shown.shade && !fetched) {
       fetched = true;
       bytes(resort.ground).then((data) => { ground = readGround(JSON.parse(new TextDecoder().decode(data))); castShade(); }).catch((error) => console.warn(error)); // the rest works without shadows
     }
@@ -278,7 +278,7 @@ export async function startMountain(box, resort, url) {
   Object.assign(controls, { enableZoom: false, enablePan: false, enableDamping: false, minPolarAngle: 0.5, maxPolarAngle: 1.45, rotateSpeed: 0.6 });
   canvas.style.touchAction = "pan-y"; // a finger moving up or down still scrolls the page
   outline.push(arrows.open.group.position.clone().add(new T.Vector3(0, 130, 0))); // the arrow must fit in the view too
-  outline.push(crown.clone().add(new T.Vector3(0, DOME, 0))); // and the top of the dome
+  const domeTop = crown.clone().add(new T.Vector3(0, DOME, 0));
   const middle = new T.Vector3((box3.x0 + box3.x1) / 2, box3.y0 + (box3.y1 - box3.y0) * 0.42, (box3.z0 + box3.z1) / 2);
   let zoom = 1;
 
@@ -299,7 +299,7 @@ export async function startMountain(box, resort, url) {
       camera.lookAt(middle);
       camera.updateMatrixWorld();
       x0 = y0 = Infinity; x1 = y1 = -Infinity;
-      for (const v of outline) {
+      for (const v of shown.bodies ? [...outline, domeTop] : outline) {
         p.copy(v).project(camera);
         x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y);
       }
@@ -351,7 +351,7 @@ export async function startMountain(box, resort, url) {
 
   /** Puts the labels and tags where the model is now. */
   function place2d() {
-    const H = box.clientHeight, blown = shown.wind ? Object.values(arrows).filter((a) => a.group.visible) : [], buttons = box.querySelector(".views").offsetHeight;
+    const H = box.clientHeight, blown = shown.wind && shown.labels ? Object.values(arrows).filter((a) => a.group.visible) : [], buttons = box.querySelector(".views").offsetHeight;
     for (const { el, ball } of Object.values(bodies)) {
       el.hidden = !ball.visible;
       if (ball.visible) { const [x, y] = screen(ball.position); el.style.transform = `translate(${(x - 18).toFixed(1)}px, ${(y - 18).toFixed(1)}px)`; }
@@ -426,12 +426,20 @@ export async function startMountain(box, resort, url) {
       place2d(); // the labels are new, and drawing can take a moment
       draw();
     },
-    /** Shows or hides the wind, or the sun and the moon with their shade: show({ wind: false }). */
+    /** Draws for as long as the boxes take to change their size, so that the lines go along. */
+    follow() {
+      const end = performance.now() + 400;
+      const next = () => { draw(); if (performance.now() < end) requestAnimationFrame(next); };
+      next();
+    },
+    /** Shows or hides the wind arrows, their labels, the sun and moon, and the shade: show({ labels: false }). */
     show(change) {
+      const { bodies: had } = shown;
       Object.assign(shown, change);
       for (const [key, { group }] of Object.entries(arrows)) group.visible = Boolean(blowing[key]) && shown.wind;
-      box.classList.toggle("nowind", !shown.wind);
-      if (change.sky != null) drawSky();
+      box.classList.toggle("nowind", !(shown.wind && shown.labels));
+      drawSky();
+      if (shown.bodies !== had) frame(); // their dome needs some room
       place2d();
       draw();
     },

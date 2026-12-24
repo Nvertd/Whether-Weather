@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { wetBulb, snowShare, HALF_SNOW_TW, newSnowDensity, phaseOf, snowLine, zeroLine, snowpack, surface, splitHour } from "../js/physics.js";
-import { build, dayKind, fogAt, recordedHour, windAt } from "../js/model.js";
+import { build, snowAt, dayKind, fogAt, recordedHour, windAt } from "../js/model.js";
 import { RESORTS } from "../js/resorts.js";
 
 const near = (a, b, by) => assert.ok(Math.abs(a - b) <= by, `${a} is not within ${by} of ${b}`);
@@ -112,4 +112,11 @@ test("the 0 degree line always parts the altitudes above freezing from those bel
   const raw = temps.map((t) => ({ hourly: { time: ["2026-12-24T17:00"], temperature_2m: [t], relative_humidity_2m: [90], precipitation: [0], freezing_level_height: [1400] } }));
   const { freezing } = build(resort, raw, [], "2026-12-24T17:10").bands[0].now;
   assert.ok(freezing > 760 && freezing < 1210);
+});
+test("the snow on the ground can be read at any hour, with what fell before it", () => {
+  const all = Array.from({ length: 60 }, (_, i) => ({ temp: -8, tw: -9, rainMm: 0, snowCm: i >= 20 ? 1 : 0 })), depths = all.map((_, i) => 50 + i);
+  const band = { all, depths, offset: 10, hours: all.slice(10).map((h, i) => ({ ...h, depth: depths[i + 10] })) };
+  const { depth, new24, new72 } = snowAt(band, 40);
+  assert.deepEqual([depth, new24, new72], [100, 24, 31]);
+  assert.equal(snowAt(band, 5).new24, 0);
 });
