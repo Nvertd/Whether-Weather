@@ -49,11 +49,11 @@ const NOTES = {
   get Ground() { return "Forecast wind 10 m above the ground, as one average for the whole resort. The valley can be calmer, and open ridges windier."; },
   get "Open air"() { return `Forecast wind in the free air at ${metres(resort.exposed.m)}, the height of the most exposed lift (${resort.exposed.name}). Nothing slows it there, so it is often stronger.`; },
   "Chance": "How likely it is that any rain or snow falls in the hour. It says nothing about how much.",
+  Precipitation: "The bars show how much water falls in the hour, by color. The percentage under them is how likely it is that any rain or snow falls. It says nothing about how much. Slush is rain and snow falling together.",
   Fog: "How likely this altitude is to be inside cloud, for up to 3 days ahead. It combines the cloud and humidity that a Japanese and an American weather model forecast at each height. In a test on past days it was better than either model alone, but it still missed more than half of the foggy hours at 50%. So a low number does not promise a clear view. It says nothing about how thick the fog is.",
   "Dew point": "The temperature where this air turns damp. When it is close to the air temperature, expect fog, frost or cloud.",
   "Snow line": "The altitude where falling rain turns to snow. Expect snow above it and rain below it.",
   get "Freezing level"() { return `The altitude where the air near the ground is ${deg(0)}, worked out from the temperatures at the altitudes shown. It is not the temperature of the soil or the snow. Above it the air is below freezing, and snow can melt below it.`; },
-  "Slush": "Rain and snow falling together. It lands wet and heavy.",
   get Visibility() { return `How far you can see, as one value for the whole resort. It is forecast separately from the fog chance, so the two can disagree. Falling snow and rain shorten it too. Under ${far(200)} you can’t make out the next marker pole.`; },
   "UV index": "How fast the sun burns skin. Snow reflects much of it, so slopes get more than this number.",
   "Pressure": "Air pressure at sea level. Falling often means bad weather is coming, rising that it clears.",
@@ -499,10 +499,10 @@ function hoursTable(first, last, caption) {
     row("Weather", (h) => picture(...sky(h.phase, h.code, h.day), clock(h.time)), pastSky),
     row("Temperature", (h) => tempChip(h.temp), (r, h) => (r.temp == null ? gap(h) : `<span data-tip="${recorded(h)}: ${deg(r.temp, 1)}. The model’s estimate for ${metres(band.m)} was ${deg(h.temp)}.">${tempChip(r.temp)}</span>`), "temp"),
     row(hint("Feels like"), (h) => tempChip(h.feels)),
-    row(`Rain and snow, ${hint("chance", NOTES.Chance)}`,
-      (h) => falls(h, `${clock(h.time)}: ${rainAmount(h.snowMm)} of water as snow, ${rainAmount(h.rainMm)} as rain`, h.chance == null ? "" : h.chance ? `<span class="amount of-${h.kind}">${h.chance}%</span>` : "0%"),
+    row(`<button type="button" class="hint" data-tip="${NOTES.Precipitation}" data-colors aria-label="Precipitation"><span class="long">Precipitation</span><span class="short">Precip.</span></button>`,
+      (h) => falls(h, `${clock(h.time)}: ${rainAmount(h.snowMm)} of water as snow, ${rainAmount(h.rainMm)} as rain`, h.chance == null ? "" : `${h.chance}%`),
       (r, h) => (r.mm == null ? gap(h) : falls(r, `${recorded(h)}: ${rainAmount(r.mm)} of water, probably ${KIND[r.phase]}`)), "falls"),
-    row(`Snow, ${unit("snow")}`, (h) => amount(h.snowCm ?? 0, snowNumber, "snow", none), (r, h) => (r.snowCm == null ? gap(h) : amount(Math.max(0, r.snowCm), snowNumber, "snow", "0"))),
+    row(`Snow, ${unit("snow")}`, (h) => amount(h.snowCm ?? 0, snowNumber, "snow", none), (r, h) => (r.snowCm == null ? gap(h) : amount(Math.max(0, r.snowCm), snowNumber, "snow", "0")), "after"),
     row(`Rain, ${unit("rain")}`, (h) => amount(h.rainMm ?? 0, rainNumber, "rain", none), (r, h) => (r.rainMm == null ? gap(h) : amount(r.rainMm, rainNumber, "rain", "0"))),
     hours.some(({ h }) => h.fog != null) ? row(`${hint("Fog", NOTES.Fog)} chance`, (h) => (h.fog == null ? none
       : `<span class="fogcell" data-tip="Fog at ${metres(band.m)}, ${clock(h.time)}: about ${tens(h.fog)}%, from two weather models"><i style="--h:${h.fog}%"></i>${tens(h.fog)}%</span>`)) : "",
@@ -534,7 +534,6 @@ function stripPart() {
   const first = Math.max(0, Math.min(midnight, nowIndex - LOOK_BACK));
   return `<div class="head"><h2>Hour by hour</h2>${info("About the hours", hoursNote())}</div>
     <div class="legend">
-      <span class="p"><i class="p-snow"></i>Snow</span><span class="p"><i class="p-mix"></i>${hint("Slush")}</span><span class="p"><i class="p-rain"></i>Rain</span><span class="p"><i class="p-fog"></i>${hint("Fog", NOTES.Fog)}</span>
       <span class="ramp">${deg(-20)} <i class="scale" style="background:${gradient(tempColor, -20, 20)}"></i> ${deg(20)}</span>
       <span class="ramp">Wind 0 <i class="scale" style="background:${gradient(windColor, 0, 80)}"></i> ${windNumber(80)} ${unit("wind")}</span>
     </div>
@@ -654,6 +653,7 @@ function showTip(el) {
   hideTip();
   tipFor = el;
   tip.textContent = el.dataset.tip;
+  if ("colors" in el.dataset) tip.insertAdjacentHTML("afterbegin", '<span class="colors"><span><i class="p-snow"></i>Snow</span><span><i class="p-mix"></i>Slush</span><span><i class="p-rain"></i>Rain</span></span>');
   tip.hidden = false;
   if (el.matches("button")) el.setAttribute("aria-describedby", "tip");
   const a = el.getBoundingClientRect(), b = tip.getBoundingClientRect(), gap = 8;
