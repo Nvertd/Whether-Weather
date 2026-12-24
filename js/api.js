@@ -60,18 +60,18 @@ function query(resort, extra) {
 
 /** Wind in the free air above the resort's most exposed lift, at several heights. */
 const loadLevels = ({ exposed, timezone }) => getJson(`https://api.open-meteo.com/v1/forecast?${new URLSearchParams({
-  latitude: exposed.at[0], longitude: exposed.at[1], cell_selection: "nearest", timezone, forecast_days: FORECAST_DAYS,
+  latitude: exposed.at[0], longitude: exposed.at[1], cell_selection: "nearest", timezone, past_days: 1, forecast_days: FORECAST_DAYS,
   hourly: WINDS.flatMap((p) => [`wind_speed_${p}hPa`, `wind_direction_${p}hPa`, `geopotential_height_${p}hPa`]).join(","),
 })}`);
 /** Cloud and humidity at several heights from two models, for the chance of fog. */
 const loadFog = ({ at, exposed, timezone }) => getJson(`https://api.open-meteo.com/v1/forecast?${new URLSearchParams({
-  latitude: (exposed?.at ?? at)[0], longitude: (exposed?.at ?? at)[1], cell_selection: "nearest", timezone, forecast_days: 4, models: FOG_MODELS.join(","),
+  latitude: (exposed?.at ?? at)[0], longitude: (exposed?.at ?? at)[1], cell_selection: "nearest", timezone, past_days: 1, forecast_days: 4, models: FOG_MODELS.join(","),
   hourly: FOG_LEVELS.flatMap((p) => [`cloud_cover_${p}hPa`, `relative_humidity_${p}hPa`, `geopotential_height_${p}hPa`]).join(","),
 })}`);
 
 /** Last 7 days and next 14, for every band. Falls back to the last saved copy when offline. */
 export async function loadForecast(resort, { force = false } = {}) {
-  const key = `${resort.id}:forecast4`;
+  const key = `${resort.id}:forecast5`;
   const saved = store.get(key);
   if (!force && saved && Date.now() - saved.at < FRESH) return { ...saved, stale: false };
   try {
