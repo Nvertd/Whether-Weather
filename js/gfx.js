@@ -1,4 +1,5 @@
 // Small graphics as SVG strings. Every one also has its value in words next to it.
+import { clock, hourName, unit } from "./units.js";
 
 const n1 = (v) => +v.toFixed(1);
 const svg = (w, h, inside, cls = "") => `<svg class="gfx ${cls}" viewBox="0 0 ${w} ${h}" aria-hidden="true">${inside}</svg>`;
@@ -25,9 +26,9 @@ export function chanceBars(hours) {
   const W = 320, H = 96, step = W / hours.length;
   const bars = hours.map((h, i) => {
     const tall = ((h.chance ?? 0) / 100) * 70;
-    const text = `${h.time.slice(11)}: ${h.chance ?? "–"}% chance, ${h.kind === "mix" ? "slush" : h.kind} if anything falls`;
+    const text = `${clock(h.time)}: ${h.chance ?? "–"}% chance, ${h.kind === "mix" ? "slush" : h.kind} if anything falls`;
     return `${tall > 0 ? `<rect x="${n1(i * step + 3)}" y="${n1(76 - tall)}" width="${n1(step - 6)}" height="${n1(tall)}" rx="3" class="p-${h.kind}"/>` : ""}
-      ${i % 3 ? "" : `<text x="${n1((i + 0.5) * step)}" y="93" class="tiny">${h.time.slice(11, 13)}</text>`}${hit(i * step, 0, step, H, text)}`;
+      ${i % 3 ? "" : `<text x="${n1((i + 0.5) * step)}" y="93" class="tiny">${hourName(h.time)}</text>`}${hit(i * step, 0, step, H, text)}`;
   }).join("");
   return svg(W, H, `<path d="M0 6h${W}M0 41h${W}" class="grid"/><path d="M0 77h${W}" class="axis"/>${bars}`);
 }
@@ -51,7 +52,7 @@ export function depthChart(points, now) {
   const path = (list, first) => list.map((p, i) => `${i ? "L" : "M"}${n1(x(i + first))} ${n1(y(p.v ?? 0))}`).join("");
   const past = points.slice(0, now + 1), next = points.slice(now);
   return svg(W, H, `<path d="M${left} ${y(top)}H${W}M${left} ${y(top / 2)}H${W}" class="grid"/>
-    <text x="${left - 6}" y="${y(top) + 4}" class="tiny end">${top} cm</text><text x="${left - 6}" y="${y(top / 2) + 4}" class="tiny end">${top / 2}</text>
+    <text x="${left - 6}" y="${y(top) + 4}" class="tiny end">${top} ${unit("snow")}</text><text x="${left - 6}" y="${y(top / 2) + 4}" class="tiny end">${top / 2}</text>
     <path d="${path(points, 0)}L${n1(x(points.length - 1))} 104L${n1(x(0))} 104z" class="area"/>
     <path d="M${left} 104H${W}" class="axis"/><path d="${path(past, 0)}" class="line"/><path d="${path(next, now)}" class="line later"/>
     <path d="M${n1(x(now))} 8V104" class="grid"/><circle cx="${n1(x(now))}" cy="${n1(y(points[now].v ?? 0))}" r="4.500" class="here"/>

@@ -23,11 +23,9 @@ export const RESORTS = [
       { m: 1680, name: "Kurobishidaira", lift: "Alpen quad top", at: [36.6983, 137.8064] },
       { m: 1831, name: "Happo-ike Sanso", lift: "Grat quad top", folded: true, at: [36.69697, 137.79927] },
     ],
-    // The lifts that strong wind stops first. The resort's notices name the Grat quad first, and closed it
-    // for the day on 3 January 2026 (happo-one.jp/en/news/37060). Wind is taken for the air at height `m`.
-    windy: { m: 1831, at: [36.69697, 137.79927], name: "upper lifts", lifts: "Grat quad and Alpen quad" },
-    // The upper wind on the 3D model in Now: the top of the Kurobishi 3 lift.
-    nowWind: { m: 1680, at: [36.69916, 137.80547], name: "top of the Kurobishi lift" },
+    // The most exposed lift: the open-air wind is taken at its height. For Happo One this is the top of the
+    // Kurobishi 3 lift. The Grat quad goes higher but rarely runs.
+    exposed: { m: 1680, at: [36.69916, 137.80547], name: "Kurobishi lift" },
     report: "https://www.happo-one.jp/en/", // the resort's own snow report
     // A Japan Meteorological Agency station: temperature, wind, precipitation and snow depth.
     station: { id: "48141", name: "Hakuba village", m: 701 },

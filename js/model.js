@@ -98,8 +98,7 @@ export function build(resort, forecast, season, now, levels = null) {
 
   const times = bands[0].hours.map((h) => h.time);
   const lines = times.map((_, i) => snowLine(metres, bands.map((b) => b.hours[i].tw)));
-  const windOf = (spot) => (spot ? windAt(levels, spot.m) : {});
-  const high = windOf(resort.windy), top = windOf(resort.nowWind ?? resort.windy);
+  const open = resort.exposed ? windAt(levels, resort.exposed.m) : {};
   // The hour nearest to now.
   const ms = (t) => Date.parse(`${t}Z`);
   let nowIndex = times.findIndex((t) => ms(t) > ms(now) - 30 * 60e3);
@@ -109,10 +108,7 @@ export function build(resort, forecast, season, now, levels = null) {
     const { hours, offset } = band;
     hours.forEach((h, i) => {
       h.line = lines[i];
-      h.high = high[h.time] ?? null; // wind at the upper lifts
-      h.top = top[h.time] ?? null; // wind for the 3D model
-      // The models give gusts for the area as a whole. A gust is never weaker than the wind itself.
-      h.highGust = h.high && h.gust != null ? Math.max(h.gust, h.high.wind) : h.gust;
+      h.open = open[h.time] ?? null; // wind in the open air at the most exposed lift
     });
     band.now = hours[nowIndex];
     const back = (n) => sum(hours.slice(Math.max(0, nowIndex - n + 1), nowIndex + 1), "snowCm");
@@ -133,7 +129,7 @@ export function build(resort, forecast, season, now, levels = null) {
         day, first: hours.indexOf(list[0]), hours: list, kind: dayKind(ahead), sky: daySky(ahead), light: ahead.some((h) => h.day),
         snowCm: sum(ahead, "snowCm"), rainMm: sum(ahead, "rainMm"),
         low: least(ahead, "temp"), high: most(ahead, "temp"),
-        chance: most(ahead, "chance"), wind: most(ahead, "wind"), gust: most(ahead, "highGust"),
+        chance: most(ahead, "chance"), wind: most(ahead, "wind"), open: most(ahead.map((h) => h.open ?? {}), "wind"),
         depth: list.at(-1).depth,
       });
     }

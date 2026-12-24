@@ -24,6 +24,7 @@
     <p class="muted" id="updated" role="status"></p>
     <button class="iconbtn" id="refresh" aria-label="Refresh"></button>
     <button class="iconbtn" id="theme"></button>
+    <details class="info" id="settings"><summary class="iconbtn" aria-label="Settings"></summary><div class="note" id="units"></div></details>
   </div>
 </header>
 <div class="segment tabs" id="tabs" role="tablist" aria-label="View">
@@ -36,7 +37,7 @@
   <details>
     <summary>How these numbers are made</summary>
     <p>Forecasts come from <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0), which picks the finest weather model available for each hour. Its temperatures are adjusted to each altitude. Cloud, gusts and total precipitation come from one grid cell about 5 km wide, so they are the same at every altitude. Exposed ridges can be snowier than shown.</p>
-    <p>Wind at the upper lifts is the forecast for the open air at 1,831 m, the height of the Grat quad and the Alpen quad, worked out from the levels above and below. The resort’s notices show that strong wind stops these lifts first. It is not a reading from the lifts, and the wind right at the ridge can differ. A gust is never shown weaker than this wind. The upper wind on the 3D mountain is worked out the same way for 1,680 m, the top of the Kurobishi lift.</p>
+    <p>Wind comes as two numbers. Ground is the forecast 10 m above the ground, as one average for the grid cell, so the valley is often calmer and open ridges windier. Open air is the forecast for the free air at 1,680 m, the height of the top of the Kurobishi lift, worked out from the levels above and below. Neither is a reading from a lift. After about four days both come from coarser models.</p>
     <p>Hours before now, and the snow depth in Hakuba village, are readings from the <a href="https://www.jma.go.jp/bosai/amedas/">Japan Meteorological Agency</a>’s station there. Snow totals and depths at the altitudes of the mountain are worked out from the weather models, also for past days.</p>
     <p>Rain or snow is worked out here from the wet-bulb temperature at each altitude, because dry air lets snow fall a little above freezing. New snow depth allows for cold snow being lighter.</p>
     <p>Snow on the ground is an estimate. It adds up the season’s snowfall at each altitude, then lets it settle and melt. It knows nothing about grooming, snowmaking, drifting or skiers.</p>

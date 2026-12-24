@@ -99,16 +99,15 @@ export function surface(hours, depths, i) {
   const sinceThaw = sum(week.slice(thaw + 1), "snowCm");
   const new48 = sum(week.slice(-48), "snowCm");
   const windy = week.slice(-24).filter((h) => h.wind >= 35).length >= 4;
-  const cm = (v) => `${Math.round(v)} cm`;
 
   let out;
   if (sum(recent, "rainMm") >= 1) out = { key: "wet", label: "Wet snow", why: "Rain fell on it in the last 6 hours." };
   else if (now.temp > 0.5) out = { key: "wet", label: "Soft, wet snow", why: "The air is above freezing now." };
   else if (thaw >= 0 && sinceThaw < 5 && now.temp < -1) out = { key: "icy", label: "Hard or icy", why: "It thawed or rained this week, then froze again with little new snow since." };
-  else if (thaw >= 0 && sinceThaw < 15) out = { key: "crust", label: "New snow on a crust", why: `${cm(sinceThaw)} fell since the last thaw or rain.` };
-  else if (new48 >= 15 && windy) out = { key: "wind", label: "Wind-blown new snow", why: `${cm(new48)} fell in 48 hours, with strong wind.` };
-  else if (new48 >= 15) out = { key: "powder", label: "Powder", why: `${cm(new48)} fell in 48 hours, and it stayed cold.` };
-  else if (new48 >= 5) out = { key: "soft", label: "Soft new snow", why: `${cm(new48)} fell in 48 hours, over a cold base.` };
+  else if (thaw >= 0 && sinceThaw < 15) out = { key: "crust", label: "New snow on a crust", cm: sinceThaw, why: "# fell since the last thaw or rain." };
+  else if (new48 >= 15 && windy) out = { key: "wind", label: "Wind-blown new snow", cm: new48, why: "# fell in 48 hours, with strong wind." };
+  else if (new48 >= 15) out = { key: "powder", label: "Powder", cm: new48, why: "# fell in 48 hours, and it stayed cold." };
+  else if (new48 >= 5) out = { key: "soft", label: "Soft new snow", cm: new48, why: "# fell in 48 hours, over a cold base." };
   else out = { key: "packed", label: "Packed snow", why: "Cold all week, with little new snow in 48 hours." };
   if (depth < 20) out = { ...out, label: `${out.label}, thin cover` };
   return out;

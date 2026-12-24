@@ -49,9 +49,9 @@ function query(resort, extra) {
   });
 }
 
-/** Wind in the free air above the resort's windiest lifts, at several heights. */
-const loadLevels = ({ windy, timezone }) => getJson(`https://api.open-meteo.com/v1/forecast?${new URLSearchParams({
-  latitude: windy.at[0], longitude: windy.at[1], cell_selection: "nearest", timezone, forecast_days: FORECAST_DAYS,
+/** Wind in the free air above the resort's most exposed lift, at several heights. */
+const loadLevels = ({ exposed, timezone }) => getJson(`https://api.open-meteo.com/v1/forecast?${new URLSearchParams({
+  latitude: exposed.at[0], longitude: exposed.at[1], cell_selection: "nearest", timezone, forecast_days: FORECAST_DAYS,
   hourly: LEVELS.flatMap((p) => ["wind_speed", "wind_direction", "geopotential_height"].map((v) => `${v}_${p}hPa`)).join(","),
 })}`);
 
@@ -61,7 +61,7 @@ export async function loadForecast(resort, { force = false } = {}) {
   const saved = store.get(key);
   if (!force && saved && Date.now() - saved.at < FRESH) return { ...saved, stale: false };
   try {
-    const levels = resort.windy ? loadLevels(resort).catch((error) => { console.warn(error); return null; }) : null; // the rest works without it
+    const levels = resort.exposed ? loadLevels(resort).catch((error) => { console.warn(error); return null; }) : null; // the rest works without it
     const bands = await getJson(`https://api.open-meteo.com/v1/forecast?${query(resort, {
       hourly: HOURLY.join(","), daily: "sunrise,sunset", past_days: PAST_DAYS, forecast_days: FORECAST_DAYS,
     })}`);

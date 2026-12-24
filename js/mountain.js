@@ -26,7 +26,6 @@ export async function startMountain(box, resort, url) {
   const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   const canvas = renderer.domElement;
-  const windy = resort.nowWind ?? resort.windy;
   const { extras = {}, copyright = "" } = gltf.asset;
   const up = extras.vertical_scale ?? 1; // the model's height is altitude times this
   const [lat0, lon0] = extras.origin_lat_lon, [perLat, perLon] = extras.meters_per_degree_lat_lon;
@@ -106,10 +105,11 @@ export async function startMountain(box, resort, url) {
   };
   const spots = resort.bands.map((b) => onGround(b.at, b.m));
 
-  /* Wind: one round arrow high above the upper mountain and one above the lower slopes, pointing where the wind goes. */
-  const W = box3.x1 - box3.x0, D = box3.z1 - box3.z0, ABOVE = { high: 520 * up, low: 330 * up };
-  const low = spots[0].clone().lerp(spots[resort.bands.findIndex((b) => b.m === resort.main)], 0.4);
-  const arrows = Object.fromEntries([["high", onGround(windy.at, windy.m)], ["low", low]].map(([key, foot]) => {
+  /* Wind: two round arrows above the middle of the mountain, the open air over the ground, pointing where the wind goes. */
+  const W = box3.x1 - box3.x0, D = box3.z1 - box3.z0, ABOVE = { open: 1650 * up, ground: 1250 * up }; // clear of the summit in the first view
+  ray.set(new T.Vector3((box3.x0 + box3.x1) / 2, 1e5, (box3.z0 + box3.z1) / 2), down);
+  const foot = ray.intersectObject(terrain, true)[0]?.point ?? spots[0];
+  const arrows = Object.fromEntries(["open", "ground"].map((key) => {
     const group = new T.Group(), skin = new T.MeshLambertMaterial();
     const shaft = new T.Mesh(new T.CylinderGeometry(38, 38, 330, 28), skin), head = new T.Mesh(new T.ConeGeometry(112, 260, 36), skin);
     shaft.rotation.x = head.rotation.x = -Math.PI / 2; // their long side lies along -z, which is north
@@ -118,22 +118,23 @@ export async function startMountain(box, resort, url) {
     group.position.copy(foot).y += ABOVE[key];
     group.visible = false;
     scene.add(group);
-    return [key, { group, skin, foot, el: box.querySelector(`[data-wind="${key}"]`) }];
+    return [key, { group, skin, el: box.querySelector(`[data-wind="${key}"]`) }];
   }));
 
   const controls = new T.OrbitControls(camera, canvas);
   Object.assign(controls, { enableZoom: false, enablePan: false, enableDamping: false, minPolarAngle: 0.5, maxPolarAngle: 1.45, rotateSpeed: 0.6 });
   canvas.style.touchAction = "pan-y"; // a finger moving up or down still scrolls the page
-  outline.push(arrows.high.group.position.clone().add(new T.Vector3(0, 130, 0))); // the arrow must fit in the view too
+  outline.push(arrows.open.group.position.clone().add(new T.Vector3(0, 130, 0))); // the arrow must fit in the view too
   const middle = new T.Vector3((box3.x0 + box3.x1) / 2, box3.y0 + (box3.y1 - box3.y0) * 0.42, (box3.z0 + box3.z1) / 2);
-  let zoom = 1;
+  let zoom = 1, turned = false;
+  controls.addEventListener("start", () => { turned = true; });
 
   /** Fits the mountain into the part of the box that the labels leave free, seen from the present side. */
   function frame() {
     const w = box.clientWidth, h = box.clientHeight;
     if (!w || !h) return;
     renderer.setSize(w, h, false);
-    const narrow = w < 600, left = box.querySelector(".bands").offsetWidth + (narrow ? 14 : 40), top = 44;
+    const narrow = w < 600, left = box.querySelector(".bands").offsetWidth + (narrow ? 14 : 40), top = narrow ? 32 : 16;
     const room = { w: w - left - (narrow ? 4 : 20), h: h - top - 12 };
     camera.aspect = w / h;
     camera.setViewOffset(w, h, 0, 0, w, h);
@@ -158,15 +159,27 @@ export async function startMountain(box, resort, url) {
     camera.updateProjectionMatrix();
     controls.target.copy(middle);
     controls.update();
+    camera.updateMatrixWorld();
+    if (!turned && zoom === 1) align();
     draw();
   }
   function look(change) {
     if (change === "home") {
       zoom = 1;
+      turned = false;
       camera.position.copy(middle).add(new T.Vector3(...MAP_VIEW));
       controls.target.copy(middle);
     } else zoom = Math.min(3, Math.max(0.7, zoom * change));
     frame();
+  }
+
+  /** Moves the boxes so that their lines run about level in the first view. They hang from below, so a folded one opens upward. */
+  function align() {
+    const column = box.querySelector(".bands"), H = box.clientHeight, tall = column.offsetHeight, fold = column.querySelector(".fold");
+    const shown = spots.map((s, n) => ({ s, el: labels[n] })).filter(({ el }) => el.offsetParent && !el.closest(".fold"));
+    const mid = shown.map(({ s, el }) => H - screen(s)[1] - (tall - el.offsetTop - el.offsetHeight / 2));
+    const spare = fold?.hidden ? labels[0].offsetHeight + 8 : 0; // room for the folded one
+    column.style.bottom = `${Math.round(Math.max(0, Math.min(H - tall - spare, mid.reduce((a, b) => a + b, 0) / mid.length)))}px`;
   }
 
   /* Drawing, only while the mountain is on the screen. */
@@ -193,7 +206,7 @@ export async function startMountain(box, resort, url) {
       .filter((pin) => pin.shown) // a folded altitude has no line
       .sort((a, b) => a.on.length - b.on.length); // the chosen one on top
     const blown = Object.values(arrows).filter((a) => a.group.visible);
-    leaders.innerHTML = blown.map((a) => { const [ax, ay] = screen(a.group.position), [bx, by] = screen(a.foot); return `<path class="stem" d="M${ax.toFixed(1)} ${ay.toFixed(1)}L${bx.toFixed(1)} ${by.toFixed(1)}"/>`; }).join("")
+    leaders.innerHTML = blown.slice(0, 1).map((a) => { const [ax, ay] = screen(a.group.position), [bx, by] = screen(foot); return `<path class="stem" d="M${ax.toFixed(1)} ${ay.toFixed(1)}L${bx.toFixed(1)} ${by.toFixed(1)}"/>`; }).join("")
       + pins.map(({ dot: [dx, dy], y, on }) => {
         const d = `M${x} ${y.toFixed(1)}h14L${dx.toFixed(1)} ${dy.toFixed(1)}`;
         return `<path class="rim" d="${d}"/><path class="${on}" d="${d}"/><circle cx="${dx.toFixed(1)}" cy="${dy.toFixed(1)}" r="${on ? 7 : 5}"/>`;
@@ -201,8 +214,11 @@ export async function startMountain(box, resort, url) {
     const right = box.clientWidth;
     for (const a of blown) {
       const [ax, ay] = screen(a.group.position), w = a.el.offsetWidth, h = a.el.offsetHeight;
-      const ty = a === arrows.low && right < 600 ? ay + 40 : ay - h - 40; // on a phone, clear of the main station
-      a.el.style.transform = `translate(${Math.max(x + 4, Math.min(right - w - (ty < 190 ? 50 : 0), (right < 600 && a === arrows.low ? 0 : ax - w / 2))).toFixed(1)}px, ${Math.max(0, Math.min(H - h, ty)).toFixed(1)}px)`;
+      const tip = screen(a.group.position.clone().add(new T.Vector3().setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(330)));
+      const beside = tip[0] - ax, room = right - (ay < 215 ? 50 : 0); // the buttons are in the upper corner
+      const fits = ax + beside + w <= room; // otherwise the label goes above its arrow
+      const tx = fits ? ax + beside : Math.min(room - w, ax - w / 2), ty = fits ? ay - h / 2 : ay - h - 10;
+      a.el.style.transform = `translate(${tx.toFixed(1)}px, ${Math.max(0, Math.min(H - h, ty)).toFixed(1)}px)`;
     }
 
     const put = [];

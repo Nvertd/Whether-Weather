@@ -21,6 +21,7 @@ To publish it, serve this folder from any static host.
 | `js/api.js` | Requests and the browser cache |
 | `js/physics.js` | Rain or snow, new snow depth, snowpack, surface |
 | `js/model.js` | Raw answers to hours and days for each altitude |
+| `js/units.js` | The chosen units and all numbers as words |
 | `js/scales.js` | Temperature and wind colors |
 | `js/mountain.js` | The 3D mountain: labels, wind, snow line, freezing level |
 | `models/happo-one.glb` | The mountain model |
@@ -32,7 +33,7 @@ To publish it, serve this folder from any static host.
 
 - [Open-Meteo](https://open-meteo.com/) forecast API: 14 days ahead and 7 back, for each altitude. Free for non-commercial use, up to 10,000 calls a day per visitor's address. One request here counts as several calls because it asks for five altitudes and many values.
 - Open-Meteo historical forecast API: hourly weather since 1 November, kept in the browser for the day.
-- Open-Meteo wind at 900, 850, 800 and 700 hPa: mixed to the height of the lifts that wind stops first (`windy` in `js/resorts.js`), and for the 3D model to the height in `nowWind`. Below about 1,500 m these levels hold the same wind as the ground, so the page shows two winds and not one per altitude. There are no gusts by height.
+- Open-Meteo wind, as two numbers. Ground is the 10 m wind, one value for the grid cell. Open air is mixed from the 900, 850, 800 and 700 hPa levels to the height of the most exposed lift (`exposed` in `js/resorts.js`). Below about 1,500 m these levels hold the same wind as the ground, so there is no wind per altitude. Gusts are only known near the ground.
 - Japan Meteorological Agency, AMeDAS station 48141 (Hakuba, 701 m): recorded temperature, wind, precipitation and snow depth, every hour. These files serve JMA's own website and may change without notice. The forecast works without them.
 
 Hours before now show only what the station recorded. A missing reading stays empty and is never filled from the model. The station measures the amount of water, so rain, slush or snow is worked out from its temperature and humidity. There is no public hourly station on the mountain itself, and the resort's snow report can't be read by a page in the browser.
