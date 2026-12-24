@@ -307,11 +307,34 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
   ropes.frustumCulled = false;
   ropes.visible = false;
   scene.add(ropes);
+  // A small house at both ends of each lift, as large on the screen from near and from far.
+  const HOUSE = 11, ENDS = 64; // its width in pixels, and how many there can be
+  const houses = [[new T.CylinderGeometry(0.71, 0.71, 0.8, 4), 0.4], [new T.ConeGeometry(0.92, 0.55, 4), 1.05]].map(([shape, lift]) => {
+    const mesh = new T.InstancedMesh(shape.rotateY(Math.PI / 4).translate(0, lift, 0), new T.MeshLambertMaterial(), ENDS);
+    mesh.frustumCulled = false;
+    scene.add(mesh);
+    return mesh;
+  });
+  function drawHouses(grown) {
+    const spot = new T.Matrix4(), v = new T.Vector3(), roof = new T.Color();
+    let n = 0;
+    for (const c of cables) for (const { points } of c.parts) for (const [end, size] of [[points[0], Math.min(1, grown * 4)], [points.at(-1), Math.max(0, grown * 4 - 3)]]) {
+      v.copy(end).sub(camera.position);
+      const far = v.length(), wide = (HOUSE * (c.id === picked ? 1.45 : 1) * size * 2 * far * Math.tan((camera.fov * Math.PI) / 360)) / (box.clientHeight * camera.zoom);
+      v.setLength(far - 110).add(camera.position); // over the trees and its own line
+      spot.makeScale(wide, wide, wide).setPosition(v.x, v.y - wide * 0.45, v.z);
+      houses.forEach((mesh, k) => { mesh.setMatrixAt(n, spot); mesh.setColorAt(n, k ? roof.copy(c.color).multiplyScalar(0.3) : c.color); });
+      n++;
+    }
+    for (const mesh of houses) { mesh.count = n; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; }
+  }
   function drawRopes() {
     for (const c of cables) for (const part of c.parts) part.skin.color.copy(c.color); // the live status also shows in the weather view
     const grown = Math.max(0, (amount - 0.3) / 0.7);
     ropes.visible = grown > 0;
+    for (const mesh of houses) mesh.visible = grown > 0;
     if (!grown) return;
+    drawHouses(grown);
     const at = [], color = [], w = box.clientWidth, h = box.clientHeight, v = new T.Vector3();
     for (const c of [...cables].sort((a, b) => (a.id === picked) - (b.id === picked))) {
       for (const part of c.parts) {
@@ -321,8 +344,8 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
           return [((v.x + 1) / 2) * w, ((1 - v.y) / 2) * h, v.z];
         });
         part.seen = line;
-        const last = (line.length - 1) * grown, r = c.id === picked ? 4.5 : 2.75;
-        for (const [wide, tint, nearer] of [[r + 1.75, paint.rim, 0], [r, c.color, 2e-5]]) {
+        const last = (line.length - 1) * grown, r = c.id === picked ? 3 : 1.8;
+        for (const [wide, tint, nearer] of [[r + 1.1, paint.rim, 0], [r, c.color, 2e-5]]) {
           for (let i = 0; i < last; i++) {
             if (c.dashed && i % 2) continue;
             const a = line[i], b = line[i + 1], f = Math.min(1, last - i), e = [0, 1, 2].map((k) => a[k] + (b[k] - a[k]) * f);
@@ -418,7 +441,7 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
   /** How far away the camera must be, and how far the picture must move, to fit the mountain as the first view shows it into the part of the box that is free: beside the labels, or nearly all of it in the lift view. */
   function fit(w, h) {
     const narrow = w < 600, left = lifted ? 0 : box.querySelector(".bands").offsetWidth + (narrow ? -12 : 40), right = lifted ? (narrow ? 4 : 0) : narrow ? 18 : 20; // on a phone only the chosen box is that wide, so the mountain can come closer
-    const [top, bottom] = lifted ? (narrow ? [66, 104] : [14, 24]) : narrow ? [8, 18] : [50, 50]; // the same above and below, so the middle is level with the middle of the labels
+    const [top, bottom] = lifted ? (narrow ? [66, 34] : [14, 24]) : narrow ? [8, 18] : [50, 50]; // the same above and below, so the middle is level with the middle of the labels
     const room = { w: w - left - right, h: h - top - bottom };
     const away = new T.Vector3(...MAP_VIEW).normalize(), was = camera.position.clone(), p = new T.Vector3(), wasZoom = camera.zoom;
     const points = shown.bodies && !lifted ? [...outline, domeTop] : outline;

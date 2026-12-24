@@ -4,11 +4,11 @@ import { build, recordedHour, snowAt } from "./model.js";
 import { icon, sky } from "./icons.js";
 import { startSearch } from "./search.js";
 import { load as loadPacked } from "./pack.js";
-import { tempColor, windColor, gradient, UV } from "./scales.js";
+import { tempColor, windColor, tempInk, windInk, gradient, UV } from "./scales.js";
 import { CHOICES, units, setUnit, unit, deg, metres, roughly, roughNumber, far, windNumber, snowAmount, rainAmount, snowNumber, rainNumber, depthIn, deep, pressure, clock, hourName } from "./units.js";
 import { moonAt, moonEvents, moonHeight, moonPhase, passage, sunAt } from "./moon.js";
 import { loadLifts, LIFTS, LIFT_PAGE } from "./lifts.js";
-import { liftPanel, liftCard, liftTag, liftTimes, LIFT_COLORS } from "./liftview.js";
+import { liftPanel, liftCard, liftTag, liftTimes, showing, LIFT_COLORS } from "./liftview.js";
 import { ring, skyCircle, moonFace, phaseName, chanceBars, trend, depthChart } from "./gfx.js";
 
 const resort = RESORTS[0];
@@ -50,7 +50,6 @@ const NOTES = {
   get Ground() { return "Forecast wind 10 m above the ground, as one average for the whole resort. The valley can be calmer, and open ridges windier."; },
   get "Open air"() { return `Forecast wind in the free air at ${metres(resort.exposed.m)}, the height of the most exposed lift (${resort.exposed.name}). Nothing slows it there, so it is often stronger.`; },
   "Chance": "How likely it is that any rain or snow falls in the hour. It says nothing about how much.",
-  Precipitation: "The bars show how much water falls in the hour, by color. The percentage under them is how likely it is that any rain or snow falls. It says nothing about how much. Slush is rain and snow falling together.",
   Fog: "How likely this altitude is to be inside cloud, for up to 3 days ahead. It combines the cloud and humidity that a Japanese and an American weather model forecast at each height. In a test on past days it was better than either model alone, but it still missed more than half of the foggy hours at 50%. So a low number does not promise a clear view. It says nothing about how thick the fog is.",
   "Dew point": "The temperature where this air turns damp. When it is close to the air temperature, expect fog, frost or cloud.",
   "Snow line": "The altitude where falling rain turns to snow. Expect snow above it and rain below it.",
@@ -71,10 +70,13 @@ const SURFACES = {
   packed: "Older cold snow that has settled and firmed up.",
 };
 const hint = (label, note = NOTES[label]) => `<button type="button" class="hint" data-tip="${note}">${label}</button>`;
+const KEY = '<span class="colors"><span><i class="p-snow"></i>Snow</span><span><i class="p-mix"></i>Slush</span><span><i class="p-rain"></i>Rain</span></span>'; // what the bars are
 const surfaceName = (s) => hint(s.label, SURFACES[s.key]);
 const tens = (v) => Math.round(v / 10) * 10; // the fog estimate is no finer than this
 const chip = (v, color, text) => `<span class="chip" style="--v:${color(v)}">${text}</span>`;
 const tempChip = (v) => (v == null ? dash : chip(v, tempColor, deg(v)));
+const tempCell = (v) => (v == null ? dash : chip(v, tempInk, deg(v)));
+const windCell = (v, after = "") => (v == null ? dash : chip(v, windInk, windNumber(v) + after));
 const windChip = (v, after = "") => (v == null ? dash : chip(v, windColor, windNumber(v) + after));
 
 /* ---- Now ---- */
@@ -218,7 +220,7 @@ mountain.innerHTML = `<div class="title"><h2>The mountain now</h2>${info("About 
       ${options("sky", "Sun, moon and shadows", "sunmoon", "checkbox", [["bodies", "", "Sun and moon"], ["shade", "", "Shadows"]])}
       <svg class="compass" viewBox="0 0 44 44" role="img" aria-label="North"><g class="rose"><path d="M22 14l6 17-6-4-6 4z"/><text x="22" y="11">N</text></g></svg>
     </div></div>
-    <div class="credits"><span>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, Copernicus, ESA</span>${info("About the 3D model", '<p class="credit"></p>', "up")}</div>
+    <div class="credits"><span>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, Copernicus, ESA</span>${info("About the 3D model and its map data", '<p>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, Copernicus, ESA</p><p class="credit"></p>', "up")}</div>
   </div>
   <div class="time" role="group" aria-label="Time shown on this page">
     <b class="when"></b><button class="tonow" data-tonow>Now</button>
@@ -260,7 +262,8 @@ function resortTime(iso) {
 /** The lifts with their live status. Without a sync every status is unknown, and the lasting facts still show. */
 function liftList() {
   const list = lifts.data?.lifts ?? LIFTS.map((l) => ({ ...l, status: "UNKNOWN", open: null, close: null, comment: "", updatedAt: null }));
-  return Object.assign([...list], { source: LIFT_PAGE });
+  const time = localTime(resort.timezone).slice(11);
+  return Object.assign(list.map((l) => showing(l, time)), { source: LIFT_PAGE });
 }
 function drawLifts() {
   const list = liftList(), focus = document.activeElement?.closest?.("[data-lift]"), where = focus?.closest(".lifts, .ltags, .liftcard");
@@ -374,6 +377,12 @@ function browserFacts() {
 }
 let shownForecast;
 const forecastShown = new Promise((done) => { shownForecast = done; }); // or it failed
+/** The map credit shows in full first and then folds into its info button. OpenStreetMap's guidelines allow that after five seconds. */
+const CREDIT = 6000;
+function foldCredit() {
+  if (document.visibilityState !== "visible") { document.addEventListener("visibilitychange", foldCredit, { once: true }); return; }
+  setTimeout(() => mountain.querySelector(".credits").classList.add("folded"), CREDIT);
+}
 async function startModel() {
   const scene = mountain.querySelector(".scene"), wait = scene.querySelector(".wait");
   let step = "loading the 3D program";
@@ -399,6 +408,7 @@ async function startModel() {
     scene.classList.remove("loading");
     wait.remove();
     mountain.querySelector(".views").hidden = false;
+    foldCredit();
     setTimeout(() => scene.querySelector(".poster").remove(), 600); // it has faded by then
     mountain.querySelector(".credit").textContent = `${model.copyright} Heights are exaggerated.`;
     model.theme(document.documentElement.dataset.theme);
@@ -462,13 +472,13 @@ function hoursTable(first, last, caption) {
   const classes = hours.map(({ h, past, now }, i) => [h.day ? "day-h" : "night-h", now ? "is-now" : past ? "past" : "", i && h.time.endsWith("T00:00") ? "newday" : ""].join(" ").trim());
   const none = `<span class="none">${dash}</span>`;
   const split = hours.filter((x) => x.past).length, ahead = hours.length - split;
-  const missing = (words, tip) => `<span class="gap" data-tip="${tip}">${words}</span>`;
+  const missing = (art, words, tip) => `<span class="gap" data-tip="${tip}">${icon(art)}<span class="sr">${words}</span></span>`;
   /** Why an hour has no reading. */
   const gap = (h) => {
     const why = state.station?.gaps[h.time], at = clock(h.time);
-    return why === "lost" ? missing("didn’t load", `The reading for ${at} exists, but it didn’t load. Refresh to try again.`)
-      : why === "late" ? missing("not in yet", `The agency hasn’t published the reading for ${at} yet.`)
-      : missing("no reading", `The station in ${station?.name} has no valid reading for ${at}.`);
+    return why === "lost" ? missing("refresh", "didn’t load", `The reading for ${at} exists, but it didn’t load. Refresh to try again.`)
+      : why === "late" ? missing("clock", "not in yet", `The agency hasn’t published the reading for ${at} yet.`)
+      : missing("close", "no reading", `The station in ${station?.name} has no valid reading for ${at}.`);
   };
   const loaded = !split || Boolean(state.station); // until then, one cell stands for the past of a measured row
   const waiting = `<td colspan="${split}" class="blank"><span>${state.waiting ? "Loading…" : 'Didn’t load. <button data-retry aria-label="Load the recorded values again">Retry</button>'}</span></td>`;
@@ -485,7 +495,7 @@ function hoursTable(first, last, caption) {
     const both = x.phase === "mix" ? Math.min(x.snowMm, x.rainMm) : 0; // what falls together is slush
     return x.phase ? `<span class="col" data-tip="${tip}">${part(x.snowMm - both, "snow")}${part(2 * both, "mix")}${part(x.rainMm - both, "rain")}</span>` : "";
   };
-  const wind = (x) => windChip(x.wind, x.dir == null ? "" : `<span class="sr"> from ${from(x.dir)}</span>${icon("arrow", "arrow", `rotate:${Math.round(x.dir + 180) % 360}deg`)}`);
+  const wind = (x) => windCell(x.wind, x.dir == null ? "" : `<span class="sr"> from ${from(x.dir)}</span>${icon("arrow", "arrow", `rotate:${Math.round(x.dir + 180) % 360}deg`)}`);
   const picture = (a, w, time) => `<span data-tip="${time}: ${w}">${icon(a)}<span class="sr">${w}</span></span>`;
   const pair = ([art, words]) => [art, `${words}, from the past forecast. The station recorded no rain or snow`];
   const pastSky = (r, h) => {
@@ -497,56 +507,62 @@ function hoursTable(first, last, caption) {
 
   const zone = (count, cls, text) => (count ? `<th colspan="${count}" class="${cls}"><span>${text}</span></th>` : "");
   const zones = `<tr class="zones"><td></td>${zone(split, "zone-past", "Past")}${zone(ahead, "zone-next", `Forecast, ${metres(band.m)}`)}</tr>`;
-  const range = (day) => { // of the forecast only, so today counts from now on
-    const d = band.days.find((x) => x.day === day);
-    return d ? `<span class="lohi" data-tip="Lowest and highest forecast at ${metres(band.m)}${day === state.view.today ? ", from now on" : ""}"><small>min</small> ${tempChip(d.low)} <small>max</small> ${tempChip(d.high)}</span>` : "";
-  };
   const days = [...new Set(hours.map(({ h }) => h.time.slice(0, 10)))];
   const heads = days.length < 2 ? "" : `<tr class="dates"><td></td>${days.map((day, i) =>
-    `<th colspan="${hours.filter(({ h }) => h.time.startsWith(day)).length}" class="${i ? "newday" : ""}"><span>${shortDate(day)} <small>${day === state.view.today ? "Today" : fmt(day, { weekday: "short" })}</small>${range(day)}</span></th>`).join("")}</tr>`;
+    `<th colspan="${hours.filter(({ h }) => h.time.startsWith(day)).length}" class="${i ? "newday" : ""}"><span>${shortDate(day)} <small>${day === state.view.today ? "Today" : fmt(day, { weekday: "short" })}</small></span></th>`).join("")}</tr>`;
 
   const falls = (x, tip, chance = "") => `<span class="fall">${bar(x, tip)}</span><span class="odds">${chance}</span>`;
+  /** The name of a row: a picture, a short word and the unit, on one line. `full` is for screen readers. */
+  const head = (art, word, of = "", full = word) => `<span class="sr">${full}${of && !full.includes("percent") ? `, ${of}` : ""}</span><span class="rowname" aria-hidden="true">${art ? icon(art) : ""}<span>${word}</span>${of ? `<small>${of}</small>` : ""}</span>`;
   const rows = [
-    row("Weather", (h) => picture(...sky(h.phase, h.code, h.day), clock(h.time)), pastSky),
-    row("Temperature", (h) => tempChip(h.temp), (r, h) => (r.temp == null ? gap(h) : `<span data-tip="${recorded(h)}: ${deg(r.temp, 1)}. The model’s estimate for ${metres(band.m)} was ${deg(h.temp)}.">${tempChip(r.temp)}</span>`), "temp"),
-    row(hint("Feels like"), (h) => tempChip(h.feels)),
-    row(`<button type="button" class="hint" data-tip="${NOTES.Precipitation}" data-colors aria-label="Precipitation"><span class="long">Precipitation</span><span class="short">Precip.</span></button>`,
+    row(head("cloud", "Weather"), (h) => picture(...sky(h.phase, h.code, h.day), clock(h.time)), pastSky),
+    row(head("temp", "Temp.", unit("temp"), "Temperature"), (h) => tempCell(h.temp), (r, h) => (r.temp == null ? gap(h) : `<span data-tip="${recorded(h)}: ${deg(r.temp, 1)}. The model’s estimate for ${metres(band.m)} was ${deg(h.temp)}.">${tempCell(r.temp)}</span>`), "temp"),
+    row(head("body", "Feels", "", "Feels like"), (h) => tempCell(h.feels)),
+    row(head("drop", "Precip.", "%", "Precipitation, and its chance in percent"),
       (h) => falls(h, `${clock(h.time)}: ${rainAmount(h.snowMm)} of water as snow, ${rainAmount(h.rainMm)} as rain`, h.chance == null ? "" : `${h.chance}%`),
       (r, h) => (r.mm == null ? gap(h) : falls(r, `${recorded(h)}: ${rainAmount(r.mm)} of water, probably ${KIND[r.phase]}`)), "falls"),
-    row(`Snow, ${unit("snow")}`, (h) => amount(h.snowCm ?? 0, snowNumber, "snow", none), (r, h) => (r.snowCm == null ? gap(h) : amount(Math.max(0, r.snowCm), snowNumber, "snow", "0")), "after"),
-    row(`Rain, ${unit("rain")}`, (h) => amount(h.rainMm ?? 0, rainNumber, "rain", none), (r, h) => (r.rainMm == null ? gap(h) : amount(r.rainMm, rainNumber, "rain", "0"))),
-    hours.some(({ h }) => h.fog != null) ? row(`${hint("Fog", NOTES.Fog)} chance`, (h) => (h.fog == null ? none
+    row(head("flake", "Snow", unit("snow")), (h) => amount(h.snowCm ?? 0, snowNumber, "snow", none), (r, h) => (r.snowCm == null ? gap(h) : amount(Math.max(0, r.snowCm), snowNumber, "snow", "0")), "after"),
+    row(head("water", "Rain", unit("rain")), (h) => amount(h.rainMm ?? 0, rainNumber, "rain", none), (r, h) => (r.rainMm == null ? gap(h) : amount(r.rainMm, rainNumber, "rain", "0"))),
+    hours.some(({ h }) => h.fog != null) ? row(head("fog", "Fog", "%", "Chance of fog"), (h) => (h.fog == null ? none
       : `<span class="fogcell" data-tip="Fog at ${metres(band.m)}, ${clock(h.time)}: about ${tens(h.fog)}%, from two weather models"><i style="--h:${h.fog}%"></i>${tens(h.fog)}%</span>`)) : "",
-    row(hint("Visibility"), (h) => (h.visibility == null ? none : `<span class="sight">${far(h.visibility)}</span>`)),
-    row(`${hint("Ground", NOTES.Ground)} wind, ${speed}`, wind, (r, h) => (r.wind == null ? gap(h) : wind(r)), "after"),
-    hours.some(({ h }) => h.open) ? row(`${hint("Open air", NOTES["Open air"])} wind, ${speed}`, (h) => (h.open ? wind(h.open) : none)) : "",
-    row(`${hint("Gusts")}, ${speed}`, (h) => windChip(h.gust)),
-    row(`${hint("Snow line")}, ${unit("height")}`, (h) => (h.line == null ? dash : h.line < bands[0].m ? "base" : h.line > bands.at(-1).m ? "top+" : roughNumber(h.line))),
+    row(head("eye", "View", "", "Visibility"), (h) => (h.visibility == null ? none : `<span class="sight">${far(h.visibility)}</span>`)),
+    row(head("wind", "Ground", speed, "Wind near the ground"), wind, (r, h) => (r.wind == null ? gap(h) : wind(r)), "after"),
+    hours.some(({ h }) => h.open) ? row(head("flag", "Open air", speed, "Wind in the open air"), (h) => (h.open ? wind(h.open) : none)) : "",
+    row(head("gust", "Gusts", speed), (h) => windCell(h.gust)),
+    row(head("peak", "Snow line", unit("height")), (h) => (h.line == null ? dash : h.line < bands[0].m ? "base" : h.line > bands.at(-1).m ? "top+" : roughNumber(h.line))),
   ].join("");
   return `<table>
     <caption class="sr">${caption}</caption>
-    <thead>${heads}${zones}<tr><th scope="row">Hour</th>${hours.map(({ h, now }, i) => `<th scope="col" data-hour="${+h.time.slice(11, 13)}" class="${classes[i]}"><span>${now ? "Now" : hourName(h.time)}</span></th>`).join("")}</tr></thead>
+    <thead>${heads}${zones}<tr><th scope="row">${head("clock", "Hour")}</th>${hours.map(({ h, now }, i) => `<th scope="col" data-hour="${+h.time.slice(11, 13)}" class="${classes[i]}"><span>${now ? "Now" : hourName(h.time)}</span></th>`).join("")}</tr></thead>
     <tbody>${rows}</tbody>
   </table>`;
 }
 
-/** What the hours are made of. */
+/** How to read the table of hours: what matters most comes first. */
 function hoursNote() {
-  const s = resort.station;
-  return `${s ? `<p><b>Past hours, recorded</b>: weather, temperature, rain, snow and ground wind. Readings of the Japan Meteorological Agency in ${s.name} (${metres(s.m)}), the nearest station. Rain or snow is worked out from its temperature and humidity.</p>
-    <p><b>Past hours, from the past forecast</b>: feels like, fog, visibility, open air wind, gusts, snow line and the sky on dry nights. The station doesn’t measure these, so they are what the models gave for that hour at the altitude you choose.</p>` : ""}
-    <p><b>From now on</b>: the forecast for the altitude you choose. Min and max of a day are from the forecast only.</p>
-    <p><b>Wind</b>: ground wind is one average for the resort. Open air is at ${metres(resort.exposed.m)}, the height of the most exposed lift.</p>`;
+  const s = resort.station, part = (art, name, words) => `<dt>${art ? icon(art) : ""}${name}</dt><dd>${words}</dd>`;
+  return `<dl class="guide">
+    ${part("", "Before and after Now", `From Now on, every row is the forecast for the altitude you choose.${s ? ` Before Now, weather, temperature, rain, snow and ground wind are readings from ${s.name} (${metres(s.m)}), the nearest station. The station doesn’t measure the other rows, so they keep the past forecast for your altitude. The sky on dry nights does too.` : ""}`)}
+    ${part("drop", "Precipitation", `${KEY} <br>A taller bar is more water in that hour. Slush is rain and snow together. The percentage is the chance that any rain or snow falls. It doesn’t say how much. The Snow and Rain rows give the amounts.`)}
+    ${part("temp", "Temperature", "The air near the ground. Blue is below freezing, gray is around it, yellow to red is above.")}
+    ${part("body", "Feels like", "The temperature adjusted for wind and damp: what bare skin would notice.")}
+    ${part("wind", "Ground wind", `${NOTES.Ground} Arrows point the way the wind blows.`)}
+    ${part("flag", "Open air wind", `${NOTES["Open air"]} Lifts tend to have trouble from about ${windNumber(50)} ${unit("wind")}.`)}
+    ${part("gust", "Gusts", NOTES.Gusts)}
+    ${part("peak", "Snow line", `${NOTES["Snow line"]} “Base” means that it snows all the way down.`)}
+    ${part("fog", "Fog", "How likely this altitude is to be inside cloud, up to 3 days ahead. It is a rough estimate from two weather models, and it missed more than half of the foggy hours in a test. A low number doesn’t promise a clear view.")}
+    ${part("eye", "Visibility", NOTES.Visibility)}
+    ${s ? part("clock", "Missing readings", `${icon("clock")} not published yet, ${icon("refresh")} didn’t load, ${icon("close")} no valid reading. They stay empty and are never filled from the forecast.`) : ""}
+  </dl>`;
 }
-
 function stripPart() {
   const { bands, nowIndex, today } = state.view, { hours } = bands[state.band];
   const midnight = hours.findIndex((h) => h.time.startsWith(today)), end = hours.findIndex((h) => h.time.startsWith(addDays(today, STRIP_DAYS)));
   const first = Math.max(0, Math.min(midnight, nowIndex - LOOK_BACK));
   return `<div class="head"><h2>Hour by hour</h2>${info("About the hours", hoursNote())}</div>
     <div class="legend">
-      <span class="ramp">${deg(-20)} <i class="scale" style="background:${gradient(tempColor, -20, 20)}"></i> ${deg(20)}</span>
-      <span class="ramp">Wind 0 <i class="scale" style="background:${gradient(windColor, 0, 80)}"></i> ${windNumber(80)} ${unit("wind")}</span>
+      <span class="ramp">${deg(-20)} <i class="scale" style="background:${gradient(tempInk, -20, 20)}"></i> ${deg(20)}</span>
+      <span class="ramp">Wind 0 <i class="scale" style="background:${gradient(windInk, 0, 80)}"></i> ${windNumber(80)} ${unit("wind")}</span>
     </div>
     <div class="hours card" id="strip" tabindex="0" role="region" aria-label="Hour by hour">${hoursTable(first, end < 0 ? hours.length : end, `Hours from ${clock(hours[first].time)} today for ${STRIP_DAYS} days`)}</div>`;
 }
@@ -568,14 +584,14 @@ function daysPart(band) {
         <span class="what">${icon(art)}<span>${words}</span></span>
         <span class="much">${much}</span>
         <span class="faint chance">${d.chance == null ? "" : `<span class="sr">chance of rain or snow </span>${d.chance}%`}</span>
-        <span class="range"><span class="sr">lowest </span>${tempChip(d.low)}<span class="sr">highest </span>${tempChip(d.high)}</span>
-        <span class="faint winds">${[["Ground", d.wind], ["Open air", d.open]].map(([name, v]) => (v == null ? "" : `<span>${name} ${windChip(v)} <i>${unit("wind")}</i></span>`)).join("")}</span>
+        <span class="range"><span class="sr">lowest </span>${tempCell(d.low)}<span class="sr">highest </span>${tempCell(d.high)}</span>
+        <span class="faint winds">${[["Ground", d.wind], ["Open air", d.open]].map(([name, v]) => (v == null ? "" : `<span>${name} ${windCell(v)} <i>${unit("wind")}</i></span>`)).join("")}</span>
         ${icon("chevron", "chev")}
       </button>
       <div class="hours" id="h-${d.day}" tabindex="0" role="region" aria-label="Hours of ${dayName(d.day)}" ${open ? "" : "hidden"}>${open ? hoursTable(d.first, d.first + d.hours.length, `Hours of ${fmt(d.day, { weekday: "long", day: "numeric", month: "long" })}`) : ""}</div>
       </div>`;
   }).join("");
-  return `<div class="head"><h2>${days.length}-day forecast</h2>${info("About the days", `<p>The two temperatures are the lowest and highest of the day.</p><p>Wind is the strongest of the day: near the ground, and in the open air at the most exposed lift (${metres(resort.exposed.m)}). The first row leaves out the hours that have passed.</p>`)}</div>
+  return `<div class="head"><h2>${days.length}-day forecast</h2>${info("About the days", `<p>The two temperatures are the lowest and highest of the day.</p><p>Wind is the strongest of the day: near the ground, and in the open air at the most exposed lift (${metres(resort.exposed.m)}). The first row leaves out the hours that have passed.</p><p>Open a day to see its hours. They read like the table above.</p>`)}</div>
     <div class="days card">${rows}</div>`;
 }
 
@@ -664,7 +680,6 @@ function showTip(el) {
   hideTip();
   tipFor = el;
   tip.textContent = el.dataset.tip;
-  if ("colors" in el.dataset) tip.insertAdjacentHTML("afterbegin", '<span class="colors"><span><i class="p-snow"></i>Snow</span><span><i class="p-mix"></i>Slush</span><span><i class="p-rain"></i>Rain</span></span>');
   tip.hidden = false;
   if (el.matches("button")) el.setAttribute("aria-describedby", "tip");
   const a = el.getBoundingClientRect(), b = tip.getBoundingClientRect(), gap = 8;

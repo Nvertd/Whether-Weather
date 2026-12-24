@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { readLifts, remark, loadLifts } from "../js/lifts.js";
+import { STATUS, readLifts, remark, loadLifts } from "../js/lifts.js";
 
 // From the real feed, 2026-12-24 11:43 UTC, cut to three lifts
 const feed = {
@@ -48,4 +48,12 @@ test("the site is asked once a minute, and a failure is passed on", async (t) =>
   assert.equal(asked, 2);
   now += 61e3; up = true;
   assert.equal((await loadLifts()).lifts.length, 19);
+});
+test("a running lift is closing in the last half hour before its closing time, and only then", async () => {
+  const { showing, LIFT_COLORS } = await import("../js/liftview.js");
+  const l = { status: "OPERATING", close: "16:00" };
+  assert.deepEqual(["15:29", "15:30", "16:00", "16:01"].map((t) => showing(l, t).status), ["OPERATING", "CLOSING", "CLOSING", "OPERATING"]);
+  assert.equal(showing({ ...l, status: "SUSPENDED" }, "15:45").status, "SUSPENDED");
+  assert.equal(showing({ ...l, close: null }, "15:45").status, "OPERATING");
+  for (const status of Object.keys(STATUS)) assert.match(LIFT_COLORS[status], /^#/);
 });
