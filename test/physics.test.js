@@ -93,14 +93,17 @@ test("wind at a height mixes the levels around it, and is left out beyond them",
   assert.deepEqual(windAt(null, 1750), {});
 });
 
-test("fog is the cloud between the two nearest levels, and missing beyond them", () => {
-  const raw = { hourly: { time: ["a", "b"], cloud_cover_925hPa: [20, null], geopotential_height_925hPa: [800, 800], cloud_cover_850hPa: [80, 80], geopotential_height_850hPa: [1400, 1400] } };
-  assert.equal(fogAt(raw, 1100).a, 50);
+test("fog follows cloud and humidity between the levels, and uses the models that have the hour", () => {
+  const model = (name, cloud, rh) => ({ [`cloud_cover_925hPa_${name}`]: cloud, [`relative_humidity_925hPa_${name}`]: rh, [`geopotential_height_925hPa_${name}`]: cloud.map(() => 800),
+    [`cloud_cover_850hPa_${name}`]: cloud, [`relative_humidity_850hPa_${name}`]: rh, [`geopotential_height_850hPa_${name}`]: cloud.map(() => 1400) });
+  const raw = { hourly: { time: ["wet", "dry", "one", "none"], ...model("a", [100, 0, 100, null], [100, 40, 100, null]), ...model("b", [100, 0, null, null], [100, 40, null, null]) } };
+  const got = fogAt(raw, 1100);
+  assert.ok(got.wet > 80 && got.dry < 5);
+  near(got.one, got.wet, 0.001);
+  assert.equal(got.none, undefined);
   assert.deepEqual(fogAt(raw, 700), {});
-  assert.equal(fogAt(raw, 1100).b, undefined);
   assert.deepEqual(fogAt(null, 1100), {});
 });
-
 test("the 0 degree line always parts the altitudes above freezing from those below", () => {
   assert.equal(zeroLine([1000, 2000], [3, -1]), 1750);
   assert.ok(zeroLine([1000, 2000], [-1, -4]) < 1000);

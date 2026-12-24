@@ -10,7 +10,8 @@ const HOURLY = [
 export const PAST_DAYS = 7;
 export const FORECAST_DAYS = 14;
 const WINDS = [900, 850, 800, 700]; // hPa, about 1,000 to 3,000 m
-const CLOUDS = [950, 925, 900, 850, 800, 700]; // from about 500 m
+const FOG_LEVELS = [950, 925, 900, 875, 850, 825, 800, 775, 750, 700]; // from about 500 m, every 250 m. The Japanese model has only some of them
+const FOG_MODELS = ["jma_msm", "gfs_global"]; // the fine Japanese one and the American one
 const FRESH = 15 * 60e3;
 
 /** Date and time at the resort, as "2026-12-24T17:05". */
@@ -57,23 +58,29 @@ function query(resort, extra) {
   });
 }
 
-/** Wind and cloud in the free air above the resort's most exposed lift, at several heights. */
+/** Wind in the free air above the resort's most exposed lift, at several heights. */
 const loadLevels = ({ exposed, timezone }) => getJson(`https://api.open-meteo.com/v1/forecast?${new URLSearchParams({
   latitude: exposed.at[0], longitude: exposed.at[1], cell_selection: "nearest", timezone, forecast_days: FORECAST_DAYS,
-  hourly: [...WINDS.flatMap((p) => [`wind_speed_${p}hPa`, `wind_direction_${p}hPa`]), ...CLOUDS.flatMap((p) => [`cloud_cover_${p}hPa`, `geopotential_height_${p}hPa`])].join(","),
+  hourly: WINDS.flatMap((p) => [`wind_speed_${p}hPa`, `wind_direction_${p}hPa`, `geopotential_height_${p}hPa`]).join(","),
+})}`);
+/** Cloud and humidity at several heights from two models, for the chance of fog. */
+const loadFog = ({ at, exposed, timezone }) => getJson(`https://api.open-meteo.com/v1/forecast?${new URLSearchParams({
+  latitude: (exposed?.at ?? at)[0], longitude: (exposed?.at ?? at)[1], cell_selection: "nearest", timezone, forecast_days: 4, models: FOG_MODELS.join(","),
+  hourly: FOG_LEVELS.flatMap((p) => [`cloud_cover_${p}hPa`, `relative_humidity_${p}hPa`, `geopotential_height_${p}hPa`]).join(","),
 })}`);
 
 /** Last 7 days and next 14, for every band. Falls back to the last saved copy when offline. */
 export async function loadForecast(resort, { force = false } = {}) {
-  const key = `${resort.id}:forecast3`;
+  const key = `${resort.id}:forecast4`;
   const saved = store.get(key);
   if (!force && saved && Date.now() - saved.at < FRESH) return { ...saved, stale: false };
   try {
-    const levels = resort.exposed ? loadLevels(resort).catch((error) => { console.warn(error); return null; }) : null; // the rest works without it
+    const maybe = (promise) => promise.catch((error) => { console.warn(error); return null; }); // the rest works without these
+    const levels = resort.exposed ? maybe(loadLevels(resort)) : null, fog = maybe(loadFog(resort));
     const bands = await getJson(`https://api.open-meteo.com/v1/forecast?${query(resort, {
       hourly: HOURLY.join(","), daily: "sunrise,sunset", past_days: PAST_DAYS, forecast_days: FORECAST_DAYS,
     })}`);
-    const fresh = { at: Date.now(), bands, levels: await levels };
+    const fresh = { at: Date.now(), bands, levels: await levels, fog: await fog };
     store.set(key, fresh);
     return { ...fresh, stale: false };
   } catch (error) {

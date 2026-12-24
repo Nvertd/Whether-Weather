@@ -45,12 +45,12 @@ const NOTES = {
   get Ground() { return "Forecast wind 10 m above the ground, as one average for the whole resort. The valley can be calmer, and open ridges windier."; },
   get "Open air"() { return `Forecast wind in the free air at ${metres(resort.exposed.m)}, the height of the most exposed lift (${resort.exposed.name}). Nothing slows it there, so it is often stronger.`; },
   "Chance": "How likely it is that any rain or snow falls in the hour. It says nothing about how much.",
-  get Fog() { return `An estimate of how likely this altitude is to be inside cloud, which on a slope is fog. It comes from the forecast humidity at each height, for up to 3 days ahead. It is best for large cloud layers, and weak for thin or patchy fog, valley fog and the exact hour. It says nothing about how thick the fog is.`; },
+  Fog: "How likely this altitude is to be inside cloud, for up to 3 days ahead. It combines the cloud and humidity that a Japanese and an American weather model forecast at each height. In a test on past days it was better than either model alone, but it still missed more than half of the foggy hours at 50%. So a low number does not promise a clear view. It says nothing about how thick the fog is.",
   "Dew point": "The temperature where this air turns damp. When it is close to the air temperature, expect fog, frost or cloud.",
   "Snow line": "The altitude where falling rain turns to snow. Expect snow above it and rain below it.",
   get "Freezing level"() { return `The altitude where the air near the ground is ${deg(0)}, worked out from the temperatures at the altitudes shown. It is not the temperature of the soil or the snow. Above it the air is below freezing, and snow can melt below it.`; },
   "Slush": "Rain and snow falling together. It lands wet and heavy.",
-  get Visibility() { return `How far you can see, as one value for the whole resort. Falling snow and rain shorten it as well as fog. Under ${far(200)} you can’t make out the next marker pole.`; },
+  get Visibility() { return `How far you can see, as one value for the whole resort. It is forecast separately from the fog chance, so the two can disagree. Falling snow and rain shorten it too. Under ${far(200)} you can’t make out the next marker pole.`; },
   "UV index": "How fast the sun burns skin. Snow reflects much of it, so slopes get more than this number.",
   "Pressure": "Air pressure at sea level. Falling often means bad weather is coming, rising that it clears.",
   "Estimated": "Worked out from this season’s snowfall, warmth and rain at this altitude. Natural snow only.",
@@ -128,10 +128,6 @@ function nowPart(n) {
 }
 
 /* ---- The mountain at the hour of the slider ---- */
-const FULL_VIEW = 10000, LEAST_VIEW = 50; // metres of visibility that fill the bar, and that leave it empty
-/** How much of the bar a visibility fills. Each doubling adds the same, because the short distances matter most. */
-const viewPart = (m) => (m == null ? null : Math.min(100, Math.max(0, (Math.log(m / LEAST_VIEW) / Math.log(FULL_VIEW / LEAST_VIEW)) * 100)));
-const WHY_VIEW = "It is forecast separately from the fog estimate, so the two can disagree. Falling snow and rain shorten it too.";
 const meter = (name, value, part, cls, note) => `<span class="meter" data-tip="${note}"><span>${name}</span><b>${value}</b><i class="${cls}${part == null ? " none" : ""}" style="--w:${part ?? 0}%"></i></span>`;
 /** The hour that the boxes and the 3D view show, as a place in every band's `hours`, which the Forecast tab reads too. */
 function shownIndex() {
@@ -180,7 +176,7 @@ const bandList = () => resort.bands.map((b, n) => {
   return up?.folded ? `<div class="stack"><div class="fold" id="fold" hidden>${bandButton(n + 1)}</div>
     <button class="unfold" id="unfold" aria-expanded="false" aria-controls="fold"><span class="upname"></span>${icon("chevron", "chev")}</button>${bandButton(n)}</div>` : bandButton(n);
 }).reverse().join("");
-mountain.innerHTML = `<div class="title"><h2>The mountain now</h2>${info("About the bars", '<div class="about"></div>')}</div>
+mountain.innerHTML = `<div class="title"><h2>The mountain now</h2>${info("About the fog bars", '<div class="about"></div>')}</div>
   <div class="scene">
     <button class="tag tag-zero"></button><button class="tag tag-snow"></button><div class="tag tag-wind"><button data-wind="open"></button><button data-wind="ground"></button></div>
     <div class="bands">${bandList()}</div>
@@ -225,8 +221,7 @@ function fillMountain() {
     el.innerHTML = `<span class="who"><b>${metres(b.m)}</b><small>${b.m === resort.main ? b.known ?? b.name : b.name}</small></span>
       <span class="t">${tempChip(x.temp)}</span>
       <span class="air">
-        ${meter("Fog", fog == null ? "no estimate" : `${fog}%`, fog, "p-fog", fog == null ? `Fog can only be estimated about ${FOG_AHEAD / 24} days ahead.` : `Fog at ${metres(b.m)}, ${clock(x.time)}: about ${fog}% likely, estimated from humidity.`)}
-        ${meter("Visibility", x.visibility == null ? dash : far(x.visibility), viewPart(x.visibility), "p-view", `One value for the whole resort, the same at every altitude. ${WHY_VIEW}`)}
+        ${meter("Fog", fog == null ? "no estimate" : `${fog}%`, fog, "p-fog", fog == null ? `Fog can only be estimated about ${FOG_AHEAD / 24} days ahead.` : `Fog at ${metres(b.m)}, ${clock(x.time)}: about ${fog}% likely, from two weather models.`)}
       </span>`;
   });
   fillTime(at - nowIndex);
@@ -248,7 +243,7 @@ function fillMountain() {
     el.dataset.tip = NOTES[name];
   }
   const m = state.station?.latest;
-  mountain.querySelector(".about").innerHTML = `<p><b>Fog</b> is a chance, and a full bar is 100%. ${NOTES.Fog} It is weakest low down, where the model’s mountain can be higher than the real one.</p><p><b>Visibility</b> is one value for the whole resort. A full bar is ${far(FULL_VIEW)} or more. ${WHY_VIEW}</p><p>The slider changes the time of the boxes and the 3D view. The rest of this page stays at now.${m ? ` Recorded in ${resort.station.name} (${metres(resort.station.m)}) at ${clock(m.time)}: <b>${snowAmount(m.depth)}</b>.` : ""} See also the <a href="${resort.report}">resort’s own report</a>.</p>`;
+  mountain.querySelector(".about").innerHTML = `<p><b>Fog</b> is a chance, and a full bar is 100%. ${NOTES.Fog} It is weakest low down, where the model’s mountain can be higher than the real one.</p><p>The slider changes the time of the boxes and the 3D view. The rest of this page stays at now.${m ? ` Recorded in ${resort.station.name} (${metres(resort.station.m)}) at ${clock(m.time)}: <b>${snowAmount(m.depth)}</b>.` : ""} See also the <a href="${resort.report}">resort’s own report</a>.</p>`;
   model?.update({ line: h.line, freezing: h.freezing, winds });
 }
 async function startModel() {
@@ -353,7 +348,7 @@ function hoursTable(first, last, caption) {
     row(`Snow, ${unit("snow")}`, (h) => amount(h.snowCm ?? 0, snowNumber, "snow", none), (r, h) => (r.snowCm == null ? gap(h) : amount(Math.max(0, r.snowCm), snowNumber, "snow", "0"))),
     row(`Rain, ${unit("rain")}`, (h) => amount(h.rainMm ?? 0, rainNumber, "rain", none), (r, h) => (r.rainMm == null ? gap(h) : amount(r.rainMm, rainNumber, "rain", "0"))),
     hours.some(({ h, past }) => !past && h.fog != null) ? row(`${hint("Fog", NOTES.Fog)} chance`, (h) => (h.fog == null ? none
-      : `<span class="fogcell" data-tip="Fog at ${metres(band.m)}, ${clock(h.time)}: about ${tens(h.fog)}%, estimated from humidity"><i style="--h:${h.fog}%"></i>${tens(h.fog)}%</span>`)) : "",
+      : `<span class="fogcell" data-tip="Fog at ${metres(band.m)}, ${clock(h.time)}: about ${tens(h.fog)}%, from two weather models"><i style="--h:${h.fog}%"></i>${tens(h.fog)}%</span>`)) : "",
     row(hint("Visibility"), (h) => (h.visibility == null ? none : `<span class="sight">${far(h.visibility)}</span>`)),
     row(`${hint("Ground", NOTES.Ground)} wind, ${speed}`, wind, (r, h) => (r.wind == null ? gap(h) : wind(r)), "after"),
     hours.some(({ h }) => h.open) ? row(`${hint("Open air", NOTES["Open air"])} wind, ${speed}`, (h) => (h.open ? wind(h.open) : none)) : "",
@@ -540,7 +535,7 @@ async function load(force = false) {
     const show = (past) => {
       state.at = forecast.at;
       state.stale = forecast.stale;
-      state.view = build(resort, forecast.bands, past, localTime(resort.timezone), forecast.levels);
+      state.view = build(resort, forecast.bands, past, localTime(resort.timezone), forecast.levels, forecast.fog);
       draw();
     };
     if (!state.view) show(null);

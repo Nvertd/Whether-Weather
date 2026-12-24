@@ -60,7 +60,7 @@ function daySky(hours) {
   return cloud < 20 ? 0 : cloud < 45 ? 1 : cloud < 80 ? 2 : 3;
 }
 
-export const FOG_AHEAD = 72; // hours: after that the fine Japanese model ends, and coarse ones have too few heights
+export const FOG_AHEAD = 72; // hours: about then the Japanese model ends
 
 /** The two levels around a height, and how far it is from the lower one to the upper one: [a, b, part]. */
 function around(levels, metres) {
@@ -72,14 +72,25 @@ function around(levels, metres) {
 }
 const levelsOf = (hourly, name) => Object.keys(hourly).map((k) => k.match(new RegExp(`^${name}_(\\d+)hPa$`))?.[1]).filter(Boolean);
 
-/** Cloud at a height in percent, between the two nearest pressure levels: { time: percent }. On a slope, that cloud is fog. */
+/**
+ * Chance in percent that a height is in cloud, which on a slope is fog: { time: percent }. `raw` holds one or
+ * more models. Each gives cloud cover and humidity between its two nearest pressure levels, and those that have
+ * the hour count the same. The weights are fitted to 10 days of humidity (98% or more) at seven exposed
+ * mountain stations in Japan, December 2026: see "Fog" in the README.
+ */
 export function fogAt(raw, metres) {
   const h = raw?.hourly, out = {};
   if (!h) return out;
-  const levels = levelsOf(h, "cloud_cover");
+  const sets = {}; // the levels of each model
+  for (const key of Object.keys(h)) {
+    const [, p, model] = key.match(/^cloud_cover_(\d+)hPa(\w*)$/) ?? [];
+    if (p) (sets[model] ??= []).push(["geopotential_height", "cloud_cover", "relative_humidity"].map((name) => h[`${name}_${p}hPa${model}`]));
+  }
   h.time.forEach((time, i) => {
-    const near = around(levels.map((p) => ({ m: h[`geopotential_height_${p}hPa`][i], v: h[`cloud_cover_${p}hPa`][i] })), metres);
-    if (near) out[time] = near[0].v + (near[1].v - near[0].v) * near[2];
+    const seen = Object.values(sets).map((levels) => around(levels.map(([m, cloud, rh]) => ({ m: m[i], cloud: cloud[i], rh: rh[i] })), metres)).filter(Boolean);
+    if (!seen.length) return;
+    const mean = (key) => seen.reduce((total, [a, b, part]) => total + a[key] + (b[key] - a[key]) * part, 0) / seen.length;
+    out[time] = 100 / (1 + Math.exp(7.02 - 0.0176 * mean("cloud") - 0.0683 * mean("rh")));
   });
   return out;
 }
@@ -107,7 +118,7 @@ export function windAt(raw, metres) {
  * `forecast` and `season` are lists with one answer per band, in the order of resort.bands.
  * `season` is null when the past weather is missing, and then there is no snowpack.
  */
-export function build(resort, forecast, season, now, levels = null) {
+export function build(resort, forecast, season, now, levels = null, clouds = null) {
   const metres = resort.bands.map((b) => b.m);
   const bands = resort.bands.map((band, n) => {
     const hours = readHours(forecast[n], band.m);
@@ -129,7 +140,7 @@ export function build(resort, forecast, season, now, levels = null) {
   if (nowIndex < 0) nowIndex = times.length - 1;
 
   for (const band of bands) {
-    const { hours, offset } = band, fog = fogAt(levels, band.m);
+    const { hours, offset } = band, fog = fogAt(clouds, band.m);
     hours.forEach((h, i) => {
       h.line = lines[i];
       h.freezing = zeros[i];

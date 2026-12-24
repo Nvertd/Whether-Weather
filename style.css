@@ -6,7 +6,7 @@
   --bg: #36393f; --surface: #2f3136; --raise: #40444b; --ink: #f0f1f2; --muted: #b9bbbe; --line: #4f545c;
   --focus: #8ea1ff; --error: #ff9a8c;
   --snow: #ffffff; --edge: #ffffff; --mix: #92979f; --rain: #3d8ef0;
-  --day: #3b3e45; --night: #2a2c31; --soft: #62666e; --now: #474e72; --pin: #ff5fae; --sun: #f8c146; --moon: #a9b8ff; --fog: #a99bd0; --view: #c9ccd2;
+  --day: #3b3e45; --night: #2a2c31; --soft: #62666e; --now: #474e72; --pin: #ff5fae; --sun: #f8c146; --moon: #a9b8ff; --fog: #a99bd0;
   --ease: cubic-bezier(.3, .7, .2, 1);
   font-family: "Red Hat Display", system-ui, sans-serif;
   font-size: 16px; line-height: 1.45; color: var(--ink); background: var(--bg);
@@ -16,7 +16,7 @@
   --bg: #e9edf3; --surface: #fff; --raise: #f1f4f9; --ink: #232b42; --muted: #5a647c; --line: #cbd2de;
   --focus: #2f59d9; --error: #a52f10;
   --snow: #ffffff; --edge: #7d889f; --mix: #8a919c; --rain: #1f6fd6;
-  --day: #fff9ea; --night: #e6ebf5; --soft: #d3d8e1; --now: #d6e0fb; --pin: #d01472; --sun: #a96700; --moon: #5063c9; --fog: #7d6cb0; --view: #56617a;
+  --day: #fff9ea; --night: #e6ebf5; --soft: #d3d8e1; --now: #d6e0fb; --pin: #d01472; --sun: #a96700; --moon: #5063c9; --fog: #7d6cb0;
 }
 *, *::before, *::after { box-sizing: border-box; }
 * { margin: 0; touch-action: manipulation; }
@@ -177,14 +177,14 @@ button.place:hover { background: var(--raise); } button.place:focus-visible { ou
 .solid .tag-wind button { pointer-events: auto; cursor: help; }
 .solid .bands { position: absolute; left: 0; top: 0; bottom: 0; align-content: center; width: 320px; margin: 0; pointer-events: none; } .solid .bands button { pointer-events: auto; }
 .band .t { font-size: 1.125rem; } .main .t { font-size: 1.75rem; } .main .t .chip { padding: 0 8px; border-radius: 9px; }
-.solid .band { grid-template-columns: 100px 46px minmax(0, 1fr); gap: 10px; min-height: 76px; }
+.solid .band { grid-template-columns: 100px 46px minmax(0, 1fr); gap: 10px; min-height: 62px; }
 .depth { display: block; height: 6px; margin: 3px 0 4px; border-radius: 3px; background: linear-gradient(var(--edge) 0 0) 0 / var(--w) 100% no-repeat, color-mix(in srgb, var(--line) 60%, transparent); }
 .air { display: grid; gap: 7px; min-width: 0; }
 .meter { display: grid; grid-template-columns: auto auto; justify-content: space-between; align-items: baseline; gap: 3px 6px; font-size: .75rem; line-height: 1.2; color: var(--muted); font-weight: 600; white-space: nowrap; }
 .band .meter b { font-size: inherit; color: var(--ink); }
-.meter i { grid-column: 1 / -1; height: 7px; border-radius: 3px; background: linear-gradient(var(--c) 0 0) 0 / var(--w) 100% no-repeat, color-mix(in srgb, var(--line) 60%, transparent); }
-.meter .p-fog { --c: var(--fog); } .meter .p-view { --c: var(--view); } .meter .none { background: none; border: 1px dashed var(--line); }
-.main .meter { font-size: .8125rem; } .main .meter i { height: 9px; }
+.meter i { grid-column: 1 / -1; height: 9px; border-radius: 3px; background: linear-gradient(var(--c) 0 0) 0 / var(--w) 100% no-repeat, color-mix(in srgb, var(--line) 60%, transparent); }
+.meter .p-fog { --c: var(--fog); } .meter .none { background: none; border: 1px dashed var(--line); }
+.main .meter { font-size: .8125rem; } .main .meter i { height: 12px; }
 /* The slider under the 3D view */
 .time { margin-top: 12px; padding: 12px 8px 10px; border-radius: 14px; background: var(--surface); }
 .time p { display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 0 10px; font-size: 1.0625rem; } .time .muted { font-size: .875rem; }
@@ -197,7 +197,7 @@ button.place:hover { background: var(--raise); } button.place:focus-visible { ou
 .ticks { display: flex; margin: -4px 13px 0; font-size: .8125rem; font-weight: 600; color: var(--muted); text-align: center; line-height: 1.3; } .ticks span { min-width: 0; white-space: nowrap; } .ticks span + span { box-shadow: -1px 0 var(--line); } .ticks small { font-size: inherit; } .ticks .on { color: var(--ink); font-weight: 800; }
 .band.main { min-height: 104px; }
 .main .who b { font-size: 1.375rem; } .main .who small { font-size: .9375rem; font-weight: 700; color: var(--ink); }
-.solid .main { min-height: 146px; grid-template-columns: 84px minmax(0, 1fr); gap: 8px 12px; } .solid .main .who { grid-column: 1 / -1; }
+.solid .main { min-height: 128px; grid-template-columns: 84px minmax(0, 1fr); gap: 8px 12px; } .solid .main .who { grid-column: 1 / -1; }
 .views { display: flex; flex-direction: column; position: absolute; right: 0; top: 0; background: var(--surface); border-radius: 10px; }
 .credits { position: absolute; right: 0; bottom: 0; display: flex; align-items: center; font-size: .75rem; color: var(--muted); }
 .credits a { font-weight: 600; }
@@ -334,12 +334,12 @@ footer p { max-width: 68ch; margin-bottom: 12px; }
   .band { grid-template-columns: 92px 56px minmax(0, 1fr); gap: 8px; padding-inline: 10px; }
   .scene.solid { height: 600px; margin-inline: -8px; }
   .solid .bands { width: 134px; }
-  .solid .band { min-height: 62px; } .solid .main { min-height: 112px; }
+  .solid .band { min-height: 56px; } .solid .main { min-height: 100px; }
   .solid .main .who b { font-size: 1.0625rem; white-space: nowrap; } .solid .main .who small { display: block; font-size: .75rem; }
   .solid .band, .solid .main { grid-template-columns: minmax(0, 1fr) auto; gap: 4px; padding: 6px 9px; } .solid .main .who { display: contents; } .solid .main .who small { grid-area: 2 / 1 / 3 / 3; } .solid .main .t { grid-area: 1 / 2; } .solid .air { grid-column: 1 / -1; }
   .solid .band .t { font-size: .9375rem; } .solid .main .t { font-size: 1.125rem; align-self: start; } .solid .main .t .chip { padding: 0 3px; min-width: 0; }
   .solid .band small { display: none; } .solid .band b { font-size: .875rem; }
-  .air { gap: 4px; } .meter, .main .meter { gap: 2px 4px; font-size: .6875rem; } .meter i, .main .meter i { height: 5px; }
+  .air { gap: 4px; } .meter, .main .meter { gap: 2px 4px; font-size: .6875rem; } .meter i, .main .meter i { height: 6px; }
   .time { margin-inline: -8px; } .ticks { font-size: .75rem; } .time p { font-size: 1rem; white-space: nowrap; } .later-by { display: none; }
   .unfold { padding: 0 9px; min-height: 40px; } .unfold .name { display: none; }
   .solid .band .icon { width: 20px; height: 20px; }

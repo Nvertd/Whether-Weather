@@ -49,8 +49,12 @@ The credits in the model's `asset.copyright` (Copernicus, OpenStreetMap, ESA Wor
 
 ## How the numbers are made
 
-- **Fog:** cloud cover on pressure levels (estimated by Open-Meteo from humidity), read between the two levels around an altitude, for 72 hours. It is a share of the sky at that height, shown as a chance, and says nothing about thickness.
-- **Visibility:** one value for the grid cell, so it is the same at every altitude and can disagree with the fog estimate. Its bar is logarithmic, from 50 m to 10 km.
+- **Fog:** `fogAt()` in `js/model.js`. Cloud cover and humidity on pressure levels from JMA MSM and NOAA GFS, read between the levels around an altitude, averaged over the models and turned into a chance, for 72 hours.
+  - Fitted and tested with hourly readings from 14 to 24 December 2026 at Mt. Fuji, Tashiro, Washikura, Sugadaira, Kusatsu, Nasu Highlands and Sukayu (1,680 station hours). Fog means humidity of 98% or more, which stands in for being in cloud. Each day was scored with weights fitted on the other days.
+  - Skill over always giving the average (Brier skill score): 0.24 for the combination, 0.16 for MSM cloud alone, 0.15 for GFS cloud alone. At 50% and up it caught 43% of the foggy hours, and 40% of those alerts were wrong. Adding DWD ICON changed little.
+  - At three valley and lake stations that measure visibility (Oku-Nikko, Karuizawa, Lake Kawaguchi) it was no better than the average at giving the chance of less than 1 km.
+  - The test used the first hours of each model run, not forecasts made days ahead, and no station on Happo One.
+- **Visibility:** one value for the grid cell, so it is the same at every altitude and can disagree with the fog chance. It is only in the hourly table.
 - **Time slider:** `showHour()` in `js/app.js` sets one hour, and the boxes and 3D view read that hour from the same `hours` list as the Forecast tab.
 - **Rain or snow:** the wet-bulb temperature at each altitude gives the snow share of each hour's precipitation (Wang et al. 2019, half and half at +0.8 °C). Above 85% counts as snow, below 15% as rain, and the rest as a mix.
 - **New snow depth:** density depends on temperature (Hedstrom and Pomeroy 1998), so colder snow is deeper for the same water.
