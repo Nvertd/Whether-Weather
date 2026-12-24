@@ -9,6 +9,7 @@ const COLORS = {
   dark: { sky: "#e6eefb", ground: "#4a4d55", freezing: "#6f86ff" },
   light: { sky: "#ffffff", ground: "#aab3c4", freezing: "#2f59d9" },
 };
+const OPENING = 1000; // ms that the lift view takes to open or close
 const MAP_VIEW = [0.91, 0.62, -0.42]; // where the resort's trail map is drawn from, fitted to five stations on its 2022-23 edition
 
 /** The model as bytes, from its file or from a data address. */
@@ -45,7 +46,7 @@ export async function startMountain(box, resort, url) {
   const drawn = new Set();
   /* Sun and shade lie over the model as a small picture, seen from straight above. It changes with the time and not with the view, so turning stays quick. */
   const CELL = 30; // metres for each dot of it
-  const shade = { uShade: { value: null }, uShadeBox: { value: [0, 0, 1, 1] }, uLit: { value: new T.Color(1, 1, 1) }, uDark: { value: new T.Color(1, 1, 1) } };
+  const shade = { uShade: { value: null }, uShadeBox: { value: [0, 0, 1, 1] }, uLit: { value: new T.Color(1, 1, 1) }, uDark: { value: new T.Color(1, 1, 1) }, uLifts: { value: 0 } };
   for (const name of ["terrain", "base", "runs", "trees"]) {
     model.getObjectByName(name)?.traverse((o) => {
       if (!o.isMesh) return;
@@ -57,16 +58,18 @@ export async function startMountain(box, resort, url) {
         Object.assign(s.uniforms, lines, shade);
         s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vSpot;")
           .replace("#include <begin_vertex>", "#include <begin_vertex>\nvSpot = (modelMatrix * vec4(position, 1.0)).xyz;");
-        s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vSpot; uniform float uSnow, uZero; uniform vec3 uZeroColor; uniform sampler2D uShade; uniform vec4 uShadeBox; uniform vec3 uLit, uDark;")
+        s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vSpot; uniform float uSnow, uZero; uniform vec3 uZeroColor; uniform sampler2D uShade; uniform vec4 uShadeBox; uniform vec3 uLit, uDark; uniform float uLifts;")
           .replace("#include <opaque_fragment>", `#include <opaque_fragment>
-            gl_FragColor.rgb *= mix(uDark, uLit, texture2D(uShade, (vSpot.xz - uShadeBox.xy) * uShadeBox.zw).r);
+            gl_FragColor.rgb *= mix(mix(uDark, uLit, texture2D(uShade, (vSpot.xz - uShadeBox.xy) * uShadeBox.zw).r), vec3(1.0), uLifts); // the lift view has plain light
+            vec3 bare = gl_FragColor.rgb;
             float px = max(fwidth(vSpot.y), 0.001);
             float a = abs(vSpot.y - uZero) / px, b = abs(vSpot.y - uSnow) / px;
             ${name === "trees" ? "a = b = 99.0;" : ""}
             if (fract((vSpot.x + vSpot.z) / 150.0) > 0.68) b = 99.0; // dashes, so it isn't taken for a run
             gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.0), 0.9 * (1.0 - smoothstep(3.0, 4.5, min(a, b))));
             gl_FragColor.rgb = mix(gl_FragColor.rgb, uZeroColor, 1.0 - smoothstep(1.3, 2.3, a));
-            gl_FragColor.rgb = mix(gl_FragColor.rgb, diffuse.g < 0.03 ? vec3(1.0) : vec3(0.012, 0.014, 0.02), 1.0 - smoothstep(1.3, 2.3, b));`);
+            gl_FragColor.rgb = mix(gl_FragColor.rgb, diffuse.g < 0.03 ? vec3(1.0) : vec3(0.012, 0.014, 0.02), 1.0 - smoothstep(1.3, 2.3, b));
+            gl_FragColor.rgb = mix(gl_FragColor.rgb, bare, uLifts);`);
       };
     });
   }
@@ -254,11 +257,128 @@ export async function startMountain(box, resort, url) {
     };
     work();
   }
+  /* The lifts. Their view opens from 0 to 1: the weather goes, the mountain grows, and each lift gets the color of its status, from the bottom up. */
+  let amount = 0, lifted = false, moving = 0, home = null;
+  let cables = []; // { id, color, dashed, parts: [{ skin, plain, points }] }
+  let picked = null;
+  /** The way of a lift through the air: the middle of its shape in each of a few slices from the bottom to the top. */
+  function wayOf(node) {
+    const all = [], SLICES = 16;
+    node.traverse((o) => {
+      const q = o.isMesh && o.geometry.attributes.position;
+      for (let i = 0; q && i < q.count; i++) all.push(new T.Vector3().fromBufferAttribute(q, i).applyMatrix4(o.matrixWorld));
+    });
+    const low = all.reduce((a, b) => (b.y < a.y ? b : a)), high = all.reduce((a, b) => (b.y > a.y ? b : a));
+    const dx = high.x - low.x, dz = high.z - low.z, long = dx * dx + dz * dz, slices = Array.from({ length: SLICES }, () => []);
+    for (const v of all) slices[Math.min(SLICES - 1, Math.max(0, Math.floor((((v.x - low.x) * dx + (v.z - low.z) * dz) / long) * SLICES)))].push(v);
+    const way = slices.filter((s) => s.length).map((s) => s.reduce((a, v) => a.add(v), new T.Vector3()).divideScalar(s.length));
+    // The same steps for every lift, so that it can be dashed and drawn part by part
+    const steps = Math.max(8, Math.round(Math.sqrt(long) / 45)), even = [];
+    for (let i = 0; i <= steps; i++) { const f = (i / steps) * (way.length - 1), k = Math.min(way.length - 2, Math.floor(f)); even.push(way[k].clone().lerp(way[k + 1], f - k)); }
+    return even;
+  }
+  const nodes = new Map();
+  model.traverse((o) => { if (o.userData.bottom_m != null) nodes.set(o.userData.name ?? o.name, o); });
+  const parts = new Map();
+  function partOf(name) {
+    if (!nodes.has(name)) return null;
+    if (!parts.has(name)) {
+      const node = nodes.get(name);
+      let skin;
+      node.traverse((o) => { if (o.isMesh) o.material = skin ??= o.material.clone(); });
+      parts.set(name, { skin, plain: skin.color.clone(), points: wayOf(node) });
+    }
+    return parts.get(name);
+  }
+  const ropes = new T.Mesh(new T.BufferGeometry(), new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }));
+  ropes.frustumCulled = false;
+  ropes.visible = false;
+  scene.add(ropes);
+  function drawRopes() {
+    for (const c of cables) for (const part of c.parts) part.skin.color.copy(part.plain).lerp(c.color, amount);
+    const grown = Math.max(0, (amount - 0.3) / 0.7);
+    ropes.visible = grown > 0;
+    if (!grown) return;
+    const at = [], color = [], w = box.clientWidth, h = box.clientHeight, v = new T.Vector3();
+    for (const c of [...cables].sort((a, b) => (a.id === picked) - (b.id === picked))) {
+      for (const part of c.parts) {
+        const line = part.points.map((q) => {
+          v.copy(q).sub(camera.position);
+          v.setLength(Math.max(500, v.length() - 90)).add(camera.position).project(camera); // a little nearer, over the trees beside it
+          return [((v.x + 1) / 2) * w, ((1 - v.y) / 2) * h, v.z];
+        });
+        part.seen = line;
+        const last = (line.length - 1) * grown, r = c.id === picked ? 4.5 : 2.75;
+        for (const [wide, tint, nearer] of [[r + 1.75, paint.rim, 0], [r, c.color, 2e-5]]) {
+          for (let i = 0; i < last; i++) {
+            if (c.dashed && i % 2) continue;
+            const a = line[i], b = line[i + 1], f = Math.min(1, last - i), e = [0, 1, 2].map((k) => a[k] + (b[k] - a[k]) * f);
+            const n = Math.hypot(e[0] - a[0], e[1] - a[1]) || 1, nx = (-(e[1] - a[1]) / n) * wide, ny = ((e[0] - a[0]) / n) * wide, ex = (ny / wide) * 0.7, ey = (-nx / wide) * 0.7; // a hair longer, so that no gap shows at a bend
+            for (const [px, py, pz] of [[a[0] + nx - ex, a[1] + ny - ey, a[2]], [a[0] - nx - ex, a[1] - ny - ey, a[2]], [e[0] + nx + ex, e[1] + ny + ey, e[2]], [a[0] - nx - ex, a[1] - ny - ey, a[2]], [e[0] - nx + ex, e[1] - ny + ey, e[2]], [e[0] + nx + ex, e[1] + ny + ey, e[2]]]) {
+              v.set((px / w) * 2 - 1, 1 - (py / h) * 2, pz - nearer).unproject(camera);
+              at.push(v.x, v.y, v.z); color.push(tint.r, tint.g, tint.b);
+            }
+          }
+        }
+      }
+    }
+    ropes.geometry.dispose();
+    ropes.geometry = new T.BufferGeometry();
+    ropes.geometry.setAttribute("position", new T.Float32BufferAttribute(at, 3));
+    ropes.geometry.setAttribute("color", new T.Float32BufferAttribute(color, 3));
+  }
+  /** Puts each lift's name beside it where there is room. A name keeps its place while it can, so that it doesn't jump as the model turns. */
+  function placeNames() {
+    const w = box.clientWidth, h = box.clientHeight, rect = (el) => ({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight });
+    const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    const taken = [".views", ".credits", ".liftcard"].map((s) => box.querySelector(s)).filter((el) => el?.offsetParent).map(rect);
+    const title = box.parentElement.querySelector(".title"), button = box.parentElement.querySelector(".liftbtn");
+    for (const el of [title, button]) if (el) taken.push({ x: 0, y: 0, w: 0, h: 0, ...rect(el) });
+    const ropesAt = cables.flatMap((c) => c.parts.flatMap((part) => part.seen ?? []));
+    const spots = [0.5, 0.3, 0.7, 0.15, 0.88].flatMap((f) => [[f, 1], [f, -1]]);
+    for (const c of [...cables].sort((a, b) => (b.id === picked) - (a.id === picked) || b.long - a.long)) {
+      const el = c.tag, line = c.parts[0]?.seen;
+      if (!el || !line) continue;
+      const tw = el.offsetWidth, th = el.offsetHeight;
+      let best = null;
+      for (const spot of c.spot ? [c.spot, ...spots] : spots) {
+        const [x, y] = line[Math.round(spot[0] * (line.length - 1))], r = { x: spot[1] > 0 ? x + 9 : x - tw - 9, y: y - th / 2, w: tw, h: th };
+        if (r.x < 0 || r.x + tw > w || r.y < 0 || r.y + th > h || taken.some((t) => hit(r, t))) continue;
+        const over = ropesAt.filter(([a, b]) => a > r.x - 3 && a < r.x + tw + 3 && b > r.y && b < r.y + th).length;
+        if (!best || over < best.over) best = { r, over, spot };
+        if (!over) break;
+      }
+      if (best && best.over > 3 && c.id !== picked) best = null; // it would hide other lifts
+      el.classList.toggle("noroom", !best);
+      c.spot = best?.spot;
+      if (!best) continue;
+      el.style.transform = `translate(${best.r.x.toFixed(1)}px, ${best.r.y.toFixed(1)}px)`;
+      taken.push(best.r);
+    }
+  }
+  /** Shows how far the lift view is open. */
+  function setAmount(to) {
+    amount = to;
+    const left = Math.max(0, 1 - amount * 2.5); // of the weather
+    shade.uLifts.value = amount;
+    strips.material.opacity = left;
+    strips.visible = left > 0;
+    for (const [key, { group }] of Object.entries(arrows)) { group.visible = Boolean(blowing[key]) && shown.wind && left > 0; group.scale.setScalar(0.85 * Math.max(0.01, left)); }
+    drawBodies();
+  }
+  function drawBodies() {
+    const left = Math.max(0, 1 - amount * 2.5);
+    for (const key of ["sun", "moon"]) {
+      const { ball, halo, path } = bodies[key], on = shown.bodies && sky?.[key]?.height > 0 && left > 0;
+      ball.visible = halo.visible = Boolean(on);
+      path.visible = Boolean(sky && shown.bodies && left > 0);
+      ball.scale.setScalar(Math.max(0.01, left)); halo.scale.setScalar(Math.max(0.01, left));
+    }
+  }
   function drawSky() {
+    drawBodies();
     for (const key of ["sun", "moon"]) {
       const { ball, halo, path } = bodies[key], at = sky?.[key], on = shown.bodies && at?.height > 0;
-      ball.visible = halo.visible = Boolean(on);
-      path.visible = Boolean(sky && shown.bodies);
       if (on) { ball.position.copy(onDome(at)); halo.position.copy(ball.position); }
       if (!sky) continue;
       const way = sky[`${key}Path`], gap = Math.max(3, way.length / DOTS); // half an hour, or more on a long way
@@ -282,24 +402,22 @@ export async function startMountain(box, resort, url) {
   const middle = new T.Vector3((box3.x0 + box3.x1) / 2, box3.y0 + (box3.y1 - box3.y0) * 0.42, (box3.z0 + box3.z1) / 2);
   let zoom = 1;
 
-  /** Fits the mountain, as the first view shows it, into the part of the box that the labels leave free. A turned mountain keeps its angle and that size. */
-  function frame() {
-    const w = box.clientWidth, h = box.clientHeight;
-    if (!w || !h) return;
-    renderer.setSize(w, h, false);
-    const narrow = w < 600, left = box.querySelector(".bands").offsetWidth + (narrow ? 14 : 40), top = narrow ? 32 : 50; // the same above and below, so the middle is level with the middle of the labels
-    const room = { w: w - left - (narrow ? 4 : 20), h: h - 2 * top };
-    camera.aspect = w / h;
+  /** How far away the camera must be, and how far the picture must move, to fit the mountain as the first view shows it into the part of the box that is free: beside the labels, or nearly all of it in the lift view. */
+  function fit(w, h) {
+    const narrow = w < 600, left = lifted ? 0 : box.querySelector(".bands").offsetWidth + (narrow ? 14 : 40), right = lifted && !narrow ? 0 : narrow ? 4 : 20;
+    const [top, bottom] = lifted ? (narrow ? [88, 160] : [14, 24]) : narrow ? [32, 32] : [50, 50]; // the same above and below, so the middle is level with the middle of the labels
+    const room = { w: w - left - right, h: h - top - bottom };
+    const away = new T.Vector3(...MAP_VIEW).normalize(), was = camera.position.clone(), p = new T.Vector3(), wasZoom = camera.zoom;
+    const points = shown.bodies && !lifted ? [...outline, domeTop] : outline;
+    camera.zoom = 1;
     camera.setViewOffset(w, h, 0, 0, w, h);
-    const from = camera.position.clone().sub(controls.target).normalize(), away = new T.Vector3(...MAP_VIEW).normalize();
-    const p = new T.Vector3();
     let x0, x1, y0, y1;
     const fits = (far) => { // whether the mountain is small enough from this far away
       camera.position.copy(middle).addScaledVector(away, far);
       camera.lookAt(middle);
       camera.updateMatrixWorld();
       x0 = y0 = Infinity; x1 = y1 = -Infinity;
-      for (const v of shown.bodies ? [...outline, domeTop] : outline) {
+      for (const v of points) {
         p.copy(v).project(camera);
         x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y);
       }
@@ -309,25 +427,74 @@ export async function startMountain(box, resort, url) {
     let close = Math.max(...outline.map((v) => p.copy(v).sub(middle).dot(away))) + 200, far = Math.hypot(W, D) * 10;
     for (let i = 0; i < 16; i++) { const half = (close + far) / 2; if (fits(half)) far = half; else close = half; }
     fits(far);
+    camera.position.copy(was);
+    camera.zoom = wasZoom;
     // Put the middle of what shows into the middle of the room.
     const cx = (((x0 + x1) / 2 + 1) / 2) * w, cy = ((1 - (y0 + y1) / 2) / 2) * h;
-    camera.setViewOffset(w, h, cx - (left + room.w / 2), cy - (top + room.h / 2), w, h);
-    camera.position.copy(middle).addScaledVector(from, far);
+    return { far, ox: cx - (left + room.w / 2), oy: cy - (top + room.h / 2) };
+  }
+  const angles = (v) => ({ turn: Math.atan2(v.x, v.z), tilt: Math.acos(v.y / v.length()) });
+  const HOME = angles(new T.Vector3(...MAP_VIEW));
+  let pose = { ...HOME, far: 1, ox: 0, oy: 0, zoom: 1 };
+  function stand(w, h) {
+    const { turn, tilt, far, ox, oy } = pose;
+    camera.zoom = pose.zoom;
+    camera.setViewOffset(w, h, ox, oy, w, h);
+    camera.position.set(Math.sin(tilt) * Math.sin(turn), Math.cos(tilt), Math.sin(tilt) * Math.cos(turn)).multiplyScalar(far).add(middle);
     camera.lookAt(middle);
-    camera.zoom = zoom;
-    camera.updateProjectionMatrix();
     controls.target.copy(middle);
     controls.update();
     camera.updateMatrixWorld();
+  }
+  /** Gives the canvas the size of its box. Answers false while the box has none. */
+  function size() {
+    const w = box.clientWidth, h = box.clientHeight;
+    if (!w || !h) return false;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    return [w, h];
+  }
+  /** Fits the mountain into its room. A turned mountain keeps its angle and size. */
+  function frame() {
+    if (moving) return; // the next step of the movement does it
+    const room = size();
+    if (!room) return;
+    pose = { ...pose, ...fit(...room), zoom };
+    stand(...room);
     draw();
   }
   function look(change) {
-    if (change === "home") {
-      zoom = 1;
-      camera.position.copy(middle).add(new T.Vector3(...MAP_VIEW));
-      controls.target.copy(middle);
-    } else zoom = Math.min(3, Math.max(0.7, zoom * change));
+    if (moving) return;
+    if (change === "home") { zoom = 1; Object.assign(pose, HOME); } else zoom = Math.min(3, Math.max(0.7, zoom * change));
     frame();
+  }
+  /** Opens or closes the lift view. It can turn back halfway. */
+  function openLifts(open) {
+    if (open === lifted) return;
+    lifted = open;
+    if (open && !moving) home = { turn: pose.turn, tilt: pose.tilt, zoom }; // to return to
+    const to = open ? { ...HOME, zoom: 1 } : home, start = { ...pose }, from = amount, began = performance.now(), me = ++moving;
+    const time = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : OPENING * Math.max(0.3, Math.abs((open ? 1 : 0) - amount));
+    start.turn += Math.round((to.turn - start.turn) / (2 * Math.PI)) * 2 * Math.PI; // the short way round
+    controls.enabled = false;
+    const step = () => {
+      if (me !== moving) return; // turned back
+      const part = time ? Math.min(1, (performance.now() - began) / time) : 1, f = part * part * (3 - 2 * part), room = size();
+      setAmount(from + ((open ? 1 : 0) - from) * f);
+      if (room) {
+        const end = { ...to, ...fit(...room) };
+        for (const key of Object.keys(pose)) pose[key] = start[key] + (end[key] - start[key]) * f;
+        stand(...room);
+        render();
+      }
+      if (part < 1) { requestAnimationFrame(step); return; }
+      moving = 0;
+      zoom = to.zoom;
+      Object.assign(pose, { turn: to.turn, tilt: to.tilt });
+      controls.enabled = true;
+      frame();
+    };
+    step();
   }
 
   /* Drawing, only while the mountain is on the screen. */
@@ -343,10 +510,12 @@ export async function startMountain(box, resort, url) {
     const az = controls.getAzimuthalAngle() - 0.8; // the light follows the view, so no side goes black
     sun.position.set(Math.sin(az) * 3000, 2400, Math.cos(az) * 3000);
     camera.updateMatrixWorld(); // turning has moved it
-    drawLines();
+    if (strips.visible) drawLines();
+    drawRopes();
     bodies.moon.ball.quaternion.copy(camera.quaternion);
     renderer.render(scene, camera);
-    place2d();
+    if (amount < 1) place2d(); else turnCompass();
+    if (ropes.visible) placeNames();
   }
 
   /** Puts the labels and tags where the model is now. */
@@ -389,10 +558,25 @@ export async function startMountain(box, resort, url) {
       put[0].y = Math.max(0, mid - half); put[1].y = put[0].y + 2 * half;
     }
     for (const t of put) t.el.style.transform = `translate(${t.x.toFixed(1)}px, ${t.y.toFixed(1)}px)`;
-    box.querySelector(".compass").style.setProperty("--turn", `${((controls.getAzimuthalAngle() * 180) / Math.PI).toFixed(1)}deg`);
+    turnCompass();
   }
+  const turnCompass = () => box.querySelector(".compass").style.setProperty("--turn", `${((controls.getAzimuthalAngle() * 180) / Math.PI).toFixed(1)}deg`);
 
-  controls.addEventListener("change", draw);
+  controls.addEventListener("change", () => { if (!moving) Object.assign(pose, angles(camera.position.clone().sub(middle))); draw(); });
+  // A click beside a lift chooses it. A click that ends a turn does not.
+  let pressed = null;
+  const nearest = (e) => {
+    const { left, top } = canvas.getBoundingClientRect(), x = e.clientX - left, y = e.clientY - top;
+    let best = null, least = e.pointerType === "mouse" ? 12 : 24;
+    if (amount === 1) for (const c of cables) for (const part of c.parts) for (const [a, b] of part.seen ?? []) { const d = Math.hypot(a - x, b - y); if (d < least) { least = d; best = c.id; } }
+    return best;
+  };
+  canvas.addEventListener("pointerdown", (e) => { pressed = [e.clientX, e.clientY]; });
+  canvas.addEventListener("pointerup", (e) => {
+    if (amount === 1 && pressed && Math.hypot(e.clientX - pressed[0], e.clientY - pressed[1]) < 6) box.dispatchEvent(new CustomEvent("lift", { detail: nearest(e) }));
+    pressed = null;
+  });
+  canvas.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse" && !e.buttons) canvas.style.cursor = nearest(e) != null ? "pointer" : ""; });
   new ResizeObserver(() => { frame(); render(); }).observe(box); // drawn at once, because a new size empties the canvas
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) draw(); }).observe(box);
   document.addEventListener("visibilitychange", draw);
@@ -401,7 +585,14 @@ export async function startMountain(box, resort, url) {
   box.classList.add("solid");
   look("home");
   return {
-    copyright, look,
+    copyright, look, openLifts,
+    /** The lifts as { id, modelNames, color, dashed, tag }, with `tag` the button that names one, and the chosen one's id. */
+    setLifts(list, chosen) {
+      const spots = new Map(cables.map((c) => [c.id, c.spot]));
+      picked = chosen;
+      cables = list.map(({ id, modelNames, color, dashed, tag, length_m }) => ({ id, dashed, tag, long: length_m, spot: spots.get(id), color: new T.Color(color), parts: modelNames.map(partOf).filter(Boolean) }));
+      draw();
+    },
     /** Call it when the labels have changed. */
     draw() { place2d(); draw(); },
     /** The weather to show: snow line and freezing level in metres, winds as { wind, dir } in km/h or null. */
@@ -417,7 +608,7 @@ export async function startMountain(box, resort, url) {
       for (const [key, { group, skin }] of Object.entries(arrows)) {
         const w = winds[key];
         blowing[key] = w?.dir != null;
-        group.visible = blowing[key] && shown.wind;
+        group.visible = blowing[key] && shown.wind && amount < 0.4;
         if (!blowing[key]) continue;
         group.rotation.y = (-(w.dir + 180) * Math.PI) / 180;
         group.updateMatrixWorld();
@@ -436,7 +627,7 @@ export async function startMountain(box, resort, url) {
     show(change) {
       const { bodies: had } = shown;
       Object.assign(shown, change);
-      for (const [key, { group }] of Object.entries(arrows)) group.visible = Boolean(blowing[key]) && shown.wind;
+      for (const [key, { group }] of Object.entries(arrows)) group.visible = Boolean(blowing[key]) && shown.wind && amount < 0.4;
       box.classList.toggle("nowind", !(shown.wind && shown.labels));
       drawSky();
       if (shown.bodies !== had) frame(); // their dome needs some room

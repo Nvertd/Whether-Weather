@@ -27,6 +27,7 @@ export const RESORTS = [
     ],
     // The most exposed lift: the open-air wind is taken at its height. For Happo One this is the top of the
     // Kurobishi 3 lift. The Grat quad goes higher but rarely runs.
+    lifts: true, // js/lifts.js reads the live status of this resort
     exposed: { m: 1680, at: [36.69916, 137.80547], name: "Kurobishi lift" },
     report: "https://www.happo-one.jp/en/", // the resort's own snow report
     // A Japan Meteorological Agency station: temperature, wind, precipitation and snow depth.

@@ -6,6 +6,8 @@ import { startSearch } from "./search.js";
 import { tempColor, windColor, gradient, UV } from "./scales.js";
 import { CHOICES, units, setUnit, unit, deg, metres, roughly, roughNumber, far, windNumber, snowAmount, rainAmount, snowNumber, rainNumber, depthIn, deep, pressure, clock, hourName } from "./units.js";
 import { moonAt, moonEvents, moonHeight, moonPhase, passage, sunAt } from "./moon.js";
+import { loadLifts, LIFTS, LIFT_PAGE } from "./lifts.js";
+import { liftPanel, liftCard, liftTag, LIFT_COLORS } from "./liftview.js";
 import { ring, skyCircle, moonFace, phaseName, chanceBars, trend, depthChart } from "./gfx.js";
 
 const resort = RESORTS[0];
@@ -149,6 +151,7 @@ function refreshNow() {
   const band = state.view.bands[state.band];
   fillMountain();
   document.querySelector(".ground").outerHTML = groundPart(band);
+  document.querySelector(".ground").inert = lifts.open;
   document.querySelector(".tilesec").outerHTML = nowPart(state.band);
 }
 const lastIndex = () => state.view.bands[0].hours.findLastIndex((h) => h.temp != null);
@@ -159,7 +162,7 @@ let span = SPANS[read("span")] ? +read("span") : 24;
 function fillTime(ahead) {
   const { bands, nowIndex } = state.view, hours = bands[0].hours.slice(nowIndex, Math.min(lastIndex(), nowIndex + span) + 1), { time } = hours[ahead], most = Math.max(1, hours.length - 1);
   const range = mountain.querySelector("#time"), words = ahead ? timeWords(time) : `Now, ${clock(time)}`;
-  mountain.querySelector("h2").textContent = ahead ? words : "The mountain now";
+  mountain.querySelector("h2").textContent = lifts.open ? "Lifts now" : ahead ? words : "The mountain now";
   mountain.querySelector(".when").textContent = words;
   mountain.querySelector(".tonow").disabled = !ahead;
   range.max = most;
@@ -197,10 +200,12 @@ const bandList = () => resort.bands.map((b, n) => {
 const options = (id, name, art, role, list) => `<details class="info options" data-options="${id}"><summary class="iconbtn" aria-label="${name}">${icon(art)}</summary>
   <div class="note" role="group" aria-label="${name}"><b>${name}</b>${list.map(([key, value, words]) => `<button role="${role}" data-set="${key}" data-value="${value}"><i></i>${words}</button>`).join("")}</div></details>`;
 mountain.innerHTML = `<div class="title"><h2>The mountain now</h2>${info("About the fog bars", '<div class="about"></div>')}</div>
+  ${resort.lifts ? `<button class="liftbtn" aria-pressed="false">${icon("lift")}<span>Lift status</span>${icon("close", "x")}</button>` : ""}
   <div class="scene">
     <button class="tag tag-zero"></button><button class="tag tag-snow"></button><div class="tag tag-wind"><button data-wind="open"></button><button data-wind="ground"></button></div>
     <button class="body" data-body="sun" hidden></button><button class="body" data-body="moon" hidden></button>
     <div class="bands">${bandList()}</div>
+    <div class="ltags"></div><div class="liftcard" hidden></div>
     <div class="views" hidden>
       <button class="iconbtn" data-look="1.25" aria-label="Closer">${icon("plus")}</button>
       <button class="iconbtn" data-look="0.8" aria-label="Farther">${icon("minus")}</button>
@@ -236,6 +241,67 @@ function unfold(open) {
   model?.draw();
 }
 let model = null; // the running 3D view
+
+/* ---- Lift status ---- */
+const lifts = { open: false, data: null, error: null, busy: false, picked: null };
+const liftBox = document.createElement("section");
+liftBox.className = "lifts";
+liftBox.setAttribute("aria-label", "Lift status");
+liftBox.inert = true;
+/** A moment as resort time, with the day when it isn't today. */
+function resortTime(iso) {
+  const time = localTime(resort.timezone, new Date(iso)), day = time.slice(0, 10);
+  return `${day === localTime(resort.timezone).slice(0, 10) ? "" : `${fmt(day, { weekday: "short", day: "numeric", month: "short" })}, `}${clock(time)} ${resort.clock}`;
+}
+/** The lifts with their live status. Without a sync every status is unknown, and the lasting facts still show. */
+function liftList() {
+  const list = lifts.data?.lifts ?? LIFTS.map((l) => ({ ...l, status: "UNKNOWN", open: null, close: null, comment: "", updatedAt: null }));
+  return Object.assign([...list], { source: LIFT_PAGE });
+}
+function drawLifts() {
+  const list = liftList(), focus = document.activeElement?.closest?.("[data-lift]"), where = focus?.closest(".lifts, .ltags, .liftcard");
+  const top = liftBox.scrollTop, chosen = list.find((l) => l.id === lifts.picked);
+  liftBox.innerHTML = liftPanel(list, lifts, resortTime);
+  liftBox.scrollTop = top;
+  const tags = mountain.querySelector(".ltags"), card = mountain.querySelector(".liftcard");
+  tags.innerHTML = list.map(liftTag).join("");
+  card.hidden = !chosen;
+  if (chosen) card.innerHTML = liftCard(chosen, resortTime);
+  model?.setLifts(list.map((l, i) => ({ ...l, color: LIFT_COLORS[l.status], dashed: l.status === "UNKNOWN", tag: tags.children[i] })), lifts.picked);
+  if (where) (where.querySelector(`[data-lift="${focus.dataset.lift}"]`) ?? mountain.querySelector(".liftbtn")).focus({ preventScroll: true });
+}
+const KEEP = 15 * 60e3; // how long a status still counts when the lift map can't be reached
+async function syncLifts() {
+  if (!lifts.open || state.tab !== "now" || state.searching || document.visibilityState !== "visible") return;
+  lifts.busy = true;
+  try { lifts.data = await loadLifts(); lifts.error = null; } catch (error) {
+    console.warn(error);
+    lifts.error = error;
+    if (lifts.data && Date.now() - Date.parse(lifts.data.syncedAt) > KEEP) lifts.data = null;
+  }
+  lifts.busy = false;
+  drawLifts();
+}
+/** Opens the lift view, or goes back to the weather. */
+function showLifts(open) {
+  lifts.open = open;
+  lifts.picked = null;
+  mountain.querySelector(".liftbtn").setAttribute("aria-pressed", open);
+  mountain.classList.toggle("lifting", open);
+  liftBox.parentElement?.classList.toggle("lifting", open);
+  for (const el of mountain.querySelectorAll(".bands, .time, .title .info, .views .options")) el.inert = open;
+  mountain.querySelector(".ltags").inert = !open;
+  liftBox.inert = !open;
+  document.querySelector(".ground").inert = open;
+  fillTime(shownIndex() - state.view.nowIndex);
+  if (open) syncLifts(); // marks it as busy first
+  drawLifts();
+  model?.openLifts(open);
+}
+const pickLift = (id) => { lifts.picked = id === lifts.picked ? null : id; drawLifts(); };
+mountain.querySelector(".scene").addEventListener("lift", (e) => pickLift(e.detail));
+setInterval(syncLifts, 61e3);
+document.addEventListener("visibilitychange", syncLifts);
 // What the person chose to see in it.
 const visible = { wind: ["arrows", "off"].find((v) => v === read("view:wind")) ?? "all", bodies: read("view:bodies") === "on", shade: read("view:shade") !== "off" };
 function drawSwitches() {
@@ -300,6 +366,8 @@ async function startModel() {
     model.theme(document.documentElement.dataset.theme);
     showParts();
     fillMountain();
+    drawLifts();
+    if (lifts.open) model.openLifts(true);
   } catch (error) { console.warn(error); } // no WebGL or no model: the labels stay a list
 }
 
@@ -482,10 +550,13 @@ function draw() {
   const inBar = focus?.closest(".segment") ? ".segment " : focus?.dataset.band ? ".bands " : "";
   const find = focus && (focus.dataset.day ? `[data-day="${focus.dataset.day}"]` : `${inBar}[data-band="${focus.dataset.band}"]`);
   $("app").innerHTML = `${state.stale ? '<p class="notice bad">Couldn’t reach the weather service. This is the last saved forecast.</p>' : ""}
-    ${state.tab === "now" ? `<div class="nowtop"><div id="mountain"></div>${groundPart(band)}</div>${nowPart(state.band)}`
+    ${state.tab === "now" ? `<div class="nowtop"><div id="mountain"></div><div class="side${lifts.open ? " lifting" : ""}">${groundPart(band)}</div></div>${nowPart(state.band)}`
       : `<section class="forecast" aria-label="Forecast">${altitudes()}${stripPart()}${daysPart(band)}</section>`}`;
   if (state.tab === "now") {
     $("mountain").replaceWith(mountain);
+    document.querySelector(".side").append(liftBox);
+    document.querySelector(".ground").inert = lifts.open;
+    syncLifts();
     fillMountain();
     if (!state.asked) { state.asked = true; startModel(); }
   }
@@ -680,6 +751,9 @@ $("app").addEventListener("click", (event) => {
     if (!open && resort.bands[state.band].folded) { state.band -= 1; refreshNow(); model?.follow(); } // the choice moves to the altitude that stays
     return unfold(open);
   }
+  if (event.target.closest(".liftbtn")) return showLifts(!lifts.open);
+  const lift = event.target.closest("[data-lift]");
+  if (lift) return pickLift(lift.dataset.lift ? +lift.dataset.lift : null);
   const choice = event.target.closest("[data-set]");
   if (choice) {
     const { set, value } = choice.dataset;
