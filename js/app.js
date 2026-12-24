@@ -201,7 +201,7 @@ const bandList = () => resort.bands.map((b, n) => {
 const options = (id, name, art, role, list) => `<details class="info options" data-options="${id}"><summary class="iconbtn" aria-label="${name}">${icon(art)}</summary>
   <div class="note" role="group" aria-label="${name}"><b>${name}</b>${list.map(([key, value, words]) => `<button role="${role}" data-set="${key}" data-value="${value}"><i></i>${words}</button>`).join("")}</div></details>`;
 mountain.innerHTML = `<div class="title"><h2>The mountain now</h2>${info("About the fog bars", '<div class="about"></div>')}</div>
-  ${resort.lifts && (LIFTS_ON_WEB || !location.hostname.endsWith("github.io")) ? `<button class="liftbtn" aria-pressed="false">${icon("lift")}<span>Lift status</span>${icon("close", "x")}</button>` : ""}
+  ${resort.lifts && (LIFTS_ON_WEB || !location.hostname.endsWith("github.io")) ? `<button class="liftbtn" aria-label="Lift status" aria-pressed="false">${icon("lift")}<span class="long">Lift status</span><span class="short">Lifts</span>${icon("close", "x")}</button>` : ""}
   <div class="scene solid loading">
     <div class="wait" role="status"></div>
     <button class="tag tag-zero"></button><button class="tag tag-snow"></button><div class="tag tag-wind"><button data-wind="open"></button><button data-wind="ground"></button></div>

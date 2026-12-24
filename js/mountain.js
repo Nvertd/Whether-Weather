@@ -413,7 +413,7 @@ export async function startMountain(box, resort, url, { step: busy = () => {}, p
   /** How far away the camera must be, and how far the picture must move, to fit the mountain as the first view shows it into the part of the box that is free: beside the labels, or nearly all of it in the lift view. */
   function fit(w, h) {
     const narrow = w < 600, left = lifted ? 0 : box.querySelector(".bands").offsetWidth + (narrow ? -12 : 40), right = lifted ? (narrow ? 4 : 0) : narrow ? 18 : 20; // on a phone only the chosen box is that wide, so the mountain can come closer
-    const [top, bottom] = lifted ? (narrow ? [42, 124] : [14, 24]) : narrow ? [14, 14] : [50, 50]; // the same above and below, so the middle is level with the middle of the labels
+    const [top, bottom] = lifted ? (narrow ? [42, 124] : [14, 24]) : narrow ? [8, 18] : [50, 50]; // the same above and below, so the middle is level with the middle of the labels
     const room = { w: w - left - right, h: h - top - bottom };
     const away = new T.Vector3(...MAP_VIEW).normalize(), was = camera.position.clone(), p = new T.Vector3(), wasZoom = camera.zoom;
     const points = shown.bodies && !lifted ? [...outline, domeTop] : outline;
