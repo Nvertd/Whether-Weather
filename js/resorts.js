@@ -1,7 +1,7 @@
 // One entry per resort. Add a resort here and the rest of the app follows.
 // Bands run from the lowest to the highest. `at` is the middle of the slopes: the weather
 // models have a grid of about 5 km, so one point serves the whole mountain and the
-// elevation of each band does the rest.
+// elevation of each band does the rest. A band's own `at` only places its label on the 3D model.
 export const RESORTS = [
   {
     id: "happo-one",
@@ -13,12 +13,13 @@ export const RESORTS = [
     seasonStart: "11-01", // the snowpack estimate starts from bare ground on this day
     seasonEnd: "06-30",
     main: 1400, // the lift station at the top of the main run: the page opens on it
+    model: "models/happo-one.glb", // 3D mountain: x east, z south, y altitude times the scale in its extras
     bands: [
-      { m: 760, name: "Happo", lift: "gondola base" },
-      { m: 1210, name: "Kitaone Kogen", lift: "Kitaone quad" },
-      { m: 1400, name: "Usagidaira", lift: "gondola top" },
-      { m: 1680, name: "Kurobishidaira", lift: "Alpen quad top" },
-      { m: 1831, name: "Happo-ike Sanso", lift: "Grat quad top" },
+      { m: 760, name: "Happo", lift: "gondola base", at: [36.70183, 137.83702] },
+      { m: 1210, name: "Kitaone Kogen", lift: "Kitaone quad", at: [36.71002, 137.81955] },
+      { m: 1400, name: "Usagidaira", lift: "gondola top", at: [36.6975, 137.81584] },
+      { m: 1680, name: "Kurobishidaira", lift: "Alpen quad top", at: [36.6983, 137.8064] },
+      { m: 1831, name: "Happo-ike Sanso", lift: "Grat quad top", at: [36.69697, 137.79927] },
     ],
     report: "https://www.happo-one.jp/en/", // the resort's own snow report
     // A Japan Meteorological Agency station: temperature, wind, precipitation and snow depth.

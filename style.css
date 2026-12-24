@@ -47,10 +47,6 @@ h2 { font-size: 1.375rem; font-weight: 800; letter-spacing: -.015em; line-height
 
 /* ---- Now, beside the mountain ---- */
 .first { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 48px; align-items: start; }
-.now { display: flex; align-items: center; gap: 20px; margin: 10px 0 14px; }
-.now b { color: var(--v); font-size: 5.5rem; font-weight: 800; letter-spacing: -.05em; line-height: .95; }
-.lead { font-size: 1.125rem; font-weight: 600; max-width: 34em; line-height: 1.75; }
-[data-theme="light"] .now b { color: color-mix(in oklab, var(--v) 35%, var(--ink)); }
 /* A colored value. The colors are light in both themes, so the text is always dark. */
 .chip { display: inline-block; min-width: 32px; padding: 0 5px; border-radius: 6px; background: var(--v); color: #202225; font-weight: 800; text-align: center; line-height: 1.5; }
 .p-snow { background: var(--snow); fill: var(--snow); stroke: var(--edge); box-shadow: inset 0 0 0 1px var(--edge); }
@@ -62,7 +58,7 @@ h2 { font-size: 1.375rem; font-weight: 800; letter-spacing: -.015em; line-height
 .card { border-radius: 18px; background: var(--surface); }
 
 /* ---- Small graphics ---- */
-.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 22px; }
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
 .tile { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 12px 14px; border-radius: 14px; background: var(--surface); }
 .tile.wide { grid-column: span 2; } .tile.full { grid-column: 1 / -1; }
 .tile h3 { font-size: .875rem; font-weight: 600; color: var(--muted); line-height: 1.3; }
@@ -95,25 +91,48 @@ h2 { font-size: 1.375rem; font-weight: 800; letter-spacing: -.015em; line-height
 .steps .at { opacity: 1; background: var(--v, var(--ink)); box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--ink); }
 .depth { display: block; height: 6px; margin: 3px 0 4px; border-radius: 3px; background: linear-gradient(var(--edge) 0 0) 0 / var(--w) 100% no-repeat, color-mix(in srgb, var(--line) 60%, transparent); }
 
-.mountain { background: var(--surface); border-radius: 18px; padding: 20px 12px 16px; }
-.mountain h2, .mountain > p { padding: 0 12px; }
-.mountain > p { margin-top: 12px; font-size: .9375rem; color: var(--muted); }
+/* ---- The mountain ---- */
+.mountain { margin-bottom: 36px; }
+.mountain > p { max-width: 90ch; margin-top: 10px; font-size: .9375rem; color: var(--muted); }
 .mountain > p b { color: var(--ink); white-space: nowrap; }
-.bands { margin-top: 10px; }
-.band { width: 100%; display: grid; grid-template-columns: 112px 62px minmax(0, 1fr) minmax(0, 1.45fr); align-items: center; gap: 12px; padding: 9px 12px; border-radius: 10px; transition: background .15s; }
+.mountain .credit { margin-top: 6px; font-size: .75rem; }
+.bands { display: grid; gap: 6px; margin-top: 12px; }
+.band { width: 100%; display: grid; grid-template-columns: 126px 48px minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 12px; padding: 7px 12px; border-radius: 12px; background: var(--surface); transition: background .15s; }
 .band:hover { background: var(--raise); }
-.band[aria-pressed="true"] { background: var(--line); }
-[data-theme="light"] .band[aria-pressed="true"] { background: #dbe2ee; }
+.band[aria-pressed="true"] { background: var(--raise); box-shadow: inset 0 0 0 2px var(--ink); }
 .band b { display: block; font-weight: 800; }
-.band small { display: block; font-size: .8125rem; color: var(--muted); line-height: 1.3; }
-.band[aria-pressed="true"] small { color: var(--ink); }
-.band .t { font-size: 1.375rem; font-weight: 700; }
+.band small { display: block; font-size: .8125rem; color: var(--muted); line-height: 1.25; }
+.band .t { font-size: 1.25rem; }
 .band .sky { display: flex; align-items: center; gap: 8px; font-size: .9375rem; font-weight: 600; line-height: 1.2; }
-.lineat { display: flex; align-items: center; gap: 10px; padding: 3px 12px; font-size: .8125rem; font-weight: 700; }
-.lineat::after { content: ""; flex: 1; border-top: 2px dashed var(--edge); }
+.leaders { display: none; }
+.tag { display: inline-block; padding: 2px 9px; border-radius: 7px; font-size: .8125rem; font-weight: 600; white-space: nowrap; }
+.tag b { font-weight: 800; }
+.tag-snow { background: var(--ink); color: var(--bg); }
+.tag-zero { background: var(--focus); color: var(--surface); }
+.windbox { display: flex; align-items: center; gap: 10px; font-size: .9375rem; font-weight: 700; }
+.compass { width: 60px; height: 60px; flex: none; }
+.compass circle { fill: none; stroke: var(--line); stroke-width: 2; }
+.compass text { fill: var(--ink); font-size: 11px; font-weight: 800; text-anchor: middle; }
+.compass .from { stroke: var(--muted); stroke-width: 1.5; stroke-linejoin: round; }
+.compass .rose { rotate: var(--turn, 0deg); transform-origin: 32px 32px; }
+
+/* With the 3D view running, everything lies over it. */
+.scene.solid { position: relative; height: 620px; margin-top: 8px; }
+.scene.solid canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; }
+.scene.solid canvas:active { cursor: grabbing; }
+.solid .leaders { display: block; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.leaders path { fill: none; stroke: var(--ink); stroke-width: 1.5; opacity: .55; }
+.leaders circle { fill: var(--surface); stroke: var(--ink); stroke-width: 2; }
+.leaders path.on { stroke-width: 2.5; opacity: 1; } .leaders circle.on { fill: var(--ink); stroke: var(--surface); }
+.solid .tag { position: absolute; left: 0; top: 0; pointer-events: none; }
+.solid .low { position: absolute; left: 0; bottom: 0; display: flex; align-items: center; gap: 16px; pointer-events: none; }
+.low .views { pointer-events: auto; }
+.solid .bands { position: absolute; right: 0; top: 0; width: 330px; height: 0; margin: 0; display: block; }
+.solid .band { position: absolute; left: 0; top: 0; grid-template-columns: minmax(0, 1fr) 46px 24px 116px; gap: 10px; transition: none; }
+.solid .band .sky span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.views { display: flex; background: var(--surface); border-radius: 10px; }
 
 /* ---- Snow on the ground ---- */
-.stack { display: grid; gap: 28px; }
 .ground { padding: 0 12px; }
 .ground h3 { font-size: 1rem; font-weight: 700; }
 .deeprow { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 24px; margin: 12px 0 18px; }
@@ -223,12 +242,21 @@ footer p { max-width: 68ch; margin-bottom: 12px; }
   body { padding: 0 16px 32px; }
   .top { padding: 16px 0; }
   .tools p { max-width: 5.5em; margin-right: 0; font-size: .8125rem; line-height: 1.25; }
-  .now b { font-size: 4.5rem; }
-  .icon.big { width: 60px; height: 60px; }
-  .mountain { margin: 0 -8px; padding-inline: 4px; }
-  .band { grid-template-columns: 82px 44px minmax(0, 1fr) minmax(0, 1.2fr); gap: 8px; padding-inline: 10px; }
+  .band { grid-template-columns: 92px 44px minmax(0, 1fr) minmax(0, 1fr); gap: 8px; padding-inline: 10px; }
   .band .sky { font-size: .8125rem; gap: 6px; }
   .band .t { font-size: 1.125rem; }
+  .scene.solid { height: 560px; margin-inline: -8px; }
+  .solid .bands { width: 134px; }
+  .solid .band { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 6px; padding: 6px 9px; }
+  .solid .band small, .solid .band .depth { display: none; }
+  .solid .band b { font-size: .875rem; }
+  .solid .band .t { font-size: .9375rem; text-align: right; }
+  .solid .band .sky { grid-area: 2 / 2; justify-self: end; } .solid .band .snowy { grid-area: 2 / 1; }
+  .solid .band .icon { width: 20px; height: 20px; }
+  .tag { font-size: .75rem; padding: 1px 7px; }
+  .solid .low { gap: 8px; }
+  .windbox { gap: 6px; font-size: .875rem; }
+  .compass { width: 48px; height: 48px; }
   .segment button { padding: 0 2px; font-size: .8125rem; }
   .segment small { font-size: .625rem; }
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; margin-inline: -8px; }

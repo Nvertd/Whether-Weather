@@ -22,6 +22,9 @@ To publish it, serve this folder from any static host.
 | `js/physics.js` | Rain or snow, new snow depth, snowpack, surface |
 | `js/model.js` | Raw answers to hours and days for each altitude |
 | `js/scales.js` | Temperature and wind colors |
+| `js/mountain.js` | The 3D mountain: labels, wind, snow line, freezing level |
+| `models/happo-one.glb` | The mountain model |
+| `vendor/three.js` | The parts of three.js 0.188 that `mountain.js` uses, bundled with esbuild |
 | `js/gfx.js` | Small graphics |
 | `js/app.js` | The page |
 
@@ -32,6 +35,12 @@ To publish it, serve this folder from any static host.
 - Japan Meteorological Agency, AMeDAS station 48141 (Hakuba, 701 m): recorded temperature, wind, precipitation and snow depth, every hour. These files serve JMA's own website and may change without notice. The forecast works without them.
 
 Hours before now show only what the station recorded. A missing reading stays empty and is never filled from the model. The station measures the amount of water, so rain, slush or snow is worked out from its temperature and humidity. There is no public hourly station on the mountain itself, and the resort's snow report can't be read by a page in the browser.
+
+## The 3D model
+
+x is east, z is south, and y is altitude in metres times `asset.extras.vertical_scale`. The nodes `terrain`, `base` and `runs` carry the snow line and the freezing level. Labels point at the `at` coordinates of each altitude in `js/resorts.js`. Without WebGL the same labels show as a list.
+
+The credits in the model's `asset.copyright` (Copernicus, OpenStreetMap, ESA WorldCover) must stay visible. The page shows them below the mountain.
 
 ## How the numbers are made
 

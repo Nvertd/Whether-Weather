@@ -72,8 +72,6 @@ const windChip = (v) => (v == null ? dash : chip(v, windColor, Math.round(v)));
 function nowPart(n) {
   const { bands, nowIndex, now, sun } = state.view;
   const band = bands[n], h = band.now, today = band.days[0], sunny = sun[state.view.today];
-  const [art, words] = sky(h.phase, h.code, h.day);
-  const total = today?.kind && [today.snowCm >= 0.05 && `${snowCm(today.snowCm)} of snow`, today.rainMm >= 0.1 && `${amount(today.rainMm, "mm")} of rain`].filter(Boolean).join(" and ");
 
   const uv = Math.round(Math.max(0, ...(today?.hours ?? []).map((x) => x.uv ?? 0)));
   const uvAt = UV.findIndex(([limit]) => uv < limit);
@@ -88,10 +86,6 @@ function nowPart(n) {
 
   return `<section aria-label="Now">
     <p class="muted">Now at ${metres(band.m)}, ${band.name} (${band.lift})</p>
-    <div class="now"><b style="--v:${tempColor(h.temp)}">${deg(h.temp)}</b>${icon(art, "big")}</div>
-    <p class="lead">${words}, ${hint("feels like", NOTES["Feels like"])} ${tempChip(h.feels)}</p>
-    <p class="lead">Rest of today: low ${tempChip(today?.low)} high ${tempChip(today?.high)}</p>
-    <p class="lead">${total ? `Still to come today: ${total}.` : "No more rain or snow expected today."}</p>
     <div class="tiles">
       ${tile("", "Wind", compass(h.dir, h.wind), `From ${from(h.dir)}. ${hint("Gusts")} ${windChip(h.gust)}`)}
       ${tile("wide", `${hint("Snow line")} and ${hint("freezing level", NOTES["Freezing level"])}`, heights({ base: bands[0].m, top: bands.at(-1).m, at: band.m, line: h.line, freezing: h.freezing }), "The dot is this altitude.")}
@@ -109,33 +103,66 @@ function nowPart(n) {
 }
 
 /* ---- The mountain and its snow ---- */
-function mountainPart() {
-  const { bands } = state.view;
-  const line = bands[0].now.line;
-  const marker = line == null ? "" : `<div class="lineat">Snow line ${line < bands[0].m ? "below the base" : near50(line)}</div>`;
+// This part is made once and then only filled again, because the 3D view lives in it.
+const mountain = document.createElement("section");
+mountain.className = "mountain";
+mountain.setAttribute("aria-label", "The mountain now");
+mountain.innerHTML = `<h2>The mountain now</h2>
+  <div class="scene">
+    <svg class="leaders" aria-hidden="true"></svg>
+    <div class="tag tag-zero"></div><div class="tag tag-snow"></div>
+    <div class="bands">${resort.bands.map((_, n) => `<button class="band" data-band="${n}"></button>`).reverse().join("")}</div>
+    <div class="low">
+    <div class="views" hidden>
+      <button class="iconbtn" data-look="1.25" aria-label="Closer">${icon("plus")}</button>
+      <button class="iconbtn" data-look="0.8" aria-label="Farther">${icon("minus")}</button>
+      <button class="iconbtn" data-look="home" aria-label="First view">${icon("home")}</button>
+    </div>
+    <div class="windbox"><svg class="compass" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="22"/><g class="rose"><text x="32" y="8">N</text><path class="from"/></g></svg><p></p></div>
+    </div>
+  </div>
+  <p class="about"></p><p class="credit"></p>`;
+let model = null; // the running 3D view
+
+function fillMountain() {
+  const { bands } = state.view, h = bands[state.band].now;
   const deepest = Math.max(20, ...bands.map((b) => b.snow.depth ?? 0));
-  let placed = false;
-  const rows = [];
-  for (let n = bands.length - 1; n >= 0; n--) {
-    const b = bands[n], h = b.now;
-    if (!placed && line >= b.m) { rows.push(marker); placed = true; }
-    const [art, words] = sky(h.phase, h.code, h.day);
-    const s = b.snow;
+  bands.forEach((b, n) => {
+    const [art, words] = sky(b.now.phase, b.now.code, b.now.day), s = b.snow;
     const ground = s.surface == null ? `<small>${snowCm(s.new24)} new in 24 h</small>`
       : `<b>${s.depth < 1 ? "No snow" : `~${deep(s.depth)} cm`}</b><i class="depth" style="--w:${((s.depth / deepest) * 100).toFixed(0)}%"></i><small>${s.depth < 1 ? "on the ground" : s.surface.label}</small>`;
-    rows.push(`<button class="band" data-band="${n}" aria-pressed="${n === state.band}">
-      <span><b>${metres(b.m)}</b><small>${b.name}</small></span>
-      <span class="t">${tempChip(h.temp)}</span>
+    const el = mountain.querySelector(`[data-band="${n}"]`);
+    el.setAttribute("aria-pressed", n === state.band);
+    el.innerHTML = `<span class="who"><b>${metres(b.m)}</b><small>${b.name}</small></span>
+      <span class="t">${tempChip(b.now.temp)}</span>
       <span class="sky">${icon(art)}<span>${words}</span></span>
-      <span>${ground}</span></button>`);
-  }
-  if (!placed) rows.push(marker);
+      <span class="snowy">${ground}</span>`;
+  });
+  const level = (cls, name, m, low) => {
+    const el = mountain.querySelector(cls);
+    el.hidden = m == null;
+    if (m != null) el.innerHTML = `${name} <b>${low ? "below the base" : near50(m)}</b>`;
+  };
+  level(".tag-snow", "Snow line", h.line, h.line < bands[0].m);
+  level(".tag-zero", "0 °C", h.freezing, h.freezing < bands[0].m);
+  const box = mountain.querySelector(".windbox");
+  box.querySelector("p").innerHTML = h.wind == null ? "" : `Wind from ${from(h.dir)} ${windChip(h.wind)} km/h`;
+  box.querySelector(".from").setAttribute("d", h.dir == null ? "" : "M32 23L24.500 9.500h15z");
+  box.querySelector(".from").setAttribute("transform", `rotate(${Math.round(h.dir ?? 0)} 32 32)`);
+  box.querySelector(".from").style.fill = windColor(h.wind);
   const m = state.station?.latest;
-  return `<section class="mountain" aria-label="The mountain now">
-    <h2>The mountain now</h2>
-    <div class="bands">${rows.join("")}</div>
-    <p>Depths by altitude are estimates for natural snow, so groomed runs with snowmaking can have more.${m ? ` Recorded in ${resort.station.name} (${metres(resort.station.m)}) at ${m.time}: <b>${m.depth} cm</b>.` : ""} See also the <a href="${resort.report}">resort’s own report</a>.</p>
-  </section>`;
+  mountain.querySelector(".about").innerHTML = `Depths by altitude are estimates for natural snow, so groomed runs with snowmaking can have more.${m ? ` Recorded in ${resort.station.name} (${metres(resort.station.m)}) at ${m.time}: <b>${m.depth} cm</b>.` : ""} See also the <a href="${resort.report}">resort’s own report</a>.`;
+  model?.update({ line: h.line, freezing: h.freezing, speed: h.wind, dir: h.dir });
+}
+async function startModel() {
+  try {
+    const { startMountain } = await import("./mountain.js");
+    model = await startMountain(mountain.querySelector(".scene"), resort, resort.model);
+    mountain.querySelector(".views").hidden = false;
+    mountain.querySelector(".credit").textContent = `${model.copyright} Heights are exaggerated.`;
+    model.theme(document.documentElement.dataset.theme);
+    fillMountain();
+  } catch (error) { console.warn(error); } // no WebGL or no model: the labels stay a list
 }
 
 function groundPart(band) {
@@ -302,8 +329,12 @@ function draw() {
   const inBar = focus?.closest(".segment") ? ".segment " : focus?.dataset.band ? ".bands " : "";
   const find = focus && (focus.dataset.day ? `[data-day="${focus.dataset.day}"]` : `${inBar}[data-band="${focus.dataset.band}"]`);
   $("app").innerHTML = `${state.stale ? '<p class="notice bad">Couldn’t reach the weather service. This is the last saved forecast.</p>' : ""}
-    <div class="first">${nowPart(state.band)}<div class="stack">${mountainPart()}${groundPart(band)}</div></div>
+    <div id="mountain"></div>
+    <div class="first">${nowPart(state.band)}${groundPart(band)}</div>
     <section class="forecast" aria-label="Forecast">${altitudes()}${stripPart()}${daysPart(band)}</section>`;
+  $("mountain").replaceWith(mountain);
+  fillMountain();
+  if (!model && !state.asked) { state.asked = true; startModel(); }
   for (const el of document.querySelectorAll(".hours:not([hidden])")) {
     if (scrolls.has(el.id)) el.scrollLeft = scrolls.get(el.id); else toNow(el);
   }
@@ -393,9 +424,12 @@ $("theme").addEventListener("click", () => {
   document.documentElement.dataset.theme = theme;
   save("theme", theme);
   drawTheme();
+  model?.theme(theme);
 });
 $("app").addEventListener("click", (event) => {
   if (event.target.closest("#again")) return load(true);
+  const look = event.target.closest("[data-look]");
+  if (look) return model.look(look.dataset.look === "home" ? "home" : +look.dataset.look);
   const band = event.target.closest("[data-band]"), day = event.target.closest("[data-day]");
   if (band) {
     state.band = +band.dataset.band;
