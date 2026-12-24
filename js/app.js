@@ -2,6 +2,7 @@ import { RESORTS } from "./resorts.js";
 import { loadForecast, loadSeason, loadRecorded, localTime, addDays } from "./api.js";
 import { build, recordedHour } from "./model.js";
 import { icon, sky } from "./icons.js";
+import { startSearch } from "./search.js";
 import { tempColor, windColor, gradient, UV } from "./scales.js";
 import { CHOICES, units, setUnit, unit, deg, metres, roughly, roughNumber, far, windNumber, snowAmount, rainAmount, snowNumber, rainNumber, depthIn, deep, pressure, clock, hourName } from "./units.js";
 import { moonEvents, moonHeight } from "./moon.js";
@@ -20,6 +21,7 @@ const state = {
   band: savedBand < 0 ? bandAt(resort.main) : savedBand,
   open: new Set(), // the days that are unfolded
   tab: location.hash === "#forecast" ? "forecast" : "now",
+  searching: false, // the page of resorts is open
   scrolls: new Map(), // how far each table of hours is scrolled
   view: null, station: null, // the recorded hours, once they are in
   at: 0, stale: false,
@@ -363,11 +365,15 @@ const altitudes = () => `<div class="bar"><div class="segment" role="group" aria
   `<button data-band="${n}" aria-pressed="${n === state.band}">${metres(b.m)}<small>${b.name}</small></button>`).join("")}</div></div>`;
 
 /* ---- Drawing ---- */
+/** Remembers how far the tables are scrolled. A hidden table has lost its place, so it doesn't count. */
+function keepScrolls() {
+  if ($("strip") && !state.searching) state.scrolls = new Map([...document.querySelectorAll(".hours:not([hidden])")].map((el) => [el.id, el.scrollLeft]));
+}
 function draw() {
-  if (!state.view) return;
+  if (!state.view || state.searching) return; // closing the search page draws again
   hideTip();
   const band = state.view.bands[state.band];
-  if ($("strip")) state.scrolls = new Map([...document.querySelectorAll(".hours:not([hidden])")].map((el) => [el.id, el.scrollLeft]));
+  keepScrolls();
   const { scrolls } = state;
   const focus = document.activeElement?.closest?.("[data-band], [data-day]");
   const inBar = focus?.closest(".segment") ? ".segment " : focus?.dataset.band ? ".bands " : "";
@@ -390,7 +396,7 @@ function draw() {
 }
 /** Shows one of the two tabs. */
 function showTab(name) {
-  if ($("strip")) state.scrolls = new Map([...document.querySelectorAll(".hours:not([hidden])")].map((el) => [el.id, el.scrollLeft]));
+  keepScrolls();
   state.tab = name;
   for (const tab of document.querySelectorAll("[role=tab]")) {
     const on = tab.dataset.tab === name;
@@ -488,7 +494,8 @@ async function load(force = false) {
   }
 }
 
-$("resort").textContent = resort.name;
+$("resort").innerHTML = `${resort.name}${icon("chevron")}`;
+$("resort").setAttribute("aria-label", `${resort.name}, choose another resort`);
 $("refresh").innerHTML = icon("refresh");
 drawTheme();
 $("settings").firstElementChild.innerHTML = icon("gear");
@@ -507,6 +514,33 @@ $("units").addEventListener("click", (event) => {
   $("units").querySelector(`[data-unit="${key}"][data-value="${value}"]`).focus();
   draw();
 });
+
+/* ---- The page of resorts ---- */
+let place = 0; // how far the weather was scrolled
+const search = startSearch($("search"), (id) => {
+  // With more than one resort, a new `id` has to load that resort here.
+  if (history.state?.resorts) { history.back(); return; }
+  try { history.replaceState(null, "", location.pathname + location.search); } catch { /* not allowed in some previews */ }
+  showSearch(false);
+});
+function showSearch(on) {
+  if (on === state.searching) return;
+  if (on) { keepScrolls(); place = scrollY; hideTip(); }
+  state.searching = on;
+  $("search").hidden = !on;
+  $("page").hidden = on;
+  if (on) { scrollTo(0, 0); search.open(); return; }
+  $("strip")?.remove(); // its place is already kept
+  draw();
+  scrollTo(0, place);
+  $("resort").focus({ preventScroll: true });
+}
+$("resort").addEventListener("click", () => {
+  try { history.pushState({ resorts: true }, "", "#resorts"); } catch { /* not allowed in some previews */ }
+  showSearch(true);
+});
+addEventListener("popstate", () => showSearch(Boolean(history.state?.resorts)));
+if (location.hash === "#resorts") showSearch(true);
 
 $("refresh").addEventListener("click", () => load(true));
 $("theme").addEventListener("click", () => {

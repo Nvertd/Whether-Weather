@@ -61,6 +61,22 @@ h2 { font-size: 1.375rem; font-weight: 800; letter-spacing: -.015em; line-height
 .unit .segment { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 3px; }
 .unit .segment button { min-height: 38px; padding: 0 4px; font-size: .875rem; }
 .title { display: flex; align-items: center; gap: 4px; }
+h1 button { white-space: nowrap; display: flex; align-items: center; gap: 4px; min-height: 36px; font-weight: 800; letter-spacing: inherit; border-radius: 8px; }
+h1 button .icon { color: var(--muted); margin-top: 3px; } h1 button:hover .icon { color: var(--ink); }
+/* ---- The page of resorts ---- */
+#search { max-width: 640px; margin: 0 auto; padding: 24px 0; }
+.searchtop { display: flex; align-items: center; gap: 4px; margin-left: -10px; }
+.searchbox { display: flex; align-items: center; gap: 10px; margin: 16px 0 4px; padding: 0 14px; border-radius: 12px; background: var(--surface); color: var(--muted); }
+.searchbox:focus-within { box-shadow: inset 0 0 0 2px var(--focus); }
+.searchbox input { flex: 1; min-width: 0; min-height: 52px; border: 0; outline: 0; background: none; color: var(--ink); font: inherit; font-weight: 600; }
+.searchbox input::placeholder { color: var(--muted); opacity: 1; }
+.found h2 { margin: 24px 0 8px; font-size: 1rem; color: var(--muted); } .found .notice { margin-top: 20px; }
+.found ul { list-style: none; padding: 0; overflow: hidden; } .found li + li { border-top: 1px solid var(--line); }
+.place { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; padding: 10px 18px; }
+button.place:hover { background: var(--raise); } button.place:focus-visible { outline-offset: -3px; }
+.place b { display: block; font-weight: 800; } .place small { color: var(--muted); font-size: .875rem; }
+.place .go { rotate: -90deg; color: var(--muted); }
+.soon b { color: var(--muted); } .soon em { flex: none; padding: 2px 9px; border-radius: 7px; background: var(--raise); color: var(--muted); font-style: normal; font-size: .8125rem; font-weight: 700; }
 .title { position: relative; } .title .info { position: static; }
 /* A colored value. The colors are light in both themes, so the text is always dark. */
 .chip { display: inline-block; min-width: 32px; padding: 0 5px; border-radius: 6px; background: var(--v); color: #202225; font-weight: 800; text-align: center; line-height: 1.5; }
@@ -272,8 +288,9 @@ footer p { max-width: 68ch; margin-bottom: 12px; }
 }
 @media (max-width: 520px) {
   body { padding: 0 16px 32px; }
-  .top { padding: 16px 0; }
-  .tools p { max-width: 5.5em; margin-right: 0; font-size: .8125rem; line-height: 1.25; }
+  .top { padding: 16px 0; align-items: start; gap: 4px; }
+  .tools { flex: 0 0 132px; flex-wrap: wrap; gap: 0; justify-content: end; }
+  .tools p { order: 1; margin: 0; white-space: nowrap; font-size: .8125rem; }
   .band { grid-template-columns: 92px 44px minmax(0, 1fr) minmax(0, 1fr); gap: 8px; padding-inline: 10px; }
   .band .sky { font-size: .8125rem; gap: 6px; }
   .band .t { font-size: 1.125rem; }
@@ -297,4 +314,5 @@ footer p { max-width: 68ch; margin-bottom: 12px; }
   .ground { padding: 0; }
   .forecast .card { margin-inline: -8px; }
 }
+@media (max-width: 360px) { h1 { font-size: 1.5rem; } .unit { grid-template-columns: 82px minmax(0, 1fr); gap: 8px; } .unit .segment { grid-auto-columns: minmax(auto, 1fr); } .unit .segment button { padding: 0 2px; font-size: .8125rem; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }

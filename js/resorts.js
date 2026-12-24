@@ -8,6 +8,7 @@ export const RESORTS = [
   {
     id: "happo-one",
     name: "Happo One",
+    also: "Hakuba Happo-one 八方尾根", // other names that the search finds
     place: "Hakuba, Nagano, Japan",
     at: [36.7022, 137.8333],
     timezone: "Asia/Tokyo",
@@ -30,4 +31,13 @@ export const RESORTS = [
     // A Japan Meteorological Agency station: temperature, wind, precipitation and snow depth.
     station: { id: "48141", name: "Hakuba village", m: 701 },
   },
+];
+
+// Resorts without data yet. The search page lists them as not available.
+export const SOON = [
+  { name: "Hakuba Goryu", place: "Hakuba, Nagano, Japan", also: "白馬五竜" },
+  { name: "Hakuba Iwatake", place: "Hakuba, Nagano, Japan", also: "白馬岩岳" },
+  { name: "Nozawa Onsen", place: "Nozawaonsen, Nagano, Japan", also: "野沢温泉" },
+  { name: "Madarao", place: "Iiyama, Nagano, Japan", also: "Madarao Kogen Mountain 斑尾高原" },
+  { name: "Sapporo Teine", place: "Sapporo, Hokkaido, Japan", also: "札幌 サッポロテイネ" },
 ];
