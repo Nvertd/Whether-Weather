@@ -254,12 +254,11 @@ export async function startMountain(box, resort, url) {
   function place2d() {
     const H = box.clientHeight, blown = Object.values(arrows).filter((a) => a.group.visible);
     const right = box.clientWidth, list = box.querySelector(".bands"), left = list.offsetLeft + list.offsetWidth + 4, taken = []; // the boxes cover what is left of them
-    if (blown.length) { // one label for both winds, just above the upper arrow and beside any station it would hide
+    if (blown.length) { // one label for both winds, always just above the upper arrow, over the lines and dots
       const upper = blown.reduce((a, b) => (b.group.position.y > a.group.position.y ? b : a)), el = box.querySelector(".tag-wind"), w = el.offsetWidth, h = el.offsetHeight;
       const edge = [[0, 0, -290], [0, 112, -30], [0, 38, 300]].map((v) => screen(upper.group.localToWorld(new T.Vector3(...v))));
       const y = Math.max(0, Math.min(...edge.map((e) => e[1])) - h - 10), room = right - (y < 185 ? 50 : 0) - w;
-      let x = Math.min(room, screen(upper.group.position)[0] - w / 2);
-      for (const { dot } of pins()) if (dot[0] > x - 8 && dot[0] < x + w + 8 && dot[1] > y - 8 && dot[1] < y + h + 8) x = dot[0] + 7 <= room + 1 ? dot[0] + 7 : dot[0] - w - 12;
+      const x = Math.min(room, screen(upper.group.position)[0] - w / 2);
       el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
       taken.push({ x, y, w, h });
       for (const { group } of blown) { const [ax, ay] = screen(group.position), r = Math.hypot(edge[0][0] - edge[2][0], edge[0][1] - edge[2][1]) / 2; taken.push({ x: ax - r, y: ay - 12, w: 2 * r, h: 24 }); }
