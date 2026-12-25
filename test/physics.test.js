@@ -120,3 +120,18 @@ test("the snow on the ground can be read at any hour, with what fell before it",
   assert.deepEqual([depth, new24, new72], [100, 24, 31]);
   assert.equal(snowAt(band, 5).new24, 0);
 });
+
+test("the reason for the surface is true in every case", () => {
+  const cold = (n, more) => Array.from({ length: n }, () => ({ temp: -6, snowCm: 0, rainMm: 0, wind: 5, ...more }));
+  const at = (list, depth = () => 80) => surface(list, list.map((_, i) => depth(i)), list.length - 1);
+  const thaw = [...cold(100), ...cold(3, { temp: 4 })];
+  assert.equal(at([...thaw, ...cold(10)]).label, "Hard or icy");
+  assert.equal(at([...thaw, ...cold(10, { temp: 0 })]).label, "Damp snow"); // it never froze
+  assert.equal(at([...thaw, ...cold(10), ...cold(3, { temp: 0 })]).label, "Hard or icy"); // it froze before
+  assert.equal(at([...thaw, ...cold(10, { snowCm: 1 })]).label, "New snow on a hard layer");
+  assert.equal(at([...thaw, ...cold(10, { snowCm: 1, temp: 0 })]).label, "New snow on damp snow");
+  assert.equal(at([...thaw, ...cold(10, { snowCm: 1 })], (i) => (i > 102 ? 10 : 0)).label, "Soft new snow, thin cover"); // the warm hours came before the snow
+  assert.equal(at([...cold(100), ...cold(20, { snowCm: 1, temp: -0.5 })]).label, "Deep new snow");
+  assert.equal(at([...cold(100), ...cold(20, { snowCm: 1 })]).label, "Powder");
+  assert.equal(at([...cold(80, { snowCm: 1 }), ...cold(1, { temp: 4 }), ...cold(20, { snowCm: 1 })]).cm, 20); // what thawed doesn't count
+});

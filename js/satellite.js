@@ -74,12 +74,12 @@ async function band(url, level, box) {
 /** Brightness on screen, 0 to 255. Sunlit snow reaches 1.2, so the top is set above 1 to keep its shape visible. */
 export const tone = (value) => 255 * Math.min(1, Math.max(0, (value / 1e4 - 0.02) / 1.23)) ** (1 / 1.4);
 
-/** The newest pictures of the map square, newest first. */
-async function list(square) {
+/** The newest pictures of the map square, newest first, all or only those with less cloud cover than `most` percent. */
+async function list(square, most) {
   const res = await fetch(LIST, {
     method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({
-      collections: ["sentinel-2-l2a"], query: { "grid:code": { eq: `MGRS-${square}` } }, limit: 6, sortby: [{ field: "properties.datetime", direction: "desc" }],
+      collections: ["sentinel-2-l2a"], query: { "grid:code": { eq: `MGRS-${square}` }, ...(most && { "eo:cloud_cover": { lt: most } }) }, limit: 6, sortby: [{ field: "properties.datetime", direction: "desc" }],
       fields: { include: ["id", "properties.datetime", "properties.eo:cloud_cover", "properties.earthsearch:boa_offset_applied"], exclude: ["assets", "links", "geometry", "bbox"] },
     }),
   });
@@ -106,13 +106,13 @@ export function frameOf({ origin: [lat0, lon0], perDegree: [perLat, perLon], vie
   };
 }
 
-/** Draws the newest picture on the canvas and tells when it was taken. Gives null if the newest ones don't cover the resort. */
-export async function newest(canvas, space, fine) {
+/** Draws the newest picture on the canvas and tells when it was taken. Gives null if the newest ones don't cover the resort. With `most`, only pictures with less cloud cover than that count. */
+export async function newest(canvas, space, fine, most) {
   const { square } = space, zone = +square.slice(0, 2), [west, north] = CORNER[square], frame = frameOf(space);
   const [a, b, c, d] = [[0, 0], [1, 0], [0, 1], [1, 1]].map((p) => { const [e, n] = utm(...frame.ground(p), zone); return [(e - west) / 10, (north - n) / 10]; }); // in dots of 10 m
   const [x0, x1, y0, y1] = [0, 1].flatMap((k) => { const v = [a, b, c, d].map((p) => p[k]); return [Math.floor(Math.min(...v) / 2) * 2 - 2, Math.ceil(Math.max(...v) / 2) * 2 + 2]; });
   const box = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
-  for (const { id, properties: about } of await list(square)) {
+  for (const { id, properties: about } of await list(square, most)) {
     const [, , day] = id.split("_");
     const url = `${FILES}/${zone}/${square[2]}/${square.slice(3)}/${day.slice(0, 4)}/${+day.slice(4, 6)}/${id}`, level = fine ? 0 : 1;
     const colors = await Promise.all(["B04", "B03", "B02"].map((name) => band(`${url}/${name}.tif`, level, box)));

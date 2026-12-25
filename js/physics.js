@@ -85,34 +85,37 @@ export function snowpack(hours) {
 const sum = (list, key) => list.reduce((total, h) => total + (h[key] ?? 0), 0);
 
 /**
- * What the surface is probably like at hour `i`.
- * Looks back a week for the last thaw or rain, and at what fell since.
+ * What the surface is probably like at hour `i`, with the reason in words: `why`, where # stands for `cm`.
+ * Looks back a week for the last thaw or rain on the snow, and at what fell since. `thin` is set when little lies on the ground.
+ * The words also show for hours ahead, so they don't say "now".
  */
 export function surface(hours, depths, i) {
   const depth = depths[i];
   if (depth == null) return null;
-  if (depth < 1) return { key: "bare", label: "Bare ground", why: "No lasting snow in the estimate." };
+  if (depth < 1) return { key: "bare", label: "Bare ground", why: "By this estimate, no natural snow is left on the ground." };
 
-  const from = Math.max(0, i - 167);
-  const week = hours.slice(from, i + 1);
-  const now = hours[i];
-  const recent = week.slice(-6);
-  const wetHour = (h) => h.temp > 1 || h.rainMm >= 0.3;
+  const from = Math.max(0, i - 167), week = hours.slice(from, i + 1), now = hours[i];
+  const lay = (j) => (depths[from + j - 1] ?? 0) >= 1; // a warm hour before the snow came changes nothing
   let thaw = -1;
-  for (let j = week.length - 1; j >= 0; j--) if (wetHour(week[j])) { thaw = j; break; }
-  const sinceThaw = sum(week.slice(thaw + 1), "snowCm");
-  const new48 = sum(week.slice(-48), "snowCm");
+  for (let j = week.length - 1; j >= 0; j--) if ((week[j].temp > 1 || week[j].rainMm >= 0.3) && lay(j)) { thaw = j; break; }
+  const since = week.slice(thaw + 1), sinceThaw = sum(since, "snowCm"), froze = since.some((h) => h.temp != null && h.temp < -1);
+  const fresh = since.slice(-48), new48 = sum(fresh, "snowCm"); // only what has not thawed
+  const cold = fresh.every((h) => h.temp == null || h.temp <= -2);
   const windy = week.slice(-24).filter((h) => h.wind >= 35).length >= 4;
 
   let out;
-  if (sum(recent, "rainMm") >= 1) out = { key: "wet", label: "Wet snow", why: "Rain fell on it in the last 6 hours." };
-  else if (now.temp > 0.5) out = { key: "wet", label: "Soft, wet snow", why: "The air is above freezing now." };
-  else if (thaw >= 0 && sinceThaw < 5 && now.temp < -1) out = { key: "icy", label: "Hard or icy", why: "It thawed or rained this week, then froze again with little new snow since." };
-  else if (thaw >= 0 && sinceThaw < 15) out = { key: "crust", label: "New snow on a crust", cm: sinceThaw, why: "# fell since the last thaw or rain." };
-  else if (new48 >= 15 && windy) out = { key: "wind", label: "Wind-blown new snow", cm: new48, why: "# fell in 48 hours, with strong wind." };
-  else if (new48 >= 15) out = { key: "powder", label: "Powder", cm: new48, why: "# fell in 48 hours, and it stayed cold." };
-  else if (new48 >= 5) out = { key: "soft", label: "Soft new snow", cm: new48, why: "# fell in 48 hours, over a cold base." };
-  else out = { key: "packed", label: "Packed snow", why: "Cold all week, with little new snow in 48 hours." };
-  if (depth < 20) out = { ...out, label: `${out.label}, thin cover` };
-  return out;
+  if (sum(week.slice(-6), "rainMm") >= 1) out = { key: "wet", label: "Wet snow", why: "Rain in the past 6 hours has made the snow wet and heavy." };
+  else if (now.temp > 0.5) out = { key: "wet", label: "Soft, wet snow", why: "The air is above freezing, so the top of the snow is melting." };
+  else if (thaw >= 0 && sinceThaw < 5) out = froze
+    ? { key: "icy", label: "Hard or icy", cm: sinceThaw, why: `Warm air or rain wet the snow in the past week, and then it froze. ${sinceThaw >= 0.1 ? "Only # of new snow covers it." : "No new snow covers it."}` }
+    : { key: "damp", label: "Damp snow", why: "Warm air or rain wet the snow in the past week, and it has not been cold enough since to freeze hard." };
+  else if (thaw >= 0 && sinceThaw < 15) out = froze
+    ? { key: "crust", label: "New snow on a hard layer", cm: sinceThaw, why: "# of new snow covers older snow that got wet and then froze." }
+    : { key: "damp", label: "New snow on damp snow", cm: sinceThaw, why: "# of new snow covers older snow that got wet and has not frozen hard." };
+  else if (new48 >= 15 && windy) out = { key: "wind", label: "Wind-blown new snow", cm: new48, why: "# fell in the past 48 hours. Strong wind has probably moved it, so expect deep and bare spots." };
+  else if (new48 >= 15 && cold) out = { key: "powder", label: "Powder", cm: new48, why: "# fell in the past 48 hours, and the cold has kept it light and dry." };
+  else if (new48 >= 15) out = { key: "soft", label: "Deep new snow", cm: new48, why: "# fell in the past 48 hours. It was close to freezing, so the snow is heavier than powder." };
+  else if (new48 >= 5) out = { key: "soft", label: "Soft new snow", cm: new48, why: "# fell in the past 48 hours and has not thawed." };
+  else out = { key: "packed", label: "Firm, dry snow", why: "Little new snow fell in the past 48 hours. The snow on top has not thawed and has had time to settle." };
+  return depth < 20 ? { ...out, label: `${out.label}, thin cover`, thin: true } : out;
 }

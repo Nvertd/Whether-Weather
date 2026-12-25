@@ -61,19 +61,8 @@ const NOTES = {
   "UV index": "How fast the sun burns skin. Snow reflects much of it, so slopes get more than this number.",
   "Estimated": "Worked out from this season’s snowfall, warmth and rain at this altitude. Natural snow only.",
 };
-const SURFACES = {
-  bare: "Not enough natural snow to stay on the ground.",
-  wet: "Warm or rained-on snow. It is heavy, slow and grabs at skis.",
-  icy: "Thawed snow that froze again. It is hard and fast, with little grip.",
-  crust: "Fresh snow over a frozen layer. Edges can break through to the hard layer.",
-  wind: "New snow that the wind has packed or moved. Depth varies a lot over short distances.",
-  powder: "Deep, cold, light snow that has not thawed.",
-  soft: "A little cold new snow over a firm base.",
-  packed: "Older cold snow that has settled and firmed up.",
-};
 const hint = (label, note = NOTES[label]) => `<button type="button" class="hint" data-tip="${note}">${label}</button>`;
 const KEY = '<span class="colors"><span><i class="p-snow"></i>Snow</span><span><i class="p-mix"></i>Slush</span><span><i class="p-rain"></i>Rain</span></span>'; // what the bars are
-const surfaceName = (s) => hint(s.label, SURFACES[s.key]);
 const tens = (v) => Math.round(v / 10) * 10; // the fog estimate is no finer than this
 const chip = (v, color, text) => `<span class="chip" style="--v:${color(v)}">${text}</span>`;
 const tempChip = (v) => (v == null ? dash : chip(v, tempColor, deg(v)));
@@ -461,7 +450,7 @@ function groundPart(band) {
     <p class="muted at">${isNow ? "" : `${timeWords(hours[at].time)}, forecast. `}${metres(band.m)}, ${band.name}</p>
     <div class="deeprow">
       <p class="deep">${snowNumber(s.new24)} <small>${unit("snow")}</small><button class="est" data-tip="All amounts here are estimates. ${NOTES.Estimated}" aria-label="About these amounts">${icon("info")}</button></p>
-      ${s.surface ? `<div><h3>${surfaceName(s.surface)}</h3><p class="muted">${s.surface.why.replace("#", snowAmount(Math.round(s.surface.cm ?? 0)))}</p></div>`
+      ${s.surface ? `<div><h3>${s.surface.label}</h3><p class="muted">${s.surface.why.replace("#", snowAmount(s.surface.cm ?? 0))}${s.surface.thin ? ` Less than ${snowAmount(20)} of natural snow lies on the ground.` : ""}</p></div>`
         : "<p class=\"muted\">The season’s past weather didn’t load, so there is no depth estimate. Refresh to try again.</p>"}
     </div>
     <h3>Snow over the past</h3>

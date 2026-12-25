@@ -1,16 +1,16 @@
 import { RESORTS } from "./resorts-eb49f47b33.js";
-import { loadForecast, loadSeason, loadSpread, loadRecorded, localTime, addDays } from "./api-5d78f5d1f5.js";
-import { build, recordedHour, snowAt } from "./model-ca7f9724e7.js";
+import { loadForecast, loadSeason, loadSpread, loadRecorded, localTime, addDays } from "./api-c8f4567d14.js";
+import { build, recordedHour, snowAt } from "./model-cd9463d8a7.js";
 import { icon, sky } from "./icons-9f43e7ba7b.js";
 import { startSearch } from "./search-87bc7511bf.js";
 import { load as loadPacked } from "./pack-a146277cbe.js";
 import { keepFiles } from "./saving-ab4c956d64.js";
 import { tempColor, windColor, tempInk, windInk, UV } from "./scales-3eaec5557d.js";
-import { CHOICES, units, setUnit, unit, deg, metres, roughly, roughNumber, far, windNumber, snowAmount, rainAmount, snowNumber, rainNumber, depthIn, deep, pressure, clock, hourName } from "./units-ac0e581982.js";
+import { CHOICES, units, setUnit, unit, deg, metres, roughly, roughNumber, far, windNumber, snowAmount, rainAmount, snowNumber, rainNumber, depthIn, deep, clock, hourName } from "./units-13b6626c57.js";
 import { moonEvents, moonHeight, moonPhase, sunAt, sunPath } from "./moon-492f299088.js";
 import { loadLifts, LIFTS, LIFT_PAGE } from "./lifts-79c71b9d5a.js";
-import { liftPanel, liftCard, liftTag, liftTimes, showing, LIFT_COLORS } from "./liftview-23909bc47c.js";
-import { ring, skyCircle, moonFace, phaseName, chanceBars, trend, depthChart } from "./gfx-fa5ed6f450.js";
+import { liftPanel, liftCard, liftTag, liftTimes, showing, LIFT_COLORS } from "./liftview-ce7f225638.js";
+import { ring, skyCircle, moonFace, phaseName, chanceBars, depthChart } from "./gfx-cc0a52adf8.js";
 
 const resort = RESORTS[0];
 const LOOK_BACK = 4; // hours before now that the hourly view opens on
@@ -59,22 +59,10 @@ const NOTES = {
   get "Freezing level"() { return `The altitude where the air near the ground is ${deg(0)}, worked out from the temperatures at the altitudes shown. It is not the temperature of the soil or the snow. Above it the air is below freezing, and snow can melt below it.`; },
   get Visibility() { return `How far you can see, as one value for the whole resort. It is forecast separately from the fog chance, so the two can disagree. Falling snow and rain shorten it too. Under ${far(200)} you can’t make out the next marker pole.`; },
   "UV index": "How fast the sun burns skin. Snow reflects much of it, so slopes get more than this number.",
-  "Pressure": "Air pressure at sea level. Falling often means bad weather is coming, rising that it clears.",
   "Estimated": "Worked out from this season’s snowfall, warmth and rain at this altitude. Natural snow only.",
-};
-const SURFACES = {
-  bare: "Not enough natural snow to stay on the ground.",
-  wet: "Warm or rained-on snow. It is heavy, slow and grabs at skis.",
-  icy: "Thawed snow that froze again. It is hard and fast, with little grip.",
-  crust: "Fresh snow over a frozen layer. Edges can break through to the hard layer.",
-  wind: "New snow that the wind has packed or moved. Depth varies a lot over short distances.",
-  powder: "Deep, cold, light snow that has not thawed.",
-  soft: "A little cold new snow over a firm base.",
-  packed: "Older cold snow that has settled and firmed up.",
 };
 const hint = (label, note = NOTES[label]) => `<button type="button" class="hint" data-tip="${note}">${label}</button>`;
 const KEY = '<span class="colors"><span><i class="p-snow"></i>Snow</span><span><i class="p-mix"></i>Slush</span><span><i class="p-rain"></i>Rain</span></span>'; // what the bars are
-const surfaceName = (s) => hint(s.label, SURFACES[s.key]);
 const tens = (v) => Math.round(v / 10) * 10; // the fog estimate is no finer than this
 const chip = (v, color, text) => `<span class="chip" style="--v:${color(v)}">${text}</span>`;
 const tempChip = (v) => (v == null ? dash : chip(v, tempColor, deg(v)));
@@ -105,6 +93,14 @@ function sunAndMoon(now, real) {
   };
 }
 
+const tile = (cls, name, picture, text) => `<div class="tile ${cls}"><h3>${name}</h3>${picture}<p>${text}</p></div>`;
+/** The chance of rain or snow from the shown hour on. It goes under the snow. */
+function chancePart(band, at) {
+  const next = band.hours.slice(at, Math.min(lastIndex() + 1, at + 12)), h = next[0];
+  const span = next.length === 12 ? "next 12 hours" : next.length > 1 ? `last ${next.length} hours of the forecast` : "last hour of the forecast";
+  return tile("", `${hint("Chance", NOTES.Chance)} of rain or snow, ${span}`, KEY + chanceBars(next), `${h.chance ?? dash}% ${at === state.view.nowIndex ? "now" : `at ${clock(h.time)}`}, up to ${Math.max(0, ...next.map((x) => x.chance ?? 0))}%`);
+}
+
 function nowPart(n) {
   const { bands, nowIndex, now, sun, today } = state.view, at = shownIndex(), isNow = at === nowIndex;
   const band = bands[n], h = band.hours[at], day = h.time.slice(0, 10), sunny = sun[day];
@@ -115,20 +111,13 @@ function nowPart(n) {
   const viewAt = h.visibility == null ? -1 : views.findIndex(([limit]) => h.visibility < limit);
   const steps = (list, at, color) => `<div class="steps">${list.map((_, i) => `<i class="${i === at ? "at" : ""}"${color ? ` style="--v:${color(i)}"` : ""}></i>`).join("")}</div>`;
 
-  const end = lastIndex() + 1, next = band.hours.slice(at, Math.min(end, at + 12));
-  const span = (hours, full) => (hours < full ? (hours > 1 ? `last ${hours} hours of the forecast` : "last hour of the forecast") : `next ${full} hours`);
-  const air = band.hours.slice(at, Math.min(end, at + 37)).map((x) => ({ v: x.pressure, tip: `${clock(x.time)}: ${pressure(x.pressure)}` }));
-  const later = band.hours[at + 6]?.pressure, change = later - h.pressure;
   const circle = sunny && (isNow ? sunAndMoon(now, Date.now()) : sunAndMoon(h.time, momentOf(h.time)));
-  const tile = (cls, name, picture, text) => `<div class="tile ${cls}"><h3>${name}</h3>${picture}<p>${text}</p></div>`;
 
   return `<section class="tilesec" aria-label="More for this hour">
     <p class="muted">${isNow ? "Now" : timeWords(h.time)} at ${metres(band.m)}, ${band.name} (${band.lift})</p>
     <div class="tiles">
-      ${tile("wide", `${hint("Chance", NOTES.Chance)} of rain or snow, ${span(next.length, 12)}`, KEY + chanceBars(next), `${h.chance ?? dash}% ${isNow ? "now" : `at ${clock(h.time)}`}, up to ${Math.max(0, ...next.map((x) => x.chance ?? 0))}%`)}
       ${tile("sunmoon", "Sun and moon", sunny ? circle.picture : "", sunny ? circle.text : dash)}
       ${tile("", `${icon("cloud")}Cloud cover`, ring(h.cloud), h.cloud == null ? dash : h.cloud < 20 ? "Clear" : h.cloud < 60 ? "Some cloud" : h.cloud < 90 ? "Mostly cloudy" : "Overcast")}
-      ${tile("wide", `${hint("Pressure")}, ${span(air.length - 1, 36)}`, h.pressure == null ? "" : trend(air, 0), h.pressure == null ? dash : `${pressure(h.pressure)}, ${later == null ? "the forecast ends here" : change > 1 ? "rising" : change < -1 ? "falling" : "steady"}`)}
       ${tile("", `${icon("water")}Humidity`, ring(h.rh), `${hint("Dew point")} ${deg(h.dew)}`)}
       <div class="tile pair">
         <div><h3>${hint("Visibility")}</h3>${steps(views, viewAt)}<p>${h.visibility == null ? dash : `${far(h.visibility)}, ${views[viewAt][1].toLowerCase()}`}</p></div>
@@ -170,10 +159,22 @@ function nameTab(words) {
   $("tab-now").setAttribute("aria-label", words);
   $("tab-now").querySelector(".full").textContent = words;
 }
+/** The time on the device's own clock, to the second. The hours of the slider are the resort's. */
+function rightNow() {
+  const [time, half] = clock(localTime(undefined)).split(" "); // am or pm goes last
+  return `${time}:${String(new Date().getSeconds()).padStart(2, "0")}${half ? ` ${half}` : ""}`;
+}
+const nearestHour = () => Math.round(Date.now() / 36e5);
+let hourOfNow = nearestHour();
+setInterval(() => {
+  if (document.visibilityState !== "visible" || !state.view) return;
+  if (hourOfNow !== nearestHour()) { hourOfNow = nearestHour(); load(); } // now is at the next hour, so everything moves along
+  if (!state.hour) mountain.querySelector(".when").textContent = `Now, ${rightNow()}`;
+}, 1000);
 /** Fills the slider under the 3D view. */
 function fillTime(ahead) {
   const { bands, nowIndex } = state.view, hours = bands[0].hours.slice(nowIndex, Math.min(lastIndex(), nowIndex + span) + 1), { time } = hours[ahead], most = Math.max(1, hours.length - 1);
-  const range = mountain.querySelector("#time"), words = ahead ? timeWords(time) : `Now, ${clock(time)}`;
+  const range = mountain.querySelector("#time"), words = ahead ? timeWords(time) : `Now, ${rightNow()}`;
   nameTab(ahead && !lifts.open ? `${phone.matches ? "Mountain" : "The mountain"}, ${fmt(time.slice(0, 10), { weekday: "short", day: "numeric" })}, ${clock(time)}` : "The mountain now");
   mountain.querySelector(".when").textContent = words;
   mountain.querySelector(".tonow").disabled = !ahead;
@@ -181,8 +182,6 @@ function fillTime(ahead) {
   range.value = ahead;
   range.style.setProperty("--w", `${(ahead / most) * 100}%`);
   range.setAttribute("aria-valuetext", words);
-  mountain.querySelector('[data-step="-1"]').disabled = !ahead;
-  mountain.querySelector('[data-step="1"]').disabled = ahead >= hours.length - 1;
   for (const button of mountain.querySelectorAll("[data-span]")) button.setAttribute("aria-pressed", +button.dataset.span === span);
   const every = span <= 12 ? 2 : span <= 24 ? 3 : span <= 72 ? 12 : 24;
   mountain.querySelector(".ticks").innerHTML = hours.map((h, i) => {
@@ -229,9 +228,7 @@ mountain.innerHTML = `<div class="title"><h2 class="sr">The mountain</h2>${info(
   </div>
   <div class="time" role="group" aria-label="Time shown on this page">
     <b class="when"></b><button class="tonow" data-tonow>Now</button>
-    <div class="slide"><button class="iconbtn" data-step="-1" aria-label="One hour earlier">${icon("chevron")}</button>
-      <div><input type="range" id="time" min="0" step="1" value="0" aria-label="Hour"><div class="ticks" aria-hidden="true"></div></div>
-      <button class="iconbtn" data-step="1" aria-label="One hour later">${icon("chevron")}</button></div>
+    <div class="slide"><input type="range" id="time" min="0" step="1" value="0" aria-label="Hour"><div class="ticks" aria-hidden="true"></div></div>
     <div class="segment spans" role="group" aria-label="Time span of the slider">${Object.entries(SPANS).map(([hours, name]) => `<button data-span="${hours}">${name}</button>`).join("")}</div>
   </div>`;
 let moving = false; // a drag sends more changes than the screen can draw
@@ -453,12 +450,13 @@ function groundPart(band) {
     <p class="muted at">${isNow ? "" : `${timeWords(hours[at].time)}, forecast. `}${metres(band.m)}, ${band.name}</p>
     <div class="deeprow">
       <p class="deep">${snowNumber(s.new24)} <small>${unit("snow")}</small><button class="est" data-tip="All amounts here are estimates. ${NOTES.Estimated}" aria-label="About these amounts">${icon("info")}</button></p>
-      ${s.surface ? `<div><h3>${surfaceName(s.surface)}</h3><p class="muted">${s.surface.why.replace("#", snowAmount(Math.round(s.surface.cm ?? 0)))}</p></div>`
+      ${s.surface ? `<div><h3>${s.surface.label}</h3><p class="muted">${s.surface.why.replace("#", snowAmount(s.surface.cm ?? 0))}${s.surface.thin ? ` Less than ${snowAmount(20)} of natural snow lies on the ground.` : ""}</p></div>`
         : "<p class=\"muted\">The season’s past weather didn’t load, so there is no depth estimate. Refresh to try again.</p>"}
     </div>
     <h3>Snow over the past</h3>
     <dl class="fell">${fell}</dl>
     ${chart}
+    ${chancePart(band, at)}
   </section>`;
 }
 
@@ -620,7 +618,7 @@ async function showCams() {
   if (cams) return cams.show($("app"));
   $("app").innerHTML = '<p class="notice">Loading the cameras…</p>';
   try {
-    const { camsTab } = await import("./cams-46b3ebabb1.js");
+    const { camsTab } = await import("./cams-e3ef4d6c85.js");
     cams ??= camsTab(resort);
   } catch { $("app").innerHTML = '<p class="notice bad">The cameras didn’t load. Reload the page to try again.</p>'; return; }
   if (state.tab === "cams" && !state.searching) cams.show($("app"));
@@ -662,7 +660,9 @@ function draw() {
   }
   if (find) document.querySelector(find)?.focus({ preventScroll: true });
   $("place").innerHTML = `${resort.place}<span class="reach">, ${metres(resort.bands[0].m)} to ${metres(resort.bands.at(-1).m)}</span>`;
-  $("updated").textContent = `Updated ${clock(localTime(resort.timezone, new Date(state.at)))} ${resort.clock}`;
+  const updated = clock(localTime(undefined, new Date(state.at))); // on the device's own clock, unlike the hours of the forecast
+  $("refresh").querySelector("span").innerHTML = `<i>Updated </i>${updated}`;
+  $("refresh").setAttribute("aria-label", `Updated ${updated}, refresh`);
 }
 /* The names of the rows start open. They fold to their icons when the person scrolls the table sideways, and the arrow in the corner opens and closes them. The columns stay where they are, so nothing moves under the finger: the names only uncover what was behind them. */
 let hand = null; // the table that the person touched last, because the page scrolls the tables too
@@ -806,7 +806,7 @@ async function load(force = false) {
 
 $("resort").innerHTML = `${resort.name}${icon("chevron")}`;
 $("resort").setAttribute("aria-label", `${resort.name}, choose another resort`);
-$("refresh").innerHTML = icon("refresh");
+$("refresh").innerHTML = `<span></span>${icon("refresh")}`;
 drawTheme();
 $("settings").firstElementChild.innerHTML = icon("gear");
 function drawSettings() {
@@ -883,17 +883,25 @@ function openMenu(open) {
   mountain.querySelector(".viewmenu").setAttribute("aria-expanded", open);
   for (const el of mountain.querySelectorAll(".views .options")) el.open = open;
 }
+/** On a phone only the chosen span shows, until it is tapped. */
+function openSpans(open) {
+  mountain.querySelector(".spans").classList.toggle("open", open);
+  for (const b of mountain.querySelectorAll("[data-span]")) if (phone.matches) b.setAttribute("aria-expanded", open); else b.removeAttribute("aria-expanded");
+}
 const menuOpen = () => mountain.querySelector(".views").classList.contains("open");
 document.addEventListener("click", (event) => {
   if (menuOpen()) { if (event.target.closest(".views")) return; openMenu(false); }
   closeNotes(event.target.closest(".info"));
+  if (!event.target.closest(".spans")) openSpans(false);
 });
 document.addEventListener("keydown", (event) => {
   if (event.key !== "Escape") return;
   if (menuOpen()) { openMenu(false); mountain.querySelector(".viewmenu").focus(); }
   closeNotes();
+  openSpans(false);
 });
-matchMedia("(max-width: 520px)").addEventListener("change", () => openMenu(false));
+phone.addEventListener("change", () => { openMenu(false); openSpans(false); });
+openSpans(false);
 $("app").addEventListener("click", (event) => {
   if (event.target.closest("#again")) return load(true);
   if (event.target.closest("[data-reload]")) return location.reload();
@@ -919,12 +927,13 @@ $("app").addEventListener("click", (event) => {
   if (names) return toggleNames(names.closest(".hours"));
   const wide = event.target.closest("[data-span]");
   if (wide) {
+    const list = wide.parentElement, open = phone.matches && !list.classList.contains("open");
+    openSpans(open);
+    if (open) return; // on a phone the first tap only shows the others
     span = +wide.dataset.span;
     save("span", span);
     return showHour(Math.min(span, shownIndex() - state.view.nowIndex));
   }
-  const step = event.target.closest("[data-step]");
-  if (step) return showHour(shownIndex() - state.view.nowIndex + +step.dataset.step);
   if (event.target.closest("[data-tonow]")) { showHour(0); return $("time").focus({ preventScroll: true }); }
   const band = event.target.closest("[data-band]"), day = event.target.closest("[data-day]");
   if (band) {

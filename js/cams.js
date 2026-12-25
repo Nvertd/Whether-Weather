@@ -6,6 +6,7 @@ import { frameOf, newest } from "./satellite.js";
 
 const BACK = 6 * 3600, STEP = 300; // seconds: how far back the replay starts, and how far it moves each time
 const LONGEST = 10000; // ms to wait for a picture before moving on: most take 0.3 s, but now and then YouTube loads for some seconds
+const CLOUDY = 70; // percent of cloud cover from which a satellite picture counts as covered
 const WEB = "https://nvertd.github.io/Whether-Weather/#cams";
 const online = location.protocol.startsWith("http"); // YouTube refuses pages that are opened from a file
 
@@ -32,22 +33,20 @@ export function camsTab(resort) {
   let cam = resort.streams?.[0], player = null, run = 0, back = 0;
 
   root.innerHTML = `${cam ? `<article class="live">
-    <h2>Live cameras</h2>
+    <div class="title"><h2>Live cameras</h2><a href="${resort.cams}">Resort’s camera page</a></div>
     <div class="segment camlist" role="group" aria-label="Camera">${resort.streams.map((c, i) => `<button data-cam="${i}" aria-pressed="${!i}">${c.name}<small>${c.m.toLocaleString("en-US")} m</small></button>`).join("")}</div>
     <div class="stage"></div>
     <div class="replay">
       <div class="camgo"><button data-go="live">Live</button><button data-go="back">Last 6 hours</button><output></output>${document.fullscreenEnabled ? `<button class="wide" aria-label="Full screen">${icon("expand")}</button>` : ""}</div>
       <input type="range" min="${-BACK}" max="0" step="${STEP}" value="0" aria-label="Time in the last 6 hours">
     </div>
-    <p class="muted">Live streams on YouTube, as on the resort’s camera page. <a href="${resort.cams}">All cameras on the resort’s page</a></p>
   </article>` : ""}${resort.space ? `<article class="space">
-    <h2>From space</h2>
+    <div class="title"><h2>From space</h2><details class="info"><summary class="iconbtn" aria-label="About the satellite picture">${icon("info")}</summary><div class="note"><p>The newest picture from Sentinel-2. A new one comes every 2 to 5 days, and clouds often hide the mountain.</p><p><b>Cloud cover</b> is for the whole satellite picture, 110 km wide, so the resort itself can be clearer or cloudier. From ${CLOUDY}% on it is colored, and a button brings the last picture with less.</p><p>Contains modified Copernicus Sentinel data ${new Date().getFullYear()}.</p></div></details></div>
+    <div class="taken"><p role="status"></p><button class="clearer" hidden></button></div>
     <div class="shot" style="aspect-ratio:${(frame.wide / frame.high).toFixed(4)}"><canvas role="img" aria-label="Satellite picture of the resort"></canvas><div class="pins" hidden><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${["rim", "cut"].map((cls) => `<path class="${cls}" d="M${frame.edge.map((p) => percent(p).join(" ")).join("L")}z"/>`).join("")}</svg><svg class="compass" viewBox="0 0 44 44" role="img" aria-label="North" style="--turn:${frame.north.toFixed(1)}deg"><g class="rose"><path d="M22 14l6 17-6-4-6 4z"/><text x="22" y="11">N</text></g></svg>${resort.bands.filter((b) => !b.folded).map((b) => {
       const [x, y] = percent(frame.at(b.at));
       return `<span${x > 70 ? ' class="west"' : ""} style="left:${x}%;top:${y}%">${b.m.toLocaleString("en-US")} m</span>`;
     }).join("")}</div><div class="empty"></div></div>
-    <p class="taken"></p>
-    <p class="muted">The newest picture from Sentinel-2. A new one comes every 2 to 5 days, and clouds often hide the mountain. Contains modified Copernicus Sentinel data ${new Date().getFullYear()}.</p>
   </article>` : ""}`;
   const $ = (find) => root.querySelector(find);
   const stage = $(".stage"), slider = $(".replay input"), out = $(".replay output");
@@ -113,7 +112,7 @@ export function camsTab(resort) {
               made.moved?.();
               done(made === player);
             },
-            onError: () => ended("This stream is not running. The resort may have started a new one: see its own page below."),
+            onError: () => ended("This stream is not running. The resort may have started a new one: see its own page above."),
           },
         });
       });
@@ -153,7 +152,6 @@ export function camsTab(resort) {
       } else if (button.dataset.go === "back") replay(BACK);
       else if (button.dataset.go === "live" || button.matches(".start")) live();
       else if (button.matches(".wide")) stage.requestFullscreen().catch(() => {});
-      else if (button.matches(".again")) look();
     });
     // Dragging picks a time. The stream plays on from there.
     slider.addEventListener("input", () => {
@@ -170,21 +168,52 @@ export function camsTab(resort) {
 
   /* ---- Satellite ---- */
   let looked = 0, looking = false;
+  let shots = {}; // the newest picture and the last clear one, each as { canvas, taken, clouds }
+  async function take(most) {
+    const canvas = document.createElement("canvas"), fine = !navigator.connection?.saveData; // about 5 MB, or 1.4 MB with half the detail
+    const got = await newest(canvas, resort.space, fine, most);
+    if (!got) throw new Error("the newest pictures miss the resort");
+    return { canvas, ...got };
+  }
+  /** Shows one of the pictures with its date and cloud cover, and offers the other one if the newest is covered. */
+  function put(which) {
+    const { canvas, taken: at, clouds } = shots[which], to = $(".shot canvas"), button = $(".clearer"), taken = new Date(at);
+    to.width = canvas.width; to.height = canvas.height;
+    to.getContext("2d").drawImage(canvas, 0, 0);
+    const day = (date) => Date.parse(date.toLocaleDateString("en-CA", { timeZone: resort.timezone })), days = Math.round((day(new Date()) - day(taken)) / 864e5);
+    $(".taken p").innerHTML = `<b>${clock(taken, { weekday: "short", day: "numeric", month: "short" })} ${resort.clock}</b> <span>${days < 1 ? "today" : days === 1 ? "yesterday" : `${days} days ago`}</span><small${clouds >= CLOUDY ? ' class="covered"' : ""}>Cloud cover ${Math.round(clouds)}%</small>`;
+    button.hidden = shots.newest.clouds < CLOUDY; // the newest is the last clear one
+    button.disabled = false;
+    button.dataset.to = which === "newest" ? "clear" : "newest";
+    button.textContent = which === "newest" ? "Last clear picture" : "Newest picture";
+  }
+  async function other(button) {
+    const { to } = button.dataset;
+    button.disabled = true;
+    button.textContent = "Loading…";
+    try {
+      shots[to] ??= await take(CLOUDY);
+      put(to);
+    } catch (error) {
+      console.warn("Satellite picture:", error);
+      button.disabled = false;
+      button.textContent = "Didn’t load, try again";
+    }
+  }
+  root.addEventListener("click", ({ target }) => {
+    if (target.closest(".again")) look();
+    else if (target.closest(".clearer")) other(target.closest(".clearer"));
+  });
   async function look() {
     if (!resort.space || looking || Date.now() - looked < 3 * 3600e3) return;
     looking = true;
-    const canvas = $("canvas"), empty = $(".shot .empty");
+    const empty = $(".shot .empty");
     if (!looked) empty.innerHTML = `${icon("satellite", "big")}<b>Loading the picture…</b>`;
     try {
-      const show = async (fine) => {
-        const got = await newest(canvas, resort.space, fine);
-        if (!got) throw new Error("the newest pictures miss the resort");
-        empty.hidden = true;
-        $(".pins").hidden = false;
-        const taken = new Date(got.taken), days = Math.round((Date.parse(new Date().toLocaleDateString("en-CA", { timeZone: resort.timezone })) - Date.parse(taken.toLocaleDateString("en-CA", { timeZone: resort.timezone }))) / 864e5);
-        $(".taken").innerHTML = `<b>${clock(taken, { weekday: "short", day: "numeric", month: "short" })} ${resort.clock}</b>, ${days < 1 ? "today" : days === 1 ? "yesterday" : `${days} days ago`}. Clouds over ${Math.round(got.clouds)}% of the 110 km around.`;
-      };
-      await show(!navigator.connection?.saveData); // about 5 MB, or 1.4 MB with half the detail
+      shots = { newest: await take() };
+      empty.hidden = true;
+      $(".pins").hidden = false;
+      put("newest");
       looked = Date.now();
     } catch (error) {
       if (!looked) empty.innerHTML = `${icon("satellite", "big")}<b>The picture didn’t load</b><span>${error instanceof TypeError ? "The picture store can’t be reached from here." : ""}</span><button class="again">Try again</button>`;
