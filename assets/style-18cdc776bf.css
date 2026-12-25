@@ -48,7 +48,7 @@ h2 { font-size: 1.375rem; font-weight: 800; letter-spacing: -.015em; line-height
 .notice.bad { margin-bottom: 20px; color: var(--error); font-weight: 600; }
 .notice button { text-decoration: underline; text-underline-offset: 4px; font-weight: 700; min-height: 44px; }
 
-.zoned { cursor: pointer; } .halves [data-time] { font-size: .625rem; letter-spacing: -.02em; } .telling:is(.zoned, .hint) { text-decoration: underline dotted 1.5px; text-underline-offset: 3px; } #tip { white-space: pre-line; } [data-on="now"] ~ .lifts-open ~ footer { display: none; }
+.zoned { cursor: pointer; } .halves [data-time] { font-size: .625rem; letter-spacing: -.02em; } .telling:is(.zoned, .hint), .telling .line { text-decoration: underline dotted 1.5px; text-underline-offset: 3px; } #tip { white-space: pre-line; } [data-on="now"] ~ .lifts-open ~ footer { display: none; }
 .liftsync .zoned { pointer-events: auto; } .liftsync .sync0 { color: var(--ok); } .liftsync .sync1 { color: var(--late); } .liftsync .sync2 { color: var(--stop); } .lnow b, .lstate b { color: color-mix(in oklab, var(--v) var(--pure), var(--ink)); }
 /* ---- Now, beside the mountain ---- */
 .nowtop { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; align-items: start; margin-bottom: 32px; }
@@ -60,14 +60,18 @@ h2 { font-size: 1.375rem; font-weight: 800; letter-spacing: -.015em; line-height
 .tabs:not([data-on="cams"]) { --next: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 10'%3E%3Cpath d='M1 1l4 4-4 4' fill='none' stroke='%238d95a5' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 .tabs:not([data-on="now"]) { --back: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 10'%3E%3Cpath d='M5 1L1 5l4 4' fill='none' stroke='%238d95a5' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 /* On the other tabs the way back to Now hangs below the bar, about a third taller than its neighbors */
-.tabs::after { content: ""; position: absolute; z-index: -1; left: 0; top: 0; width: calc(2 * var(--pad) + (100% - 2 * var(--pad)) / 100 * var(--first, 39)); height: calc(100% + var(--drop)); border-radius: inherit; background: var(--surface); transition: width .38s var(--ease), height .38s var(--ease); }
+.tabs::after { content: ""; position: absolute; z-index: -1; left: 0; top: 0; width: calc(2 * var(--pad) + (100% - 2 * var(--pad)) / 100 * var(--first, 39)); height: calc(100% + var(--drop)); border-radius: inherit; background: var(--surface); transition: width .38s var(--ease), height .38s var(--ease), box-shadow .2s; }
+.tabs:not([data-on="now"])::after { width: calc(var(--pad) + (100% - 2 * var(--pad)) / 100 * var(--first, 39)); box-shadow: inset 0 0 0 1.5px var(--edge); }
+.tabs { --edge: var(--ink); } :root:not([data-theme="light"]) .tabs { --edge: #fff; } /* the border of the Now button, its picture and its word */
+#tab-now .brief { display: flex; align-items: center; gap: 6px; color: var(--edge); } #tab-now .brief .icon { width: 20px; height: 20px; } #tab-now .brief .icon * { stroke: currentColor; }
 .tabs.segment #tab-now { margin-bottom: calc(-1 * var(--drop)); transition: margin .38s var(--ease); } .tabs:not([data-on="now"]) { --drop: 18px; } .tabs.segment:has(#tab-now[aria-selected="false"]) { margin-bottom: 34px; }
 .tabs.swiping, .tabs.swiping::before { transition: none; } .tabs.swiping::after { transition: height .38s var(--ease); } .tabs.swiping, .tabs.swiping * { cursor: grabbing; }
 .tabs.segment [role="tab"] { position: relative; display: grid; grid-template-columns: 100%; place-items: center; overflow: clip; background: none; } .tabs.segment [role="tab"] > span { grid-area: 1 / 1; transition: opacity .22s, translate .38s var(--ease); }
 .tabs [role="tab"]:not(.lead) .full { opacity: 0; translate: 0 35%; } .tabs .lead .brief { opacity: 0; translate: 0 -35%; } .tabs.segment .lead { color: var(--ink); }
 .tabs.segment .liftbtn { position: relative; display: flex; align-items: center; justify-content: center; gap: 7px; margin: 4px 20px 4px 2px; min-height: 36px; padding: 0; overflow: clip; border: 1.5px solid currentColor; border-radius: 99px; color: var(--ink); transition: opacity .25s, background .2s, color .2s, visibility 0s; }
 .liftbtn .icon { width: 24px; height: 24px; } .liftbtn .x { display: none; } .tabs.segment .liftbtn[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); } .liftbtn[aria-pressed="true"] .x { display: block; width: 17px; height: 17px; }
-.tabs:not([data-on="now"]) .liftbtn { opacity: 0; visibility: hidden; transition: opacity .2s, visibility 0s .2s; }
+.tabs.segment:not([data-on="now"]) .liftbtn { opacity: 0; visibility: hidden; margin-inline: 0; border-inline-width: 0; transition: opacity .2s, margin .38s var(--ease), visibility 0s .2s; } /* its margin would push the other tabs aside */
+@media (max-width: 389px) { .tabs .full { font-size: 3.3vw; } #tab-now .brief { gap: 3px; } #tab-now .brief .icon { width: 16px; height: 16px; } }
 .cams { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); gap: 28px 20px; } .cams h2 { font-size: 1.1875rem; margin-bottom: 10px; } .cams a { font-weight: 700; } .cams article { min-width: 0; } .cams .title { min-height: 44px; margin-bottom: 4px; padding: 0; } .cams .title h2 { margin: 0; font-size: 1.1875rem; } .cams .title > a { margin-left: auto; padding: 10px 0; font-size: .875rem; } .cams .note p + p { margin-top: 8px; }
 .stage, .shot { position: relative; overflow: hidden; border-radius: 14px; background: var(--surface); aspect-ratio: 16 / 9; } .stage iframe { display: block; width: 100%; height: 100%; border: 0; } .shot { max-width: 460px; } .shot canvas { display: block; width: 100%; height: 100%; }
 .cams .empty { position: absolute; inset: 0; width: 100%; display: grid; place-content: center; justify-items: center; gap: 8px; padding: 16px; text-align: center; color: var(--muted); } .cams .empty[hidden] { display: none; } .cams .empty b { color: var(--ink); } .cams .empty span { max-width: 40ch; font-size: .875rem; } .cams .empty span:empty { display: none; } .start:hover { background: var(--raise); } .again { min-height: 44px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
@@ -142,7 +146,7 @@ button.place:hover { background: var(--raise); } button.place:focus-visible { ou
 .p-mix { background: var(--mix); fill: var(--mix); }
 .p-fog { background: var(--fog); }
 .p-rain { background: var(--rain); fill: var(--rain); }
-.hint { font-weight: inherit; cursor: help; } @media (hover: none) { [data-tip], [data-moment] { cursor: pointer; } }
+.hint { font-weight: inherit; cursor: help; } @media (hover: none) { [data-tip], [data-moment] { cursor: pointer !important; } #hours [data-tip] { cursor: auto !important; } }
 .hint:hover { color: var(--ink); }
 #tip { position: fixed; z-index: 20; max-width: min(280px, calc(100vw - 16px)); padding: 8px 12px; border-radius: 10px; background: var(--ink); color: var(--bg); font-size: .875rem; font-weight: 600; line-height: 1.35; pointer-events: none; }
 #tip.moontip { padding: 14px 18px 12px; border-radius: 16px; background: var(--surface); color: var(--ink); font-size: 1rem; font-weight: 700; text-align: center; box-shadow: 0 10px 32px rgb(0 0 0 / .3), 0 0 0 1px var(--line); } .moontip canvas { display: block; width: 124px; height: 124px; margin: 0 auto 10px; border-radius: 50%; animation: rise .35s var(--ease); } @keyframes rise { from { opacity: 0; scale: .86; } } .sky [data-moon] { cursor: help; } .gfx .touch { fill: transparent; stroke: none; }
@@ -155,7 +159,9 @@ button.place:hover { background: var(--raise); } button.place:focus-visible { ou
 .tile h3 .icon { display: inline-block; width: 28px; height: 28px; margin: -4px 7px -4px -2px; vertical-align: -5px; color: var(--ink); stroke-width: 2.1; }
 .tile h3 { font-size: .875rem; font-weight: 600; color: var(--muted); line-height: 1.3; }
 .tile p { margin-top: auto; font-size: .875rem; font-weight: 700; }
-.tile.pair { justify-content: space-between; gap: 14px; }
+.tile[data-tip], .tile [data-tip][role] { cursor: help; }
+.tile.pair { padding: 0; gap: 0; } .pair > div { flex: 1; padding: 12px 14px 7px; border-radius: 14px; } .pair > div + div { display: flex; flex-direction: column; justify-content: flex-end; padding: 7px 14px 12px; }
+.allday { position: relative; } .allday::after { content: ""; position: absolute; inset: 0 -14px -12px; border-radius: 0 0 14px 14px; } /* all of the box below the circle */
 .tile.pair p { margin-top: 5px; }
 .ends { display: flex; justify-content: space-between; }
 .gfx { display: block; width: 100%; height: auto; overflow: visible; }
@@ -184,7 +190,7 @@ button.place:hover { background: var(--raise); } button.place:focus-visible { ou
 .gfx .here { fill: var(--ink); stroke: var(--surface); stroke-width: 2.5; }
 .gfx .line { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; } .gfx .later { stroke-dasharray: 3 4; }
 .gfx .area { fill: color-mix(in srgb, var(--ink) 12%, transparent); }
-.gfx .hit { fill: transparent; } .gfx .hit:hover { fill: color-mix(in srgb, var(--ink) 10%, transparent); }
+.gfx .hit { fill: transparent; } @media (hover: hover) { .gfx .hit:hover { fill: color-mix(in srgb, var(--ink) 10%, transparent); } } /* after a tap, phones keep the hover */
 .steps { display: flex; gap: 3px; margin-top: 9px; }
 .steps i { flex: 1; height: 8px; border-radius: 3px; background: var(--v, var(--line)); opacity: .45; }
 .steps .at { opacity: 1; background: var(--v, var(--ink)); box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--ink); }
@@ -305,7 +311,9 @@ button.place:hover { background: var(--raise); } button.place:focus-visible { ou
 .lbar { display: flex; gap: 2px; height: 10px; margin: 12px 0 8px; } .lbar i { border-radius: 3px; background: var(--v); } .lbar .open { background: none; border: 2px dashed var(--v); }
 .lkey { margin-bottom: 10px; display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: .8125rem; color: var(--muted); } .lkey span { display: inline-flex; align-items: center; gap: 5px; } .lkey b { color: var(--ink); }
 .liftsync { position: absolute; right: 54px; top: 10px; display: none; justify-items: end; font-size: .75rem; line-height: 1.35; color: var(--muted); pointer-events: none; opacity: 0; transition: opacity .3s; } .liftsync b { color: var(--ink); } .solid .liftsync { display: grid; } .lifting .liftsync { opacity: 1; transition: opacity .4s .6s; }
-.reset { position: absolute; left: 0; bottom: 0; z-index: 2; display: none; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px 0 10px; border-radius: 10px; background: var(--surface); font-size: .875rem; font-weight: 700; opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; } .reset .icon { width: 20px; height: 20px; } .solid .reset { display: flex; } .lifting .reset { opacity: 1; visibility: visible; transition: opacity .4s .6s; } @media (hover: hover) { .reset:hover { background: var(--raise); } }
+.lifting .title { pointer-events: none; } /* it lies over the reset button */
+.scene.solid.panning, .scene.solid.panning * { cursor: grabbing; }
+.reset { position: absolute; left: 0; top: 0; z-index: 2; display: none; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px 0 10px; border-radius: 10px; background: var(--surface); font-size: .875rem; font-weight: 700; opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; } .reset .icon { width: 20px; height: 20px; } .solid .reset { display: flex; } .lifting .reset { opacity: 1; visibility: visible; transition: opacity .4s .6s; } @media (hover: hover) { .reset:hover { background: var(--raise); } }
 .lifting .scene:not(.solid) .liftsync { display: grid; position: static; justify-items: start; margin: 8px 0; }
 .seats { display: inline-flex; align-items: center; gap: 4px; } .seats .icon { width: 17px; height: 17px; } .seats > span { display: inline-flex; align-items: center; } .seats > span .icon { width: 9px; height: 12px; margin-right: 1px; fill: currentColor; stroke: none; } .llist .seats { margin-right: 8px; vertical-align: -4px; color: var(--ink); }
 .tilesec { transition: opacity .3s; } .lifts-open .tilesec { opacity: 0; visibility: hidden; height: 0; overflow: hidden; margin: 0; }

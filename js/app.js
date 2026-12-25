@@ -1145,6 +1145,7 @@ $("theme").addEventListener("click", () => {
 });
 $("lifts").innerHTML = `${icon("lift")}<span>Lifts</span>${icon("close", "x")}`;
 $("lifts").hidden = !resort.lifts;
+$("tab-now").querySelector(".brief").innerHTML = `${icon("peak")}Now`;
 $("lifts").addEventListener("click", () => { if (state.view && !swipe.done) showLifts(!lifts.open); });
 $("tabs").addEventListener("click", (event) => {
   const tab = event.target.closest("[data-tab]");

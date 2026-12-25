@@ -1,6 +1,7 @@
 // The change log, newest first: { version, date, text }. Small changes that nobody would miss are left out.
 // Every release adds its entry here (test/changes.test.js checks the order).
 export const CHANGES = [
+  [76, "2026-12-25", "A mountain icon on the Now button, white like its border"],
   [75, "2026-12-25", "Lift view: roll it with two fingers, pan it with the mouse wheel held down, and the reset button is at the top left. Shorter, plainer notes everywhere"],
   [74, "2026-12-25", "A border around the Now tab while another tab is open"],
   [73, "2026-12-25", "Larger areas to tap for the sun and moon times, dew point, visibility and UV index, and no more pop-ups from tapping the forecast table"],
