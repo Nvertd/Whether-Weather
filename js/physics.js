@@ -14,6 +14,12 @@ export function wetBulb(t, rh, metres) {
   return (low + high) / 2;
 }
 
+/** Dew point in °C, from the temperature and the relative humidity. */
+export function dewPoint(t, rh) {
+  const x = Math.log(Math.min(100, Math.max(1, rh)) / 100) + (17.62 * t) / (243.12 + t);
+  return (243.12 * x) / (17.62 - x);
+}
+
 /** Share of the precipitation that falls as snow, 0 to 1 (Wang et al. 2019). Half and half at a wet bulb of +0.8 °C. */
 export const snowShare = (tw) => 1 / (1 + 6.99e-5 * Math.exp(2 * (tw + 3.97)));
 export const HALF_SNOW_TW = Math.log(1 / 6.99e-5) / 2 - 3.97;

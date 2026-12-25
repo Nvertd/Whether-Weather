@@ -1,6 +1,6 @@
 // Small graphics as SVG strings. Every one also has its value in words next to it.
 import { clock, hourName, rainAmount, rainNumber, snowAmount, snowNumber, unit, units } from "./units-1275b4359a.js";
-import { amounts, mainType, parts } from "./model-96aa981dc1.js";
+import { amounts, mainType, parts } from "./model-d3139381cb.js";
 
 const n1 = (v) => +v.toFixed(1);
 const svg = (w, h, inside, cls = "") => `<svg class="gfx ${cls}" viewBox="0 0 ${w} ${h}" aria-hidden="true">${inside}</svg>`;
@@ -61,7 +61,7 @@ export function rainBars(hours, tail = () => "") {
       return `<rect x="${n1(x + 4)}" y="${n1(y)}" width="${n1(step - 8)}" height="${n1(high - (y + high < base ? 1.5 : 0))}" rx="2" class="p-${kind}"/>`;
     }).join("");
     return `${shapes}${most ? `<text x="${mid}" y="${n1(y - 5)}" class="tiny n-${most.kind}">${typeNumber(most)}</text>` : ""}
-      <text x="${mid}" y="${base + 17}" class="tiny ink">${h.chance ?? "–"}</text><text x="${mid}" y="${H - 6}" class="tiny">${units.clock === "h12" && i % 2 ? "" : hourName(h.time)}</text>
+      <text x="${mid}" y="${base + 17}" class="tiny n-${most?.kind ?? "none"}">${h.chance ?? "–"}</text><text x="${mid}" y="${H - 6}" class="tiny">${units.clock === "h12" && i % 2 ? "" : hourName(h.time)}</text>
       ${hit(x, 0, step, H, `${clock(h.time)}: ${h.chance ?? "–"}% chance, ${fallWords(h)}${tail(h)}`)}`;
   }).join("");
   return svg(W, H, `<path d="M${left} ${base + 0.75}H${W}" class="axis"/><path d="M0 ${base + 24.5}H${W}" class="axis"/><text x="0" y="${base + 17}" class="tiny start">%</text>${bars}`);
@@ -81,17 +81,17 @@ export function typeBar(p, of = p.snow + p.mix + p.rain, gone = { snow: 0, mix: 
   return `<span class="typebar" aria-hidden="true">${list.map((kind) => piece(kind, gone[kind], " gone")).join("")}${list.map((kind) => piece(kind, left[kind])).join("")}</span>`;
 }
 
-/** Snow depth over days, solid up to `now` and dashed after it, with a dot at `here`. Points are { v, tip, label }. */
-export function depthChart(points, now, here = now) {
-  const W = 520, H = 128, left = 40, high = Math.max(10, ...points.map((p) => p.v ?? 0));
+/** Snow depth over days, solid up to `now` and dashed after it, with a dot at `here`. Points are { v, tip, label }. `W` is about how wide the drawing shows, so that its words keep their size. */
+export function depthChart(points, now, here = now, W = 520, H = 128) {
+  const low = H - 24, left = 40, high = Math.max(10, ...points.map((p) => p.v ?? 0));
   const round = high > 100 ? 50 : high > 40 ? 20 : 10, top = Math.ceil(high / round) * round;
-  const step = (W - left) / points.length, x = (i) => left + (i + 0.5) * step, y = (v) => 104 - (v / top) * 92;
+  const step = (W - left) / points.length, x = (i) => left + (i + 0.5) * step, y = (v) => low - (v / top) * (low - 12);
   const path = (list, first) => list.map((p, i) => `${i ? "L" : "M"}${n1(x(i + first))} ${n1(y(p.v ?? 0))}`).join("");
   const past = points.slice(0, now + 1), next = points.slice(now);
   return svg(W, H, `<path d="M${left} ${y(top)}H${W}M${left} ${y(top / 2)}H${W}" class="grid"/>
     <text x="${left - 6}" y="${y(top) + 4}" class="tiny end">${top} ${unit("snow")}</text><text x="${left - 6}" y="${y(top / 2) + 4}" class="tiny end">${top / 2}</text>
-    <path d="${path(points, 0)}L${n1(x(points.length - 1))} 104L${n1(x(0))} 104z" class="area"/>
-    <path d="M${left} 104H${W}" class="axis"/><path d="${path(past, 0)}" class="line"/><path d="${path(next, now)}" class="line later"/>
-    <path d="M${n1(x(here))} 8V104" class="grid"/><circle cx="${n1(x(here))}" cy="${n1(y(points[here].v ?? 0))}" r="4.500" class="here"/>
-    ${points.map((p, i) => `${p.label ? `<text x="${n1(x(i))}" y="122" class="tiny">${p.label}</text>` : ""}${hit(x(i) - step / 2, 0, step, H, p.tip)}`).join("")}`);
+    <path d="${path(points, 0)}L${n1(x(points.length - 1))} ${low}L${n1(x(0))} ${low}z" class="area"/>
+    <path d="M${left} ${low}H${W}" class="axis"/><path d="${path(past, 0)}" class="line"/><path d="${path(next, now)}" class="line later"/>
+    <path d="M${n1(x(here))} 8V${low}" class="grid"/><circle cx="${n1(x(here))}" cy="${n1(y(points[here].v ?? 0))}" r="4.500" class="here"/>
+    ${points.map((p, i) => `${p.label && (i === here || x(i) < W - 12) ? `<text x="${n1(x(i))}" y="${H - 6}" class="tiny">${p.label}</text>` : ""}${hit(x(i) - step / 2, 0, step, H, p.tip)}`).join("")}`);
 }

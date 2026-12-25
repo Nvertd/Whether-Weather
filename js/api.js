@@ -157,8 +157,9 @@ export async function loadRecorded(resort) {
   if (files.every((f) => !f)) throw new Error("No station readings");
   store.set(key, keep);
   const hours = Object.assign({}, ...files);
+  delete hours.newest;
   const newest = Object.keys(hours).filter((t) => hours[t].depth != null).sort().at(-1);
-  return { hours, gaps, latest: newest ? { ...hours[newest], time: newest } : null };
+  return { hours, gaps, newest: files.map((f) => f?.newest).filter(Boolean).sort((a, b) => (a.time < b.time ? 1 : -1))[0] ?? null, latest: newest ? { ...hours[newest], time: newest } : null };
 }
 
 function readStation(file) {
@@ -173,5 +174,8 @@ function readStation(file) {
       wind: wind == null ? null : wind * 3.6, dir: dir ? (dir * 22.5) % 360 : null, // 16 points, 0 is calm
     };
   }
+  // The last reading of all, because they come every 10 minutes.
+  const last = Object.keys(file).sort().findLast((k) => file[k].temp?.[1] === 0 && file[k].temp[0] != null);
+  if (last) hours.newest = { time: `${last.slice(0, 4)}-${last.slice(4, 6)}-${last.slice(6, 8)}T${last.slice(8, 10)}:${last.slice(10, 12)}`, temp: file[last].temp[0], rh: file[last].humidity?.[1] === 0 ? file[last].humidity[0] : null };
   return hours;
 }

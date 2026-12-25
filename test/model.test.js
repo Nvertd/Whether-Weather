@@ -65,3 +65,19 @@ test("a bar's number belongs to the type that makes up most of it", () => {
   assert.deepEqual(mainType({ phase: "rain", snowMm: 0.1, rainMm: 5, snowCm: 0.1 }), { kind: "rain", amount: 5 });
   assert.deepEqual(mainType({ phase: "mix", snowMm: 1, rainMm: 1.2, snowCm: 0.9 }), { kind: "mix", amount: 2 });
 });
+
+test("the lowest altitude follows the station, less with time and height, and rain stays rain under warm air", () => {
+  const time = Array.from({ length: 48 }, (_, i) => `2026-12-${25 + Math.floor(i / 24)}T${String(i % 24).padStart(2, "0")}:00`), of = (v) => time.map(() => v);
+  const raw = (temp) => ({ hourly: { time, temperature_2m: of(temp), relative_humidity_2m: of(91), precipitation: of(2) } });
+  const resort = { bands: [{ m: 760 }, { m: 1210 }, { m: 1400 }], station: { m: 701 } }, forecast = [raw(6.3), raw(3.4), raw(2.2)];
+  const view = (readings) => build(resort, forecast, null, "2026-12-25T18:10", null, null, undefined, readings && { hours: readings }).bands.map((b) => b.hours);
+  const plain = view(null), moved = view({ "2026-12-25T17:00": { temp: 0.6, rh: 96 } });
+  assert.deepEqual(plain.map((h) => h[17].temp), [6.3, 3.4, 2.2]);
+  assert.ok(Math.abs(moved[0][17].temp - 0.2) < 0.05); // the reading, 59 m higher up
+  assert.equal(moved[0][17].model, 6.3);
+  assert.ok(moved[1][17].temp < 3.4 && moved[1][17].temp > 1);
+  assert.equal(moved[2][17].temp, 2.2);
+  assert.ok(moved[0][18].temp > moved[0][17].temp && moved[0][40].temp > 3 && moved[0][40].temp < 5);
+  assert.equal(moved[0][16].temp, 6.3); // before the first reading
+  assert.ok(moved[0][17].snowMm <= moved[1][17].snowMm + 1e-9 && moved[1][17].snowMm <= moved[2][17].snowMm + 1e-9);
+});

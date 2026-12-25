@@ -278,7 +278,7 @@ button.place:hover { background: var(--raise); } button.place:focus-visible { ou
 
 .wait { padding: 14px 16px; border-radius: 12px; background: var(--surface); font-weight: 600; } .wait small { display: block; margin-top: 4px; font-size: .8125rem; font-weight: 500; color: var(--muted); overflow-wrap: anywhere; } .wait button { min-height: 40px; padding: 0 6px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
 .scene:not(.solid) .wait { margin: 10px 0; } /* A picture of the mountain, without any weather, until the 3D view is ready. It lies where `fit` in js/mountain.js puts the model. */
-.poster { position: absolute; inset: 59px calc(97px - 2.5%) 40px calc(363px + 2.5%); background: url(models/happo-one.webp) center / contain no-repeat; transition: opacity .4s; }
+.poster { position: absolute; inset: 59px calc(97px - 2.5%) 40px calc(363px + 2.5%); background: url(models/happo-one.webp) center / contain no-repeat; transition: opacity .4s; } [data-theme="light"] .poster { background-image: url(models/happo-one-light.webp); }
 .scene:not(.loading) .poster { opacity: 0; } .scene:not(.solid) .poster { display: none; }
 .loading .wait { position: absolute; z-index: 1; left: calc(50% + 170px); top: 50%; translate: -50% -50%; width: max-content; max-width: 220px; padding: 6px 12px; font-size: .875rem; } .loading .tag, .loading .credits .info { display: none !important; }
 .empty .bands, .empty .tag, .empty .body, .empty ~ .time { visibility: hidden; } .time:empty { height: 52px; }
@@ -427,7 +427,7 @@ footer p { max-width: 68ch; margin-bottom: 12px; }
   .band .known { display: none !important; } [aria-pressed="true"].band small:has(+ .known) { display: block; }
   .band { grid-template-columns: 104px 56px minmax(0, 1fr); gap: 8px; padding-inline: 10px; }
   /* The mountain gets the room, and the labels a narrow column beside it */
-  .scene.solid { height: 300px; margin-top: 0; } .mountain:not(.lifting) .scene.solid:has(.stack.open) { height: 340px; } .mountain:has(.solid) .title { left: auto; right: 42px; } /* beside the menu button, because the labels fill the left side */ .poster { inset: 8px calc(45px - 3%) 3px calc(75px + 3%); } .loading .wait { left: calc(50% + 27px); max-width: 180px; font-size: .75rem; }
+  .scene.solid { height: 300px; margin-top: 0; } .mountain:not(.lifting) .scene.solid:has(.stack.open) { height: 340px; } .mountain:has(.solid) .title { left: auto; right: 42px; } /* beside the menu button, because the labels fill the left side */ .poster { inset: 8px calc(42px - 3%) 3px calc(72px + 3%); } .loading .wait { left: calc(50% + 27px); max-width: 180px; font-size: .75rem; }
   .solid .bands { width: 84px; gap: 4px; } .solid .bands, .solid .stack, .solid .fold { justify-items: start; }
   .solid .band, .solid .unfold { width: 64px; } .solid .band[aria-pressed="true"] { width: 84px; } /* only the chosen one takes the whole column */
   .solid .band, .solid .band[aria-pressed="true"] { grid-template-columns: minmax(0, 1fr); gap: 1px; padding: 3px 6px; align-content: center; min-height: 48px; } .solid .band { transition: background .15s, width .28s var(--ease), min-height .28s var(--ease), padding .28s var(--ease); }
