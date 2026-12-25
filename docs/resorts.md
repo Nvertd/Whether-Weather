@@ -35,7 +35,7 @@ Read on 25 December 2026. An altitude that is marked in a resort's file isn't pu
 | Okushiga Kogen, Yakebitaiyama, Kumanoyu | Weathernews: [34821](https://weathernews.jp/ski/spot/34821/), [34803](https://weathernews.jp/ski/spot/34803/), [34822](https://weathernews.jp/ski/spot/34822/) |
 | Yokoteyama and Shibutoge, 1,705 to 2,307 m | [Orion Tour](https://www.orion-tour.co.jp/ski/navi/articles/gelande/7282) |
 
-Stations: the nearest one that measures rain, snow, wind and temperature. That is Hakuba (701 m), Omachi (783 m) for Kashimayari and Jiigatake, and Kusatsu (1,224 m) for Shiga Kogen. Kusatsu lies 8 to 18 km away on the other side of the ridge, where it often snows less. Kasadake (1,477 m, 7 km) is nearer to Shiga Kogen but only measures rain.
+Stations: the nearest one that measures rain, snow, wind and temperature. That is Hakuba (701 m), Omachi (783 m) for Kashimayari and Jiigatake, and Kusatsu (1,224 m) for Shiga Kogen. Kusatsu lies 8 to 18 km away on the other side of the ridge, where it often snows less. Kasadake (1,477 m, 7 km) is nearer to Shiga Kogen but only measures rain. The [visitor center at Hasuike](https://visitor-center.shigakogen.gr.jp/topics/topics-5543.html/) (1,480 m) reads snow depth, temperature and weather every morning at 9:00. The page doesn’t use it yet.
 
 ## Linked resorts
 

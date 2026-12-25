@@ -45,5 +45,15 @@ export default {
     ],
   },
   station: { source: "jma", id: "48141", archive: "a0396", name: "Hakuba village", word: "village", m: 701 },
-  done: { view: 100, pictures: 100 },
+  // How far off the temperature forecast was at that station in past winters, by tools/temperature.py. The entries are explained in resorts/happo-one/resort.js.
+  history: {
+    cells: { jma_msm: 1246, gfs_global: 1354 }, months: [11, 12, 1, 2, 3, 4], endsAt: 1224, reaches: 0.1, cloud: [20, 80], wind: 3,
+    first: [
+      [2.8, 0.8, 1.5, 0.9, 1.4, 1.0], [3.4, 0.7, 1.7, 0.5, 1.6, 0.9], [3.7, 0.8, 1.8, 0.9, 1.6, 0.9], [2.4, 0.6, 1.9, 1.2, 1.9, 1.5],
+      [1.1, 0.1, 1.4, 1.1, 1.3, 1.4], [0.9, 0.1, 1.2, 0.7, 1.1, 0.9], [1.1, 0.0, 0.8, 0.7, 1.0, 1.0], [2.2, 0.3, 1.0, 1.0, 1.3, 0.9],
+    ],
+    later: [1.4, 1.7, 2.5, 3.1, 1.7, 0.8, 0.1, 0.8],
+    keeps: [[0, 1], [1, 0.9], [2, 0.8], [3, 0.71], [6, 0.48], [9, 0.33], [12, 0.24], [18, 0.2], [24, 0.22], [36, 0.05]],
+  },
+  done: { temperature: 101, view: 100, pictures: 100 },
 };

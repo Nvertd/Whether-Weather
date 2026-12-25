@@ -101,6 +101,27 @@ One check on Happo One itself: on 25 December 2026 at 15:36 the resort reported 
 
 **Days ahead.** Checked with 364 days of old GFS runs from [NOAA's archive](https://registry.opendata.aws/noaa-gfs-bdp-pds/): at 3:00 the forecast was too warm compared with 15:00 by 1.6° in the newest run, 1.3° two days ahead, 1.2° five days ahead and 1.1° ten days ahead.
 
+**The other resorts with Hakuba's station** (version 101). Same readings and winters, but each resort has its own grid cells. Average miss at the station, as forecast and corrected:
+
+| | Japanese model | American model |
+|---|---|---|
+| Hakuba Cortina | 1.96 to 1.73° | 1.92 to 1.72° |
+| Hakuba Goryu | 2.08 to 1.71° | 2.29 to 1.88° |
+| Hakuba47 | 2.08 to 1.71° | 2.10 to 1.90° |
+| Hakuba Iwatake | 1.69 to 1.50° | 2.10 to 1.90° |
+| Hakuba Norikura, Tsugaike | 1.83 to 1.65° | 2.10 to 1.90° |
+| Hakuba Sanosaka | 2.09 to 1.73° | 2.39 to 1.96° |
+
+It helps in every winter but 2025/26 with the Japanese model, where the cells of Iwatake, Norikura and Tsugaike came out 0.06° worse. The share of the rest that shows at Kusatsu is 0.12 to 0.14, so `reaches` stays 0.1.
+
+**Shiga Kogen: no correction.** Its station is Kusatsu, on the other side of the ridge. With Shiga Kogen's grid cells the forecast is 1.0 to 1.4° too cold there, and correcting that helps at Kusatsu itself (1.76 to 1.89° down to 1.16 to 1.49°). But it doesn't carry over to the resorts:
+
+- With Kusatsu's own cell, the forecast is only 0.6° too cold. Most of the rest comes from moving a cell on one side of the ridge to a town on the other.
+- At Sugadaira (1,252 m, on Shiga Kogen's side), the forecast was 1.4° too warm from 15 to 25 December 2026, while it was 0.6° too cold at Kusatsu in the same hours. That is the opposite sign, though Sugadaira lies in a hollow and 10 days are few.
+- The visitor center at Hasuike (1,480 m) [gives](https://visitor-center.shigakogen.gr.jp/faq/) -4, -3, -2 and -3° as averages for January, February, March and December 2024. At 9:00, when it reads its instruments, the American model has -4.0, -3.0, -1.9 and -3.4° and the Japanese one -4.5, -3.6, -2.5 and -4.2°. Kusatsu's 1.4° for the American model would make that worse. The page doesn't say how its averages are made, so this is only a hint.
+
+The visitor center's [daily readings since 2021](https://visitor-center.shigakogen.gr.jp/topics/topics-5543.html/) would give a real test.
+
 ## What to keep in mind
 
 - The past forecasts are the newest run for each hour. For the Japanese model there is no archive of forecasts made 1 to 3 days before, so its numbers assume that the error stays the same over those days.

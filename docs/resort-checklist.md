@@ -9,32 +9,26 @@ Nothing is open.
 ## Hakuba Cortina
 
 - [ ] **Live cameras** (asked in version 57): no source yet. Until then: “Unavailable for now”
-- [ ] **Correction of the temperature** (asked in version 72): `history`, from tools/temperature.py
 
 ## Hakuba Goryu
 
 - [ ] **Live cameras** (asked in version 57): no source yet. Until then: “Unavailable for now”
-- [ ] **Correction of the temperature** (asked in version 72): `history`, from tools/temperature.py
 
 ## Hakuba Iwatake
 
 - [ ] **Live cameras** (asked in version 57): no source yet. Until then: “Unavailable for now”
-- [ ] **Correction of the temperature** (asked in version 72): `history`, from tools/temperature.py
 
 ## Hakuba Norikura
 
 - [ ] **Live cameras** (asked in version 57): no source yet. Until then: “Unavailable for now”
-- [ ] **Correction of the temperature** (asked in version 72): `history`, from tools/temperature.py
 
 ## Hakuba Sanosaka
 
 - [ ] **Live cameras** (asked in version 57): no source yet. Until then: “Unavailable for now”
-- [ ] **Correction of the temperature** (asked in version 72): `history`, from tools/temperature.py
 
 ## Hakuba47
 
 - [ ] **Live cameras** (asked in version 57): no source yet. Until then: “Unavailable for now”
-- [ ] **Correction of the temperature** (asked in version 72): `history`, from tools/temperature.py
 
 ## Jiigatake
 
@@ -49,7 +43,6 @@ Nothing is open.
 ## Tsugaike
 
 - [ ] **Live cameras** (asked in version 57): no source yet. Until then: “Unavailable for now”
-- [ ] **Correction of the temperature** (asked in version 72): `history`, from tools/temperature.py
 
 ## Giant
 
@@ -157,7 +150,7 @@ Nothing is open.
 | Live cameras | 57 | 1 | 0 | 27 |
 | Satellite picture | 34 | 28 | 0 | 0 |
 | Weather station | 3 | 28 | 0 | 0 |
-| Correction of the temperature | 72 | 1 | 27 | 0 |
+| Correction of the temperature | 72 | 8 | 20 | 0 |
 | Resort’s own snow report | 4 | 28 | 0 | 0 |
 
 ## All resorts
@@ -165,15 +158,15 @@ Nothing is open.
 | Resort | Name, place and altitudes | Lift station of each altitude | Names in Japanese and Chinese | 3D model | First view, wind arrow and colors | Pictures shown while the model loads | Lift status and facts | Live cameras | Satellite picture | Weather station | Correction of the temperature | Resort’s own snow report |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Happo One | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Hakuba Cortina | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
-| Hakuba Goryu | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
-| Hakuba Iwatake | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
-| Hakuba Norikura | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
-| Hakuba Sanosaka | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
-| Hakuba47 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
+| Hakuba Cortina | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | ✓ | ✓ |
+| Hakuba Goryu | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | ✓ | ✓ |
+| Hakuba Iwatake | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | ✓ | ✓ |
+| Hakuba Norikura | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | ✓ | ✓ |
+| Hakuba Sanosaka | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | ✓ | ✓ |
+| Hakuba47 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | ✓ | ✓ |
 | Jiigatake | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
 | Kashimayari | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
-| Tsugaike | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
+| Tsugaike | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | ✓ | ✓ |
 | Giant | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
 | Hasuike | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
 | Higashidateyama | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
