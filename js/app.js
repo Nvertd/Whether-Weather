@@ -927,7 +927,7 @@ document.addEventListener("pointerover", (e) => {
   const el = e.target.closest("[data-tip]");
   if (el) { if (el !== tipFor) showTip(el); } else if (tipFor && e.target.closest("[data-moment]") !== tipFor) hideTip();
 });
-document.addEventListener("focusin", (e) => { if (e.target.matches("[data-tip]:focus-visible")) showTip(e.target); });
+document.addEventListener("focusin", (e) => { if (e.target.matches("html:not(.byhand) [data-tip]:focus-visible")) showTip(e.target); });
 document.addEventListener("focusout", hideTip);
 // A tap on a time shows the resort's. Only the refresh button also does its own work then.
 const onTime = (e) => {

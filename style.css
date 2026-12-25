@@ -27,6 +27,7 @@ body { min-height: 100dvh; max-width: 1440px; margin: 0 auto; padding: 0 max(20p
 button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; text-align: inherit; }
 a { color: inherit; font-weight: 700; text-underline-offset: 3px; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.byhand :focus-visible:not(input[type="search"], input[type="text"]), .byhand .mark:focus-visible i { outline: 0 !important; } /* js/taps.js: a finger or the mouse was last */
 h1 { font-size: 1.75rem; font-weight: 800; letter-spacing: -.03em; line-height: 1.1; }
 h2 { font-size: 1.375rem; font-weight: 800; letter-spacing: -.015em; line-height: 1.2; }
 .muted { color: var(--muted); }

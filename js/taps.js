@@ -4,6 +4,11 @@
 const FAR = 8, LONG = 700, CALM = 150; // px a finger may move, ms it may rest, ms since the page last scrolled
 const ALWAYS = ".top, .tabs, .backbar, dialog"; // buttons that also work while the page is still rolling. Elsewhere a tap only stops it
 
+// The outline of the chosen control is for the keyboard. Browsers also draw it when a script moves the choice after a tap.
+const { classList } = document.documentElement;
+for (const type of ["pointerdown", "touchstart"]) addEventListener(type, () => classList.add("byhand"), { capture: true, passive: true });
+addEventListener("keydown", () => classList.remove("byhand"), { capture: true });
+
 let down = null, scrolled = -1e9, made = null;
 const now = () => performance.now();
 addEventListener("scroll", () => { scrolled = now(); }, { capture: true, passive: true });
