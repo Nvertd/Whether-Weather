@@ -109,14 +109,25 @@ function sunAndMoon(now, real) {
   const phase = moonPhase(real), moonNow = { up, tip: phaseName(phase), phase, part: past && next ? (real - past.at) / (next.at - past.at) : 0.5 }; // near the poles it can stay up or down for days
   const local = (e) => localTime(resort.timezone, new Date(e.at));
   const todays = (rising) => events.find((e) => e.up === rising && local(e).startsWith(today)); // some days have no moonrise or no moonset
-  const time = (rising) => { const e = todays(rising); return e ? zoned(e.at, clock(hereAt(e.at))) : "none"; }, dayTime = (t) => { const m = momentOf(t); return zoned(m, clock(hereAt(m))); };
+  const sunUp = momentOf(day.rise), sunDown = momentOf(day.set), moonUp = todays(true)?.at, moonDown = todays(false)?.at;
+  const time = (at) => (at == null ? "none" : line(clock(hereAt(at))));
+  const there = (at) => {
+    if (at == null) return "none";
+    const t = localTime(resort.timezone, new Date(at));
+    return `${t.slice(0, 10) === hereAt(at).slice(0, 10) ? "" : `${fmt(t.slice(0, 10), { weekday: "short" })} `}${clock(t)}`;
+  };
+  const zone = (name) => { const code = zoneCode(name, real), off = offsetName(name, real); return code ? `${code} (${off})` : off; };
+  const note = sameClock(resort.timezone, real) ? "" : `${resort.name}, ${zone(resort.timezone)}:\nSun ↑ ${there(sunUp)}  ↓ ${there(sunDown)}\nMoon ↑ ${there(moonUp)}  ↓ ${there(moonDown)}\nThe box shows this device’s time, ${zone(undefined)}.`;
   const row = (cls, name, a, b) => `<span class="ends ${cls}"><span><span class="sr">${name}rise </span>↑ ${a}</span><span><span class="sr">${name}set </span>↓ ${b}</span></span>`;
   return {
     picture: skyCircle((set - rise) / length, sunNow, moonNow, { sun: icon("sun"), moon: moonFace(phase) }),
-    text: row("sun", "Sun", dayTime(day.rise), dayTime(day.set)) + row("moon", "Moon", time(true), time(false)),
+    text: `<p class="allday"${tells(note)}>${row("sun", "Sun", time(sunUp), time(sunDown))}${row("moon", "Moon", time(moonUp), time(moonDown))}</p>`,
   };
 }
 
+/** The part of a box that shows a note wherever it is tapped. The words of `line` in it are underlined while the note is open. */
+const tells = (note) => (note ? ` role="button" tabindex="0" data-tip="${note}"` : "");
+const line = (words) => `<span class="line">${words}</span>`;
 const tile = (cls, name, picture, text) => `<div class="tile ${cls}"><h3>${name}</h3>${picture}<p>${text}</p></div>`;
 const TYPES = [["snow", "Snow"], ["mix", "Slush"], ["rain", "Rain"]];
 const tipTail = (h) => { const there = thereWords(h.ms); return there && `. ${there} at the resort`; };
@@ -155,12 +166,12 @@ function nowPart(n) {
   return `<section class="tilesec" aria-label="More for this hour">
     <p class="muted">${isNow ? "Now" : zoned(h.ms, timeWords(h.time))} at ${metres(band.m)}, ${band.name} (${band.lift})${isNow ? `<br>${tempFrom(band)}` : ""}</p>
     <div class="tiles">
-      ${tile("sunmoon", "Sun and moon", sunny ? circle.picture : "", sunny ? circle.text : dash)}
+      <div class="tile sunmoon"><h3>Sun and moon</h3>${sunny ? circle.picture + circle.text : `<p>${dash}</p>`}</div>
       ${tile("", `${icon("cloud")}Cloud cover`, ring(h.cloud), h.cloud == null ? dash : h.cloud < 20 ? "Clear" : h.cloud < 60 ? "Some cloud" : h.cloud < 90 ? "Mostly cloudy" : "Overcast")}
-      ${tile("", `${icon("water")}Humidity`, ring(h.rh), `${hint("Dew point")} ${deg(h.dew)}`)}
+      <div class="tile"${tells(NOTES["Dew point"])}><h3>${icon("water")}Humidity</h3>${ring(h.rh)}<p>${line("Dew point")} ${deg(h.dew)}</p></div>
       <div class="tile pair">
-        <div><h3>${hint("Visibility")}</h3>${steps(views, viewAt)}<p>${h.visibility == null ? dash : `${far(h.visibility)}, ${views[viewAt][1].toLowerCase()}`}</p></div>
-        <div><h3>${hint("UV index")}, ${day === today ? "today" : fmt(day, { weekday: "short", day: "numeric" })}</h3>${steps(UV, uvAt, (i) => UV[i][2])}<p>${uv}, ${UV[uvAt][1].toLowerCase()}</p></div>
+        <div${tells(NOTES.Visibility)}><h3>${line("Visibility")}</h3>${steps(views, viewAt)}<p>${h.visibility == null ? dash : `${far(h.visibility)}, ${views[viewAt][1].toLowerCase()}`}</p></div>
+        <div${tells(NOTES["UV index"])}><h3>${line("UV index")}, ${day === today ? "today" : fmt(day, { weekday: "short", day: "numeric" })}</h3>${steps(UV, uvAt, (i) => UV[i][2])}<p>${uv}, ${UV[uvAt][1].toLowerCase()}</p></div>
       </div>
     </div>
   </section>`;
@@ -625,10 +636,10 @@ function hoursTable(id) {
 function hoursNote() {
   const s = resort.station, part = (art, name, words) => `<dt>${art ? icon(art) : ""}${name}</dt><dd>${words}</dd>`;
   return `<dl class="guide">
-    ${part("", "Before and after Now", `From Now on, every row is the forecast for the altitude you choose.${s ? ` Before Now, weather, temperature, rain, snow and wind speed are readings from ${s.name} (${metres(s.m)}), the nearest station. ${resort.history ? "The temperature is worked out for your altitude from the reading and the forecast. The higher up, the less the reading counts. " : ""}The station doesn’t measure the other rows, so they keep the past forecast for your altitude. The sky on dry nights does too.` : ""}`)}
-    ${part("drop", "Precipitation", `${KEY} <br>The number on a bar is the amount of the type that makes up most of it, in that type’s color: new snow in ${unit("snow")}, rain in ${unit("rain")}. Slush is rain and snow together, and its number is the water in it, in ${unit("rain")}. Hover or tap a bar for all of it. The depth of new snow is worked out from the forecast amount of water and the air temperature: colder snow is fluffier. It is the snow as it falls, before it settles. In the bars, 1 cm of snow is as high as 1 mm of rain. The number under the bar is the chance in percent that any rain or snow falls, in the color of the main type, or pale when nothing is expected.`)}
+    ${part("", "Before and after Now", `From Now on, every row is the forecast for the altitude you choose.${s ? ` Before Now, weather, temperature, rain, snow and wind speed are readings from ${s.name} (${metres(s.m)}), the nearest station. ${resort.history ? "The temperature is worked out for your altitude from the reading and the forecast. The higher up, the less the reading counts. " : ""}The station doesn’t measure the other rows, so they keep the past forecast for your altitude. The sky on dry nights does too. ${icon("close")} means that the station has no valid reading for that hour, ${icon("clock")} that the reading isn’t published yet, and ${icon("refresh")} that it didn’t load. Past snow is how much deeper the snow at the station got. When it didn’t get deeper, its depth is worked out from the recorded water and temperature.` : ""}`)}
+    ${part("drop", "Precipitation", `${KEY} <br>The number on a bar is the amount of the type that makes up most of it, in that type’s color: new snow in ${unit("snow")}, rain in ${unit("rain")}. Slush is rain and snow together, and its number is the water in it, in ${unit("rain")}. With a mouse, rest on a bar to see all of it. The depth of new snow is worked out from the forecast amount of water and the air temperature: colder snow is fluffier. It is the snow as it falls, before it settles. In the bars, 1 cm of snow is as high as 1 mm of rain. The number under the bar is the chance in percent that any rain or snow falls, in the color of the main type, or pale when nothing is expected.`)}
     ${part("clock", "Longer steps", "From the fourth day on, a column stands for 6 hours, and in the second week for 12, because the hours that far ahead aren’t reliable. Each length of step has its own scale for the precipitation bars. Precipitation is the total of the step. Min and Max are its lowest and highest. Chance, wind, gusts and fog are the highest, Feels and View the lowest, and the snow line is the average.")}
-    ${part("temp", "Temperature", `${state.spread ? `The European weather service calculates the weather 51 times, each from a slightly different start. Min and Max are the range where about 8 in 10 of those results fall for that hour, set around the forecast for your altitude. Close together means that the results agree. Hover or tap a number for the forecast itself. The first hours can look more certain than they are, and all results can be wrong together.${s ? " Hours before Now have one temperature." : ""}` : "The air near the ground."} Blue is below freezing, turning violet in hard frost, gray is around it, and yellow is above.${resort.history ? ` The forecast is corrected near the base by how far off it was at ${s.name} in past winters, by time of day and, for the first 3 days, cloud and wind.` : ""}`)}
+    ${part("temp", "Temperature", `${state.spread ? `The European weather service calculates the weather 51 times, each from a slightly different start. Min and Max are the range where about 8 in 10 of those results fall for that hour, set around the forecast for your altitude. Close together means that the results agree. The forecast itself lies between them. The first hours can look more certain than they are, and all results can be wrong together.${s ? " Hours before Now have one temperature." : ""}` : "The air near the ground."} Blue is below freezing, turning violet in hard frost, gray is around it, and yellow is above.${resort.history ? ` The forecast is corrected near the base by how far off it was at ${s.name} in past winters, by time of day and, for the first 3 days, cloud and wind.` : ""}`)}
     ${part("body", "Feels like", "The temperature adjusted for wind and damp: what bare skin would notice.")}
     ${part("wind", "Wind", `<span class="colors"><span><i class="w-speed"></i>Speed</span><span><i class="w-gust"></i>Gusts</span></span> <br>${NOTES.Wind} Gusts are the strongest short bursts. They reach above the speed in the bar. The numbers on top are the speed and, with a G, the gusts. The arrow points the way the wind blows. Lifts tend to have trouble from about ${windNumber(50)} ${unit("wind")}.`)}
     ${part("peak", "Snow line", `${NOTES["Snow line"]} “Base” means that it snows all the way down.`)}
@@ -935,7 +946,7 @@ function showTip(el, pin = false) {
     import("./bigmoon.js").then(({ drawMoon }) => drawMoon(canvas, +moon)).catch(() => { canvas.remove(); if (tipFor === el) placeTip(); }); // the name alone will do
   }
   tip.hidden = false;
-  if (el.matches("button")) el.setAttribute("aria-describedby", "tip");
+  if (el.matches("button, [role=button]")) el.setAttribute("aria-describedby", "tip");
   placeTip();
 }
 /** Puts the note over what it is about, or under it when there is no room. */
@@ -994,7 +1005,8 @@ const onTime = (e) => {
 };
 document.addEventListener("click", onTime, { capture: true });
 document.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.matches?.("[data-moment]")) onTime(e); }, { capture: true });
-document.addEventListener("click", (e) => { if (e.target.closest("[data-moment]")) return; const el = e.target.closest("[data-tip]"); if (el) tapTip(el); else hideTip(); });
+document.addEventListener("click", (e) => { if (e.target.closest("[data-moment]")) return; const el = e.target.closest("[data-tip]"); if (el?.closest("#hours")) return; if (el) tapTip(el); else hideTip(); }); // the notes in the table are only for a mouse that rests on them
+document.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.matches?.("[role=button][data-tip]")) { e.preventDefault(); tapTip(e.target); } });
 document.addEventListener("keydown", (e) => { if (e.key !== "Escape") return; hideTip(); for (const open of document.querySelectorAll("details.info[open]")) open.open = false; });
 document.addEventListener("scroll", hideTip, { capture: true, passive: true });
 
