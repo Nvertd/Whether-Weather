@@ -9,7 +9,8 @@ const COLORS = {
   dark: { sky: "#e6eefb", ground: "#4a4d55" },
   light: { sky: "#ffffff", ground: "#aab3c4" },
 };
-const FOREST = { terrain: "#13271c", trees: "#070e0a" }; // the ground between the runs, and the trees on it
+const PAINT = { trees: "#070e0a", forest: "#13271c" }; // the trees, and the ground between the runs that they stand on. The runs have the model's own color, and a resort can set all three: see `arrange`
+const PARTS = { trees: "trees", forest: "terrain", runs: "runs" }; // which part of the model has which color
 const OPENING = 1000; // ms that the lift view takes to open or close
 const VIEW = { turn: 65, tilt: 20 }; // the first view of a resort without its own, in degrees: see `arrange`
 const REACH = { turn: (40 * Math.PI) / 180, tilt: (20 * Math.PI) / 180 }; // how far the mountain can be turned from the first view
@@ -46,13 +47,17 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
     shape.setAttribute("position", new T.BufferAttribute(position, 3));
     shape.setIndex(new T.BufferAttribute(index, 1));
     const side = double ? T.DoubleSide : T.FrontSide;
-    const mesh = new T.Mesh(shape, FOREST[name] ? new T.MeshLambertMaterial({ color: FOREST[name], side, flatShading: true }) // without the gloss, which would turn so dark a green gray
+    const mesh = new T.Mesh(shape, name === "trees" || name === "terrain" ? new T.MeshLambertMaterial({ side, flatShading: true }) // without the gloss, which would turn so dark a green gray
       : new T.MeshStandardMaterial({ color: new T.Color(...color), roughness: 0.95, metalness: 0, side, flatShading: true }));
     mesh.name = name;
     mesh.userData = facts ?? {};
     model.add(mesh);
   }
   scene.add(model, hemi, sun);
+  const skins = Object.fromEntries(Object.entries(PARTS).map(([key, name]) => [key, model.getObjectByName(name)?.material]));
+  const tints = Object.fromEntries(["dark", "light"].map((theme) => [theme, { ...PAINT, runs: `#${skins.runs?.color.getHexString() ?? "ffffff"}` }]));
+  let themed = "dark";
+  const tint = () => { for (const [key, skin] of Object.entries(skins)) skin?.color.set(tints[themed][key]); };
   model.updateMatrixWorld(true);
   const terrain = model.getObjectByName("terrain");
 
@@ -520,8 +525,14 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
   /**
    * Changes the first view and the wind arrow, and answers with all that is set, in the same shape. tune.html is made of this.
    * turn and tilt are degrees: the compass direction that one looks from, and how high above the horizon. The arrow's place is meters east and south of the model's origin, and its altitude.
+   * colors are { trees, forest, runs } for both themes, or { dark: { … }, light: { … } }. The light in the scene shades them.
    */
-  function arrange({ turn, tilt, wide, phone, wind: to } = {}) {
+  function arrange({ turn, tilt, wide, phone, wind: to, colors } = {}) {
+    if (colors) {
+      const { dark, light, ...both } = colors;
+      Object.assign(tints.dark, both, dark); Object.assign(tints.light, both, light);
+      tint();
+    }
     const rad = Math.PI / 180;
     if (turn != null) HOME.turn = Math.PI - turn * rad;
     if (tilt != null) HOME.tilt = Math.PI / 2 - tilt * rad;
@@ -539,7 +550,7 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
     Object.assign(pose, HOME);
     frame();
     const place3d = ({ group: { position: { x, y, z } }, size: s }) => ({ east: Math.round(x), south: Math.round(z), altitude: Math.round(y / up), size: s });
-    return { turn: (180 - HOME.turn / rad + 360) % 360, tilt: 90 - HOME.tilt / rad, wide: { ...first.wide }, phone: { ...first.phone }, wind: place3d(arrow) };
+    return { turn: (180 - HOME.turn / rad + 360) % 360, tilt: 90 - HOME.tilt / rad, wide: { ...first.wide }, phone: { ...first.phone }, wind: place3d(arrow), colors: { dark: { ...tints.dark }, light: { ...tints.light } } };
   }
   /** Opens or closes the lift view. It can turn back halfway. */
   function openLifts(open) {
@@ -787,6 +798,7 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
     },
     theme(name) {
       const c = COLORS[name];
+      themed = name; tint();
       const css = getComputedStyle(document.documentElement);
       paint.pin.set(css.getPropertyValue("--pin").trim()); paint.rim.set(css.getPropertyValue("--bg").trim());
       const color = css.getPropertyValue("--sun").trim();

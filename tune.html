@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>3D view test page</title>
-<!-- A test page beside the app: it shows the real page in a frame and changes the first view and the wind arrow of its 3D view.
+<!-- A test page beside the app: it shows the real page in a frame and changes the first view, the wind arrow and the colors of its 3D view.
      The values that come out of it go into js/mountain.js or the resort's entry in js/resorts.js. -->
 <style>
 :root { color-scheme: dark; --bg: #26282d; --panel: #2f3136; --raise: #40444b; --ink: #f0f1f2; --muted: #b9bbbe; --line: #4f545c; --on: #3fa9e0; }
@@ -22,6 +22,8 @@ button { min-height: 40px; padding: 0 10px; border: 0; border-radius: 8px; backg
 .seg button { flex: 1; background: none; } .seg button[aria-pressed="true"] { background: var(--on); color: #08202e; }
 button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--on); outline-offset: 2px; }
 label.row { display: grid; grid-template-columns: 1fr auto; padding: 4px 0; font-size: .9rem; } label.row input { grid-column: 1 / -1; width: 100%; height: 26px; accent-color: var(--on); } output { color: var(--muted); font-variant-numeric: tabular-nums; }
+.color { display: grid; grid-template-columns: 1fr 92px 56px; align-items: center; gap: 8px; padding: 4px 0; font-size: .9rem; } .color input { height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: inherit; } .color [type="text"] { width: 100%; padding: 0 8px; font: 13px ui-monospace, monospace; } .color [type="text"].bad { border-color: #f0787a; } .color [type="color"] { width: 100%; padding: 3px; cursor: pointer; }
+.check { display: flex; align-items: center; gap: 8px; min-height: 36px; font-size: .9rem; } .check input { width: 18px; height: 18px; accent-color: var(--on); }
 .two { display: flex; gap: 8px; } .two button { flex: 1; } #copy { background: var(--on); color: #08202e; }
 textarea { width: 100%; height: 118px; margin-top: 8px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: inherit; font: 12px/1.45 ui-monospace, monospace; resize: vertical; }
 @media (max-width: 820px) { body { height: auto; grid-template-columns: minmax(0, 1fr); } main { position: sticky; top: 0; z-index: 1; background: var(--bg); border-bottom: 1px solid var(--line); } aside { overflow: visible; } }
@@ -32,6 +34,11 @@ textarea { width: 100%; height: 118px; margin-top: 8px; padding: 8px; border: 1p
 <aside>
   <div><h1>3D view test page</h1><p>Nothing here changes the app. When it looks right, copy the values and paste them in the chat.</p></div>
   <div><h2>Screen</h2><div class="seg" data-pick="screen"><button data-v="wide">Desktop</button><button data-v="phone">Phone</button></div></div>
+  <div><h2>Colors of the model</h2><div class="seg" data-pick="theme" style="margin-bottom:6px"><button data-v="dark">Dark theme</button><button data-v="light">Light theme</button></div>
+    <div data-rows="colors"></div>
+    <label class="check"><input type="checkbox" id="same" checked> Same colors in both themes</label>
+    <div class="two" style="margin-top:6px"><button id="colorsback">The app’s own colors</button></div>
+    <p style="margin-top:6px">The light on the mountain makes a color brighter on sunny slopes and darker in the shade, and it is brighter in the light theme.</p></div>
   <div><h2>Dragging in the picture</h2><div class="seg" data-pick="drag"><button data-v="turn">Turns</button><button data-v="pan">Pans</button><button data-v="arrow">Moves arrow</button></div><p id="help" style="margin-top:6px"></p></div>
   <div><h2>Default view</h2><div data-rows="view"></div></div>
   <div><h2>Wind arrow</h2><div data-rows="arrow"></div></div>
@@ -41,9 +48,10 @@ textarea { width: 100%; height: 118px; margin-top: 8px; padding: 8px; border: 1p
 </aside>
 <script type="text/plain" id="app"></script>
 <script type="module">
-const $ = (s) => document.querySelector(s), KEEP = "weather:tune";
+const $ = (s) => document.querySelector(s), KEEP = "weather:tune:2";
 const small = matchMedia("(max-width: 820px)");
-const pick = { screen: small.matches ? "phone" : "wide", drag: "turn" };
+const pick = { screen: small.matches ? "phone" : "wide", drag: "turn", theme: "dark" };
+let same = true; // one set of colors for both themes
 const HELP = { turn: "Drag to turn and tilt the mountain. The scroll wheel zooms.", pan: "Drag to move the mountain in its box. Desktop and phone each keep their own position and zoom.", arrow: "Drag to move the arrow sideways, up and down. Nearer or farther is a slider below." };
 let view = null, own = null, now = null, frame = null, lastWeather = null, wind = null, comparing = false;
 const copyOf = (v) => JSON.parse(JSON.stringify(v));
@@ -89,6 +97,29 @@ for (const r of windRows) {
   $('[data-rows="wind"]').append(el);
   input.addEventListener("input", () => { wind = { wind: 20, ...lastWeather.wind, dir: +input.value }; blow(); });
 }
+/* The colors: a picker and its code, which can also be typed or pasted. */
+const PARTS = { trees: "Trees", forest: "Tree area", runs: "Run area" }, colorRows = {};
+const paintIt = (change) => set({ colors: same ? change : { [pick.theme]: change } });
+for (const [key, name] of Object.entries(PARTS)) {
+  const el = document.createElement("div");
+  el.className = "color";
+  el.innerHTML = `<span>${name}</span><input type="text" maxlength="7" spellcheck="false" autocomplete="off" aria-label="${name}, color code"><input type="color" aria-label="${name}">`;
+  const [, code, picker] = el.children;
+  colorRows[key] = { code, picker };
+  picker.addEventListener("input", () => paintIt({ [key]: picker.value }));
+  code.addEventListener("input", () => {
+    const [, hex] = /^#?([0-9a-f]{6})$/i.exec(code.value.trim()) ?? [];
+    code.classList.toggle("bad", !hex);
+    if (hex) paintIt({ [key]: `#${hex.toLowerCase()}` });
+  });
+  code.addEventListener("blur", show);
+  $('[data-rows="colors"]').append(el);
+}
+$("#same").addEventListener("change", (e) => { same = e.target.checked; if (same && now) set({ colors: now.colors[pick.theme] }); });
+$("#colorsback").addEventListener("click", () => { if (now) { set({ colors: copyOf(own.colors) }); same = alike(now.colors); show(); } });
+const alike = ({ dark, light }) => Object.keys(PARTS).every((key) => dark[key] === light[key]);
+/** Shows the app in a theme, without changing the one that the person has chosen for it. */
+function dress() { frame.el.contentDocument.documentElement.dataset.theme = pick.theme; view.theme(pick.theme); }
 function blow() { frame.send(lastWeather); show(); }
 
 /* ---- Showing and keeping what is set ---- */
@@ -96,7 +127,8 @@ const digits = (v, n) => +v.toFixed(n);
 /** The values to hand over, rounded. */
 function result() {
   const side = ({ zoom, x, y }) => ({ zoom: digits(zoom, 2), x: digits(x, 3), y: digits(y, 3) }), arrow = ({ east, south, altitude, size }) => ({ east: Math.round(east), south: Math.round(south), altitude: Math.round(altitude), size: digits(size, 2) });
-  return { turn: digits(now.turn, 1), tilt: digits(now.tilt, 1), wide: side(now.wide), phone: side(now.phone), wind: arrow(now.wind) };
+  const colors = alike(now.colors) ? now.colors.dark : now.colors;
+  return { turn: digits(now.turn, 1), tilt: digits(now.tilt, 1), wide: side(now.wide), phone: side(now.phone), wind: arrow(now.wind), colors };
 }
 function show() {
   for (const el of document.querySelectorAll("[data-pick]")) for (const b of el.children) b.setAttribute("aria-pressed", b.dataset.v === pick[el.dataset.pick]);
@@ -108,6 +140,13 @@ function show() {
     input.value = v;
     r.el.querySelector("output").textContent = r[6](v);
   }
+  for (const [key, { code, picker }] of Object.entries(colorRows)) {
+    const v = (comparing ? own : now).colors[pick.theme][key];
+    code.disabled = picker.disabled = comparing;
+    picker.value = v;
+    if (document.activeElement !== code) { code.value = v; code.classList.remove("bad"); }
+  }
+  $("#same").checked = same; $("#same").disabled = $("#colorsback").disabled = comparing;
   for (const r of windRows) {
     const v = (wind ?? lastWeather?.wind)?.dir, input = r.el.lastChild;
     input.disabled = !lastWeather;
@@ -153,6 +192,8 @@ async function start() {
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(KEEP)); } catch { /* nothing kept */ }
   if (saved) now = view.arrange(saved);
+  same = alike(now.colors);
+  pick.theme = el.contentDocument.documentElement.dataset.theme === "light" ? "light" : "dark";
   listen(el.contentDocument.querySelector(".scene"));
   el.contentDocument.querySelector("#time").dispatchEvent(new Event("input", { bubbles: true })); // the app sends its weather again, now past here
   $("#wait").remove();
@@ -188,6 +229,7 @@ for (const el of document.querySelectorAll("[data-pick]")) el.addEventListener("
   pick[el.dataset.pick] = v;
   if (el.dataset.pick === "arrow") pick.drag = "arrow";
   if (el.dataset.pick === "screen") size();
+  if (el.dataset.pick === "theme" && view) dress();
   show();
 });
 $("#forecast").addEventListener("click", () => { wind = null; if (lastWeather) blow(); });
@@ -199,7 +241,7 @@ $("#compare").addEventListener("click", () => {
   $("#compare").textContent = comparing ? "Show mine again" : "Show the app’s own";
   show();
 });
-$("#reset").addEventListener("click", () => { if (comparing) $("#compare").click(); set(copyOf(own)); });
+$("#reset").addEventListener("click", () => { if (comparing) $("#compare").click(); set(copyOf(own)); same = alike(own.colors); show(); });
 $("#copy").addEventListener("click", async () => {
   const { value } = $("#values");
   try { await navigator.clipboard.writeText(value); } catch { $("#values").select(); document.execCommand("copy"); }

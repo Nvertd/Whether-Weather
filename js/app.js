@@ -14,6 +14,7 @@ import { CHOICES, units, setUnit, unit, deg, metres, roughly, roughNumber, far, 
 import { moonEvents, moonHeight, moonPhase, sunAt, sunPath } from "./moon.js";
 import { loadLifts, LIFTS, LIFT_PAGE } from "./lifts.js";
 import { liftPanel, liftCard, liftTag, liftTimes, showing, LIFT_COLORS } from "./liftview.js";
+import { wheelSideways } from "./wheel.js";
 import { ring, skyCircle, moonFace, phaseName, rainBars, typeBar, typeNumber, typeUnit, fallWords, depthChart } from "./gfx.js";
 
 const resort = RESORTS[0];
@@ -715,6 +716,7 @@ function draw() {
     if (!state.asked) { state.asked = true; startModel(); }
   }
   const table = $("hours");
+  if (table) wheelSideways(table, () => !calm.matches);
   if (table && !table.hidden) {
     fitTail(table);
     if (state.scroll == null) goTo(table, openIndex()); else table.scrollLeft = state.scroll;
