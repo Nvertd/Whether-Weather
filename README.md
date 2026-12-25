@@ -27,7 +27,10 @@ The release also writes `sw.js` from `tools/sw.js`, a service worker that keeps 
 |---|---|
 | `resorts/<id>/resort.js` | Everything that only holds for one resort: altitudes, 3D view, lifts, cameras, station and corrections |
 | `resorts/<id>/` | Beside it, the resort's 3D model (`model.json`, packed by `tools/pack.mjs` from `model.glb`, read by `js/pack.js`) and two pictures of it without weather (`dark.webp`, `light.webp`), shown until the 3D view is ready |
-| `js/resorts.js` | The list of the resorts, and what holds for all that don't say otherwise |
+| `js/start.js` | Starts the resort that opens, or on a first visit only the search |
+| `js/resorts.js` | Loads a resort when it opens, and what holds for all that don't say otherwise |
+| `js/list.js` | The short list of all resorts for the search and the map, made by `tools/list.mjs`. `tools/resorts.mjs` has the full one, for the tools and tests |
+| `js/ahead.js` | Loads the likely resorts while one types in the search |
 | `js/sources/` | One file for each kind of source that resorts can name: `jma.js` for stations, `gelandemap.js` and `shigakogen.js` for lifts |
 | `js/api.js`, `js/net.js` | Requests and the browser cache |
 | `js/about.js` | The words under "How these numbers are made" |

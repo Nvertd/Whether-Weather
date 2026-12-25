@@ -4,7 +4,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import sharp from "sharp";
-import { complete, RESORTS, SHARED } from "../js/resorts.js";
+import { complete, RESORTS, SHARED } from "./resorts.mjs";
 import { CLOUDY, keyOf, read } from "../js/satellite.js";
 
 const folder = process.argv[2];
@@ -27,7 +27,7 @@ function turned({ image: { data, width, height }, W, H, matrix: [a, b, c, d, e, 
   return out;
 }
 
-for (const { id, space } of [...SHARED, ...RESORTS.filter((r) => !r.linked)].map(complete)) if (space) {
+for (const { id, space } of [...SHARED, ...RESORTS.filter((r) => !r.linked)].map((r) => complete(r))) if (space) {
   const about = join(folder, `${id}.json`), key = keyOf(space), old = existsSync(about) ? JSON.parse(readFileSync(about, "utf8")) : {}, last = old.key === key ? old : {};
   const make = async (known, most) => { // the picture that is there already, or a new one
     const got = await read(space, true, most, known?.taken);

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { STATUS, readLifts, loadLifts } from "../js/lifts.js";
 import { remark } from "../js/sources/gelandemap.js";
-import { RESORTS } from "../js/resorts.js";
+import { RESORTS } from "../tools/resorts.mjs";
 
 const happo = RESORTS.find((r) => r.id === "happo-one");
 

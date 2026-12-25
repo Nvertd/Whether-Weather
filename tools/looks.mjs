@@ -1,6 +1,6 @@
 // What the head of page.html needs before the program is there: the names of every resort and the words of the page itself, in every language.
 import { readFileSync } from "node:fs";
-import { RESORTS } from "../js/resorts.js";
+import { RESORTS } from "./resorts.mjs";
 import { LANGUAGES, wordsIn } from "../js/lang.js";
 import { named, placeWords } from "../js/places.js";
 

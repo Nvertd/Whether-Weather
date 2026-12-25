@@ -5,7 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#36393f">
 <script>
-  try { if (!localStorage.getItem("weather:last")) document.documentElement.classList.add("first"); } catch { document.documentElement.classList.add("first"); } // js/app.js opens the page of resorts then
+  // Whether the page of resorts opens, and no resort loads: on a first visit, or when it was open and the page loads again. js/start.js goes by this.
+  window.landing = location.hash !== "#cams";
+  try { if (localStorage.getItem("weather:last")) landing = location.hash === "#resorts" || Boolean(history.state?.resorts); } catch { /* private window */ }
+  if (landing) document.documentElement.classList.add("first");
   // The language: the one picked in the settings, else the first of the device's that the page speaks, else English. js/lang.js reads it from here.
   const SPEAKS = { en: "en", ja: "ja", zh: "zh-Hant" };
   window.deviceLanguage = (navigator.languages ?? [navigator.language]).map((l) => l.slice(0, 2).toLowerCase()).find((l) => SPEAKS[l]) ?? "en";
@@ -23,23 +26,24 @@
 <link rel="preconnect" href="https://www.jma.go.jp" crossorigin>
 <link rel="preload" href="vendor/red-hat-display.woff2" as="font" type="font/woff2" crossorigin>
 <script>
-  // The resort that opens shows its name and its picture before the program is here. tools/release.mjs writes in every resort's, from js/resorts.js,
+  // The resort that opens shows its name and its picture before the program is here. tools/release.mjs writes in every resort's, from its own files,
   // and the words of this file in the other languages, from js/words.js.
   const LOOKS = {}, PAGE_WORDS = {};
   let look = null;
   try { look = LOOKS[localStorage.getItem("weather:last")]; } catch { /* private window */ }
-  look ??= Object.values(LOOKS)[0];
+  look = landing ? null : look ?? Object.values(LOOKS)[0];
   if (look) look = { ...look, ...look.names[speaks] };
   /** Puts the words of this file into the language of the page: `say` translates the English ones. */
   function wordPage(say) {
     for (const el of document.querySelectorAll("[data-t]")) el.textContent = say(el.dataset.t);
     for (const el of document.querySelectorAll("[data-label]")) el.setAttribute("aria-label", say(el.dataset.label));
   }
-  /** Sets the title and the picture that stands in for the 3D view: { names: { en: { name, place }, … }, dark, light, model }. js/app.js does it where nothing is written in. */
-  function showLook({ name, dark, light, model }) {
+  /** Sets the title and the picture that stands in for the 3D view: { names: { en: { name, place }, … }, dark, light, model, files }. js/app.js does it where nothing is written in. */
+  function showLook({ name, dark, light, model, files = [] }) {
     document.title = `Whether Weather: ${name}`;
     if (dark) document.head.append(Object.assign(document.createElement("style"), { id: "look", textContent: `.poster { background-image: url("${dark}"); } [data-theme="light"] .poster { background-image: url("${light}"); }` }));
     const ahead = (href, more) => href.startsWith("data:") || document.head.append(Object.assign(document.createElement("link"), { rel: "preload", href, ...more }));
+    for (const href of files) document.head.append(Object.assign(document.createElement("link"), { rel: "modulepreload", href }));
     if (dark) ahead(document.documentElement.dataset.theme === "light" ? light : dark, { as: "image", type: "image/webp" });
     if (model) ahead(model, { as: "fetch", crossOrigin: "", fetchPriority: "low" }); // the numbers go first
   }
@@ -51,6 +55,7 @@
 <link rel="modulepreload" href="js/icons.js">
 <link rel="modulepreload" href="js/lang.js">
 <link rel="modulepreload" href="js/lifts.js">
+<link rel="modulepreload" href="js/list.js">
 <link rel="modulepreload" href="js/liftview.js">
 <link rel="modulepreload" href="js/net.js">
 <link rel="modulepreload" href="js/model.js">
@@ -67,7 +72,8 @@
 <!-- The 3D view: these come with the page, but the numbers go first -->
 <link rel="modulepreload" href="js/mountain.js" fetchpriority="low">
 <link rel="modulepreload" href="vendor/three.js" fetchpriority="low">
-<script type="module" src="js/app.js"></script>
+<link rel="modulepreload" href="js/app.js">
+<script type="module" src="js/start.js"></script>
 </head>
 <body>
 <section id="search" data-label="Resorts" aria-label="Resorts" hidden></section>

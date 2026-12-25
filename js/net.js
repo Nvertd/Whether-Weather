@@ -13,11 +13,12 @@ export const store = {
   },
 };
 
-export async function getJson(url) {
-  // A plain timer, not an AbortSignal: some previewers pass fetch on with postMessage, which can't copy a signal.
+/** `signal` stops it, where one is given. */
+export async function getJson(url, signal) {
+  // A plain timer, not an AbortSignal for all: some previewers pass fetch on with postMessage, which can't copy a signal.
   let timer;
   const late = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`${new URL(url).host} took too long`)), 20e3); });
-  const res = await Promise.race([fetch(url), late]).finally(() => clearTimeout(timer));
+  const res = await Promise.race([signal ? fetch(url, { signal }) : fetch(url), late]).finally(() => clearTimeout(timer));
   if (!res.ok) throw Object.assign(new Error(`${new URL(url).host} answered ${res.status}`), { status: res.status });
   return res.json();
 }

@@ -6,7 +6,7 @@
 // in which it was last done there, under `done`.
 // When a version needs something new from every resort, add it to PARTS with that version, or raise `asked` of a part that has to be done again.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { RESORTS } from "../js/resorts.js";
+import { RESORTS } from "./resorts.mjs";
 import { SOON } from "../js/soon.js";
 import { spaceOf } from "./space.mjs";
 import { untranslated } from "../js/places.js";

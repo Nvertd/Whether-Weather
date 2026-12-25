@@ -1,6 +1,12 @@
 // Finding resorts, and which of them belong together.
-import { AREAS } from "./resorts.js";
-import { placeWords } from "./places.js";
+import { areaIn, areaNames, placeWords } from "./places.js";
+
+/** Other names of an area that the search finds. An area without any needs no entry here. */
+const AREAS = Object.fromEntries(Object.entries({
+  "Hakuba Valley": "白馬バレー", "Shiga Kogen": "志賀高原", "Lake Shirakaba": "白樺湖 Shirakabako", Myoko: "妙高高原 Myoko Kogen", Madarao: "斑尾", Niseko: "ニセコ Niseko United",
+  Sapporo: "札幌", Yuzawa: "越後湯沢 Echigo-Yuzawa", Minamiuonuma: "南魚沼", "Sugadaira Kogen": "菅平高原", Gujo: "郡上", Katashina: "片品", Minakami: "みなかみ", Tsumagoi: "嬬恋",
+  Bandai: "磐梯 裏磐梯 Urabandai", Minamiaizu: "南会津 会津高原 Aizu Kogen", Itoigawa: "糸魚川", "Kita-Shiga": "北志賀",
+}).map(([area, more]) => [areaIn(area), `${areaNames(area)} ${more}`]));
 
 /** Lower case, without accents, hyphens and spaces, so that "happoone" and "Happo-One" are the same. */
 const plain = (text) => text.normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");

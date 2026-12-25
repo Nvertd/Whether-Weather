@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { wetBulb, snowShare, HALF_SNOW_TW, newSnowDensity, phaseOf, snowLine, zeroLine, snowpack, surface, splitHour } from "../js/physics.js";
 import { build, snowAt, dayKind, fogAt, recordedHour } from "../js/model.js";
-import { RESORTS } from "../js/resorts.js";
+import { RESORTS } from "../tools/resorts.mjs";
 
 const near = (a, b, by) => assert.ok(Math.abs(a - b) <= by, `${a} is not within ${by} of ${b}`);
 const run = (n, h) => Array.from({ length: n }, () => ({ temp: -5, snowMm: 0, rainMm: 0, snowCm: 0, wind: 5, ...h }));

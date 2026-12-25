@@ -5,7 +5,8 @@
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, rmSync, existsSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { basename, extname, join, posix } from "node:path";
-import { RESORTS } from "../js/resorts.js";
+import { RESORTS } from "./resorts.mjs";
+import "./list.mjs"; // js/list.js is up to date from here on
 import { fill } from "./looks.mjs";
 
 const KEEP = 4; // releases whose files stay, for pages that are still open or saved
@@ -32,7 +33,7 @@ function add(path) {
 }
 const asset = (path) => path && `assets/${add(path)}`;
 /** What the first picture of the page needs of each resort. */
-const looks = Object.fromEntries(RESORTS.map(({ id, pictures, model }) => [id, { dark: asset(pictures?.dark), light: asset(pictures?.light), model: asset(model) }]));
+const looks = Object.fromEntries(RESORTS.map(({ id, linked, pictures, model }) => [id, { dark: asset(pictures?.dark), light: asset(pictures?.light), model: asset(model), files: [id, linked].filter(Boolean).flatMap((of) => ["resort.js", "words.js"].map((name) => `resorts/${of}/${name}`)).filter((path) => existsSync(join(root, path))).map(asset) }]));
 const page = fill(readFileSync(join(root, "page.html"), "utf8"), looks)
   .replace(/(href|src)="((?:js|vendor)\/[^"]+|style\.css)"/g, (_, word, path) => `${word}="assets/${add(path)}"`)
   .replace('<meta name="version" content="">', `<meta name="version" content="${version}">`)
@@ -42,8 +43,8 @@ writeFileSync(join(root, "index.html"), page.replace("<!DOCTYPE html>", "<!DOCTY
 const list = join(out, "releases.json"), before = existsSync(list) ? JSON.parse(readFileSync(list)) : [];
 const releases = [{ version, files: [...made.values()].sort() }, ...before.filter((r) => r.version !== version)].slice(0, KEEP);
 writeFileSync(list, JSON.stringify(releases, null, 1));
-// The models and pictures of all resorts but the first are only saved once someone opens that resort.
-const later = [...made].filter(([path]) => path.startsWith("resorts/") && !path.endsWith(".js") && !path.startsWith(`resorts/${RESORTS[0].id}/`)).map(([, name]) => name);
+// The files of a resort are only saved once someone opens it.
+const later = [...made].filter(([path]) => path.startsWith("resorts/")).map(([, name]) => name);
 writeFileSync(join(root, "sw.js"), readFileSync(join(root, "tools/sw.js"), "utf8")
   .replace("// Saves this page's own files", `// Version ${version}, made by tools/release.mjs from tools/sw.js.\n// Saves this page's own files`)
   .replace('"%ON%"', saving === "on").replace('"%FILES%"', JSON.stringify(releases[0].files.filter((name) => !later.includes(name)))).replace('"%LATER%"', JSON.stringify(later)).replace('"%OLDER%"', JSON.stringify(releases[1]?.files ?? [])));

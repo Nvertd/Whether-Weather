@@ -18,7 +18,7 @@ Everything that people see is shared code. A resort is one folder with its value
      ],
    };
    ```
-2. Import it in `js/resorts.js` and add it to `RESORTS`. Take it out of `js/soon.js`, and keep its `area` and other names (`also`).
+2. Add its id to `IDS` in `tools/resorts.mjs` and run `node tools/list.mjs`, which writes the short list for the search (`js/list.js`). The page loads everything else only when the resort opens. Take it out of `js/soon.js`, and keep its `area` and other names (`also`).
 3. Make `resorts/<id>/words.js` with the names in Japanese and Traditional Chinese: see [Languages](#languages).
 4. Run `node tools/checklist.mjs`. It lists what the resort still needs.
 

@@ -6,6 +6,7 @@ import { SOON } from "./soon.js";
 import { areaOf, findResorts, markMatches, oneArea, shared } from "./areas.js";
 import { icon } from "./icons.js";
 import { pane } from "./pane.js";
+import { loadAhead } from "./ahead.js";
 
 const KEY = "weather:pins"; // the English names of the pinned resorts, first pinned first
 const readPins = () => { try { return JSON.parse(localStorage.getItem(KEY)) ?? []; } catch { return []; } };
@@ -25,7 +26,7 @@ export function startSearch(box, choose) {
     } catch (error) { console.warn(error); } // the list works without it
   };
   const input = box.querySelector("input"), found = box.querySelector(".found");
-  const all = [...RESORTS, ...SOON];
+  const all = [...RESORTS, ...SOON], single = all.map((r) => ({ ...r, linked: null })); // `single`: without those that only come along because they are linked
   const names = (name, place, more = "") => { const [a, b] = markMatches(input.value, name, place); return `<span><b>${a}</b><small>${b}${more}</small></span>`; };
   let pins = readPins();
   /** A resort's row. `next` is the row below it: a link joins the two when one can ski between them. */
@@ -42,6 +43,7 @@ export function startSearch(box, choose) {
     write(hits);
     const area = asked && oneArea(hits, all);
     map?.show(area || hits, asked, hits);
+    loadAhead(asked ? findResorts(input.value, single).filter((r) => r.id).map((r) => r.id) : []);
   }
   /** Writes the list. The pinned resorts stand above it, but not above the results of a search. */
   function write(hits) {
@@ -93,7 +95,7 @@ export function startSearch(box, choose) {
       open[on ? "add" : "delete"](area.dataset.area);
       return;
     }
-    if (pick) choose(pick.dataset.resort); else if (e.target.closest("[data-back]")) choose();
+    if (pick) choose(pick.dataset.resort); else if (e.target.closest("[data-back]")) { loadAhead([]); choose(); }
   });
   addEventListener("keydown", (e) => { if (e.key === "Escape" && !box.hidden) choose(); });
   return { /** `back`: there is a resort to go back to. */ open(back) { box.querySelector("[data-back]").hidden = !back; input.value = ""; box.classList.remove("typing"); pins = readPins(); list(); if (fine.matches) input.focus({ preventScroll: true }); /* on a phone the keyboard would cover the map */ if (!map) getMap(); } };

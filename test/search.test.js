@@ -5,7 +5,8 @@ import { areaOf, findResorts, markMatches, nameFor, oneArea, shared } from "../j
 import { onMap } from "../js/worldmap.js";
 import { layout, unitsOf } from "../js/spread.js";
 import { SIZE } from "../js/world.js";
-import { RESORTS, SHARED } from "../js/resorts.js";
+import { listFile, RESORTS, SHARED } from "../tools/resorts.mjs";
+import { openResort, RESORTS as SHORT } from "../js/resorts.js";
 import { SOON } from "../js/soon.js";
 
 const names = (query, list = [...RESORTS, ...SOON]) => findResorts(query, list).map((r) => r.name);
@@ -98,4 +99,10 @@ test("a search that stays in one area leads to the whole area", () => {
 test("every resort in the list is in Japan, once, with a town and its prefecture", () => {
   assert.equal(new Set(SOON.map((r) => r.name)).size, SOON.length);
   for (const { name, place, at: [lat, lon] } of SOON) assert.ok(lat > 34 && lat < 45 && lon > 132 && lon < 144 && /^\w+, \w+, Japan$/.test(place), name);
+});
+
+test("the short list of the page is up to date, and the rest of a resort loads when it opens", async () => {
+  assert.equal(readFileSync(new URL("../js/list.js", import.meta.url), "utf8"), listFile(), "run node tools/list.mjs");
+  assert.deepEqual(SHORT.map((r) => [r.key, r.also, r.place, r.linked]), RESORTS.map((r) => [r.key, r.also, r.place, r.linked]));
+  assert.deepEqual(await openResort("hakuba-goryu"), RESORTS.find((r) => r.id === "hakuba-goryu"));
 });

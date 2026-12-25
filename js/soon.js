@@ -107,6 +107,6 @@ const LIST = [
   ["Yuzawa Park", "Yuzawa, Niigata", "Yuzawa", "湯沢パーク", 36.9242, 138.8597],
   ["Zao Onsen", "Yamagata, Yamagata", "", "蔵王温泉", 38.1613, 140.4062],
 ];
-// Resorts that one can ski between and that are small enough to share a mountain later (`SHARED` in js/resorts.js). The search shows them together.
+// Resorts that one can ski between and that are small enough to share a mountain later (`MOUNTAIN_IDS` in tools/resorts.mjs). The search shows them together.
 const LINKED = [["Madarao Kogen", "Tangram"], ["Takasu Snow Park", "Dynaland"], ["Akakura Kanko", "Akakura Onsen"], ["GALA Yuzawa", "Ishiuchi Maruyama"]];
 export const SOON = LIST.map(([name, town, area, also, ...at]) => named({ name, place: `${town}, Japan`, area, also, at, linked: LINKED.find((l) => l.includes(name))?.[0] }));

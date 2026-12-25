@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { WORDS } from "../js/words.js";
 import { wordsIn } from "../js/lang.js";
 import { named, placeWords } from "../js/places.js";
-import { RESORTS } from "../js/resorts.js";
+import { RESORTS } from "../tools/resorts.mjs";
 import { SOON } from "../js/soon.js";
 import { pageWords } from "../tools/looks.mjs";
 

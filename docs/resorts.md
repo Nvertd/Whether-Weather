@@ -1,6 +1,6 @@
 # The resorts in the search
 
-`resorts/` holds the resorts that can be opened, listed in `js/resorts.js`. `js/soon.js` holds those that are only listed, as "Not available yet". A resort with an `area` stands under that area once two resorts share it. Other names of an area are in `AREAS` in `js/resorts.js`.
+`resorts/` holds the resorts that can be opened, listed in `tools/resorts.mjs`. `js/soon.js` holds those that are only listed, as "Not available yet". A resort with an `area` stands under that area once two resorts share it. Other names of an area are in `AREAS` in `js/resorts.js`.
 
 Collected on 25 December 2026.
 

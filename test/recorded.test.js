@@ -2,7 +2,7 @@ process.env.TZ = "Asia/Tokyo"; // the files that are asked for depend on the dev
 import test from "node:test";
 import assert from "node:assert/strict";
 import { loadRecorded } from "../js/api.js";
-import { RESORTS } from "../js/resorts.js";
+import { RESORTS } from "../tools/resorts.mjs";
 
 /** Runs with a clock at 18:10 in Japan and an agency that answers each file with `answer(hour)`. */
 async function at1810(answer) {

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { utm, levels, unstep, tone, frameOf, cornerOf } from "../js/satellite.js";
 import { spaceOf } from "../tools/space.mjs";
-import { RESORTS } from "../js/resorts.js";
+import { RESORTS } from "../tools/resorts.mjs";
 
 test("places in a UTM zone", () => {
   assert.deepEqual(utm(0, 141, 54).map(Math.round), [500000, 0]);

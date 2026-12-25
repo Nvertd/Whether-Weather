@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { complete, RESORTS } from "../js/resorts.js";
+import { complete, RESORTS } from "../tools/resorts.mjs";
 import { checked, page } from "../tools/checklist.mjs";
 
 const bare = complete({ id: "bare", name: "Bare Peak", place: "Somewhere, Japan", at: [43, 142], main: 900, bands: [{ m: 500, name: "Base" }, { m: 700, name: "Middle" }, { m: 900, name: "Top" }] });

@@ -1,7 +1,7 @@
 // A resort with nothing but its name, place and altitudes still gets its weather.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { complete, RESORTS } from "../js/resorts.js";
+import { complete, RESORTS } from "../tools/resorts.mjs";
 import { build } from "../js/model.js";
 import { loadRecorded } from "../js/api.js";
 import { about } from "../js/about.js";

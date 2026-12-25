@@ -37,29 +37,30 @@ function query(resort, extra) {
 }
 
 /** Cloud and humidity at several heights from two models, for the chance of fog. */
-const loadFog = ({ at, fogSpot, timezone }) => getJson(`https://api.open-meteo.com/v1/forecast?${new URLSearchParams({
+const loadFog = ({ at, fogSpot, timezone }, signal) => getJson(`https://api.open-meteo.com/v1/forecast?${new URLSearchParams({
   latitude: (fogSpot ?? at)[0], longitude: (fogSpot ?? at)[1], cell_selection: "nearest", timezone, past_days: 1, forecast_days: 4, models: FOG_MODELS.join(","),
   hourly: FOG_LEVELS.flatMap((p) => [`cloud_cover_${p}hPa`, `relative_humidity_${p}hPa`, `geopotential_height_${p}hPa`]).join(","),
-})}`);
+})}`, signal);
 
 /** Temperature by model, for the altitude of the station, with what the correction needs: see js/temperature.js. Only for a resort that has one. */
-const loadAir = ({ at, station, history, timezone }) => (station && history ? getJson(`https://api.open-meteo.com/v1/forecast?${new URLSearchParams({
+const loadAir = ({ at, station, history, timezone }, signal) => (station && history ? getJson(`https://api.open-meteo.com/v1/forecast?${new URLSearchParams({
   latitude: at[0], longitude: at[1], elevation: station.m, cell_selection: "nearest", timezone, past_days: PAST_DAYS, forecast_days: FORECAST_DAYS, wind_speed_unit: "ms", models: "jma_msm,gfs_global",
   hourly: ["temperature_2m", "cloud_cover", "wind_speed_10m", ...LEVELS.flatMap((p) => [`temperature_${p}hPa`, `geopotential_height_${p}hPa`])].join(","),
-})}`) : Promise.resolve(null));
+})}`, signal) : Promise.resolve(null));
 
 /** Last 7 days and next 14, for every band. Falls back to the last saved copy when offline. */
-export async function loadForecast(resort, { force = false } = {}) {
+export async function loadForecast(resort, { force = false, signal } = {}) {
   const key = `${resort.id}:forecast6`;
   const saved = store.get(key);
   if (!force && saved && Date.now() - saved.at < FRESH) return { ...saved, stale: false };
   try {
     const maybe = (promise) => promise.catch((error) => { console.warn(error); return null; }); // the rest works without these
-    const fog = maybe(loadFog(resort)), air = maybe(loadAir(resort));
+    const fog = maybe(loadFog(resort, signal)), air = maybe(loadAir(resort, signal));
     const bands = await getJson(`https://api.open-meteo.com/v1/forecast?${query(resort, {
       hourly: HOURLY.join(","), daily: "sunrise,sunset", past_days: PAST_DAYS, forecast_days: FORECAST_DAYS,
-    })}`);
+    })}`, signal);
     const fresh = { at: Date.now(), bands, fog: await fog, air: await air };
+    signal?.throwIfAborted(); // the parts that may be missing are missing then
     store.set(key, fresh);
     return { ...fresh, stale: false };
   } catch (error) {
@@ -73,14 +74,14 @@ export async function loadForecast(resort, { force = false } = {}) {
  * One place and one value, because its grid (about 25 km) is too coarse to tell the altitudes apart.
  * New runs come every 6 hours, so an answer is kept for 3, and used for up to 12 when a new one doesn't load.
  */
-export async function loadSpread(resort) {
+export async function loadSpread(resort, signal) {
   const key = `${resort.id}:spread`, saved = store.get(key), age = saved ? Date.now() - saved.at : Infinity;
   if (age < 3 * 3600e3) return saved.hours;
   try {
     const { hourly } = await getJson(`https://ensemble-api.open-meteo.com/v1/ensemble?${new URLSearchParams({
       latitude: resort.at[0], longitude: resort.at[1], hourly: "temperature_2m_spread", models: "ecmwf_ifs025_ensemble_mean",
       timezone: resort.timezone, forecast_days: FORECAST_DAYS,
-    })}`);
+    })}`, signal);
     const hours = Object.fromEntries(hourly.time.map((time, i) => [time, hourly.temperature_2m_spread[i]]).filter(([, v]) => v != null));
     if (!Object.keys(hours).length) throw new Error("No spread in the answer");
     store.set(key, { at: Date.now(), hours });
@@ -92,7 +93,7 @@ export async function loadSpread(resort) {
 }
 
 /** Weather from the start of the season up to where the forecast request begins. Null when out of season. */
-export async function loadSeason(resort) {
+export async function loadSeason(resort, signal) {
   const today = localTime(resort.timezone).slice(0, 10);
   const year = +today.slice(0, 4);
   const md = today.slice(5);
@@ -105,7 +106,7 @@ export async function loadSeason(resort) {
   if (saved?.end === end) return saved.bands;
   const bands = await getJson(`https://historical-forecast-api.open-meteo.com/v1/forecast?${query(resort, {
     hourly: "temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m", start_date: start, end_date: end,
-  })}`);
+  })}`, signal);
   store.set(key, { end, bands });
   return bands;
 }

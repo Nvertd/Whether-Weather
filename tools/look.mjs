@@ -110,7 +110,7 @@ export function views(id) {
 
 /** Writes the best view into the resort.js of each resort and shared mountain with a model. One whose view was set by hand (`byHand`) stays as it is. */
 async function view() {
-  const { RESORTS, SHARED } = await import("../js/resorts.js");
+  const { RESORTS, SHARED } = await import("./resorts.mjs");
   const all = [...SHARED, ...RESORTS.filter((r) => r.model && !r.linked)], chosen = ids.length ? all.filter((r) => ids.includes(r.id) || r.members?.some((m) => ids.includes(m))) : all;
   for (const { id } of chosen) {
     if (/\bbyHand: true/.test(file(`resorts/${id}/resort.js`).toString())) { console.log(`${id}: set by hand, stays`); continue; }
