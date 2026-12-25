@@ -817,7 +817,8 @@ const phone = matchMedia("(max-width: 520px)"), calm = matchMedia("(prefers-redu
 
 /* ---- Sliding through the days ----
    One table holds all days and stands under the row of the open one. When it is slid past the end of a day, the rows change their side:
-   the table itself is never touched, so that it keeps its place on the screen and its momentum under the finger. */
+   the table itself is never touched, so that it keeps its place on the screen. After a finger they wait until the table has come to rest,
+   because iPhones end the momentum when the page around a sliding table changes. */
 const openIndex = () => state.view.bands[state.band].days.findIndex((d) => d.day === state.open);
 const headOf = (el) => el.querySelector("thead tr:last-child th").offsetWidth;
 /** Where each day starts, as how far the table is scrolled when the day is at the left edge. */
@@ -873,6 +874,10 @@ function sortRows(table, n) {
 function followDay(el) {
   if (el.id !== "hours") return;
   settleSoon();
+  clearTimeout(resting);
+  if (swiped) resting = setTimeout(() => { if (touching) followDay(el); else if (el.isConnected && !el.hidden) changeDay(el); }, 150); else changeDay(el);
+}
+function changeDay(el) {
   const starts = startsOf(el), was = openIndex(), edge = el.scrollLeft + 12;
   let n = starts.findLastIndex((x) => x <= edge);
   if (n < 0) n = 0;
@@ -887,7 +892,7 @@ function followDay(el) {
     hold(el, y, true);
   }, rows.slice(Math.min(n, was) + 1, Math.max(n, was) + 1));
 }
-let tableTop = NaN, settling, touching = false;
+let tableTop = NaN, settling, resting, touching = false, swiped = false; // `swiped`: a finger moved the table last, not a mouse or a key
 /** Takes the added room away once the hand is off the table. */
 function settleSoon() {
   clearTimeout(settling);
@@ -896,7 +901,12 @@ function settleSoon() {
     if (slack["--high"] || slack["--low"]) glide([...movers(), ...($("hours") ? [$("hours")] : [])], () => { setSlack("--high", 0); setSlack("--low", 0); });
   }, 700);
 }
-document.addEventListener("touchstart", () => { touching = true; }, { capture: true, passive: true });
+document.addEventListener("touchstart", (e) => {
+  touching = true;
+  swiped = Boolean(e.target.closest?.("#hours"));
+  if (swiped) for (const a of document.getAnimations()) if (a.id === "glide") a.finish(); // nothing around the table may still move while it slides
+}, { capture: true, passive: true });
+for (const type of ["wheel", "keydown"]) document.addEventListener(type, () => { swiped = false; }, { capture: true, passive: true });
 for (const type of ["touchend", "touchcancel"]) document.addEventListener(type, (e) => { touching = e.touches.length > 0; }, { capture: true, passive: true });
 /** Scrolls the page so that `el` is around the middle of the room under the altitude bar, with `least` px free above it. */
 function center(el, least = 0) {
