@@ -518,13 +518,18 @@ function hoursTable(first, last, caption, id, size = 1) {
     return `<span class="col" data-tip="${tip}">${!x.phase ? zero && `<b>${zero}</b>` : `${numbers(x)}${TYPES.map(([kind]) => (p[kind] >= 0.05 ? `<i class="p-${kind}" style="--h:${(p[kind] / top).toFixed(3)}"></i>` : "")).join("")}`}</span>`;
   };
   const gale = Math.max(40, ...hours.flatMap(({ h, past, got }) => [h.gust ?? 0, (past && station ? got?.wind : h.wind) ?? 0])); // km/h that fill the column
-  /** Speed and gusts side by side, with the way the wind blows under them. The station records the speed but no gusts, which stay the past forecast. */
+  /**
+   * One bar: the speed is its lower part and the gusts reach above it, with their number on top. The speed's number stands under it, beside the way the wind blows.
+   * The two come from different sources, so a gust can be missing or no higher than the speed. Then the bar is the speed alone.
+   * The station records the speed but no gusts, which stay the past forecast.
+   */
   const wind = (h, i) => {
-    const { past, got } = hours[i], own = past && station, x = own ? got ?? {} : h;
-    const one = (v, kind) => (v == null ? "" : `<span><b>${windNumber(v)}</b><i class="w-${kind}" style="--h:${(v / gale).toFixed(3)}"></i></span>`);
-    const words = [x.wind != null && `${own ? recorded(h) : when(h)}: wind ${windNumber(x.wind)} ${speed}${x.dir == null ? "" : ` from the ${SIDES[Math.round(x.dir / 45) % 8]}`}`, h.gust != null && `${x.wind == null ? `${when(h)}: gusts` : "gusts"} ${windNumber(h.gust)} ${speed}${own ? " in the past forecast" : ""}`].filter(Boolean).join(", ");
-    const under = x.wind == null ? (own && state.station ? gap(h) : "") : x.dir == null ? "" : icon("arrow", "arrow", `rotate:${Math.round(x.dir + 180) % 360}deg`);
-    return `<span class="fall"><span class="col gale" data-tip="${words}">${one(x.wind, "speed")}${one(h.gust, "gust")}</span></span><span class="odds">${under}</span>`;
+    const { past, got } = hours[i], own = past && station, { wind: v = null, dir = null } = own ? got ?? {} : h;
+    const gust = h.gust != null && windNumber(h.gust) > windNumber(v ?? 0) ? h.gust : null;
+    const piece = (of, kind) => (of > 0 ? `<i class="w-${kind}" style="--h:${(of / gale).toFixed(3)}"></i>` : "");
+    const words = [v != null && `${own ? recorded(h) : when(h)}: wind ${windNumber(v)} ${speed}${dir == null ? "" : ` from the ${SIDES[Math.round(dir / 45) % 8]}`}`, gust != null && `${v == null ? `${when(h)}: gusts` : "gusts"} ${windNumber(gust)} ${speed}${own ? " in the past forecast" : ""}`].filter(Boolean).join(", ");
+    const under = v == null ? (own && state.station ? gap(h) : "") : `${windNumber(v)}${dir == null ? "" : icon("arrow", "arrow", `rotate:${Math.round(dir + 180) % 360}deg`)}`;
+    return `<span class="fall"><span class="col gale" data-tip="${words}">${gust == null ? "" : `<b>${windNumber(gust)}</b>${piece(gust - (v ?? 0), "gust")}`}${piece(v ?? 0, "speed")}</span></span><span class="odds">${under}</span>`;
   };
   const picture = (a, w, time) => `<span data-tip="${time}: ${w}">${icon(a)}<span class="sr">${w}</span></span>`;
   const pair = ([art, words]) => [art, `${words}, from the past forecast. The station recorded no rain or snow`];
@@ -555,7 +560,7 @@ function hoursTable(first, last, caption, id, size = 1) {
     hours.some(({ h }) => h.fog != null) ? row(head("fog", "Fog", "%", "Chance of fog"), (h) => (h.fog == null ? none
       : `<span class="chip" style="--v:color-mix(in srgb, var(--fog) ${Math.min(100, tens(h.fog) + 10)}%, transparent)" data-tip="Fog at ${metres(band.m)}, ${when(h)}: about ${tens(h.fog)}%, from two weather models">${tens(h.fog)}</span>`)) : "",
     row(head("eye", "View", farUnit(), "Visibility"), (h) => (h.visibility == null ? none : farNumber(h.visibility))),
-    row(`${head("wind", "Wind", speed, "Wind speed and gusts")}<small class="measures" aria-hidden="true"><i class="w-speed"></i>speed<br><i class="w-gust"></i>gusts</small>`, wind, null, "falls windy"),
+    row(`${head("wind", "Wind", speed, "Wind speed and gusts")}<small class="measures" aria-hidden="true"><i class="w-gust"></i>gusts<br><i class="w-speed"></i>speed</small>`, wind, null, "falls windy"),
     row(head("peak", "Snow line", unit("height")), (h) => (h.line == null ? dash : h.line < bands[0].m ? "base" : h.line > bands.at(-1).m ? "top+" : roughNumber(h.line)), undefined, "lines"),
   ].join("");
   return `<table${size > 1 ? ' class="stepped"' : ""}>
@@ -574,7 +579,7 @@ function hoursNote() {
     ${part("clock", "Longer steps", "From the fourth day on, a column stands for 6 hours, and in the second week for 12, because the hours that far ahead aren’t reliable. Precipitation is the total of the step. Min and Max are its lowest and highest. Chance, wind, gusts and fog are the highest, Feels and View the lowest, and the snow line is the average.")}
     ${part("temp", "Temperature", `${state.spread ? `The European weather service calculates the weather 51 times, each from a slightly different start. Min and Max are the range where about 8 in 10 of those results fall for that hour, set around the forecast for your altitude. Close together means that the results agree. Hover or tap a number for the forecast itself. The first hours can look more certain than they are, and all results can be wrong together.${s ? " Hours before Now have one recorded temperature." : ""}` : "The air near the ground."} Blue is below freezing, gray is around it, yellow to red is above.`)}
     ${part("body", "Feels like", "The temperature adjusted for wind and damp: what bare skin would notice.")}
-    ${part("wind", "Wind", `<span class="colors"><span><i class="w-speed"></i>Speed</span><span><i class="w-gust"></i>Gusts</span></span> <br>${NOTES.Wind} Gusts are the strongest short bursts. The arrow points the way the wind blows. Lifts tend to have trouble from about ${windNumber(50)} ${unit("wind")}.`)}
+    ${part("wind", "Wind", `<span class="colors"><span><i class="w-speed"></i>Speed</span><span><i class="w-gust"></i>Gusts</span></span> <br>${NOTES.Wind} Gusts are the strongest short bursts. They reach above the speed in the bar, with their number on top. The number under the bar is the speed, and the arrow points the way the wind blows. Lifts tend to have trouble from about ${windNumber(50)} ${unit("wind")}.`)}
     ${part("peak", "Snow line", `${NOTES["Snow line"]} “Base” means that it snows all the way down.`)}
     ${part("fog", "Fog", "How likely this altitude is to be inside cloud, up to 3 days ahead. It is a rough estimate from two weather models, and it missed more than half of the foggy hours in a test. A low number doesn’t promise a clear view.")}
     ${part("eye", "Visibility", NOTES.Visibility)}
