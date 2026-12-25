@@ -34,7 +34,7 @@ Copy the shape of each entry from `resorts/happo-one/resort.js`. Its comments te
 | Part | Entries | How to get it |
 |---|---|---|
 | 3D model | `model`, and `at` for each altitude | `python tools/model.py <id>` makes `model.glb` from open map, terrain and satellite data, then `node tools/pack.mjs resorts/<id>/model.glb`. It needs `source.json` in the folder: the lifts of the resort with their names on the map and on the page. With a picture's name after the id it only draws the runs it found, to check them first |
-| First view and wind arrow | `view3d`, `done.view` | `node tools/look.mjs view <id>` proposes one, looking up from the valley. Finer by hand on `tune.html` |
+| First view and wind arrow | `view3d`, `done.view` | `node tools/look.mjs view <id>` finds the best angle and writes it into `resort.js`: see [The best angle](#the-best-angle). Then look at the wind arrow, by hand on `tune.html` |
 | Pictures while the model loads | `pictures`, `done.pictures` | `node tools/look.mjs pictures <id>` draws `dark.webp` and `light.webp` from the first view. Again whenever the view or the model has changed |
 | Lifts | `lifts` | The source has to be one in `js/sources/`. Many Japanese resorts use gelandemap: the name in the address of their lift map and the number after `skiarea=` in what it loads. Lengths and seats are published or measured. `page`: the resort's own lift page, where the source has none. `entries`: the numbers in the source when they are not `id`. `parts: []`: a lift that the model doesn't have. `without`: what to show for a lift that the source leaves out |
 | Cameras | `streams`, `cams` | The YouTube ids on the resort's camera page |
@@ -51,6 +51,19 @@ A source of a new kind gets its own file in `js/sources/`, with the same functio
 Resorts that one can ski between keep their own pages and altitudes but share one mountain. It has a folder like a resort, for example `resorts/goryu-47/`, whose `resort.js` lists its `members` and holds the model, the view and the satellite frame for all of them. Each member has its own pictures for loading, because the areas of the others are gray in them. Import it in `js/resorts.js` and add it to `SHARED`. In its `source.json`, `areas` stands instead of `lifts`: the lifts of each member under its id. `tools/model.py` then marks which part of the ground belongs to whom, for the button that gives the areas of the others their colors. The search shows linked resorts together with a link symbol. For resorts without a page, `LINKED` in `js/soon.js` does that.
 
 A chain of linked resorts that is too large for one model is split where its parts meet. Happo One is about the right size: up to 5 km across and about 25 lifts.
+
+### The best angle
+
+`node tools/look.mjs view` does the same for every model, in a few seconds. With ids it does only those.
+
+1. It looks at the model from 72 directions, 5° apart, from as high above the horizon as the page does.
+2. From each it counts the area of the runs in sight. Slopes that face away or lie behind others don't count.
+3. That area times how large the page can show the whole model from there is the score. A model seen from its long side has to be shown smaller.
+4. The answer is the middle of the angles that reach at least 97% of the best score.
+
+On a shared mountain it does this once for all runs, written to the shared folder, and once for the runs of each member, written to the member's own `resort.js`. The page takes the member's angle while the other areas are gray, and turns to the shared one when they get their colors.
+
+The height above the horizon is the same for all, `tilt` in `js/resorts.js`: 11.5°, that of Happo One. After a change of it, run the tool again. A view with `byHand: true` is never overwritten. Happo One's was set by hand to 82.2°, where the tool proposes 65°. New angles need new pictures: `node tools/look.mjs pictures <ids>`, then raise `done.view` and `done.pictures`.
 
 ## 3. What is shared
 

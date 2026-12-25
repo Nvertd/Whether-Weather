@@ -26,7 +26,7 @@ export default {
   pictures: { dark: "resorts/happo-one/dark.webp", light: "resorts/happo-one/light.webp" }, // the first view without weather, shown until the 3D view is ready
   // The first 3D view and the wind arrow, set by hand on tune.html: `arrange` in js/mountain.js tells what they mean.
   view3d: {
-    turn: 82.2, tilt: 11.5, wide: { zoom: 0.98, x: 0.025, y: 0 }, phone: { zoom: 1, x: 0.03, y: 0 },
+    turn: 82.2, byHand: true, wide: { zoom: 0.98, x: 0.025, y: 0 }, phone: { zoom: 1, x: 0.03, y: 0 },
     wind: { east: 328, south: -69, altitude: 1480, size: 0.62 },
   },
   // The satellite picture: its map square and the frame around the resort, those of the 3D model. `node tools/space.mjs happo-one 54STF` prints this.

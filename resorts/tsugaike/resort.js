@@ -23,7 +23,7 @@ export default {
   model: "resorts/tsugaike/model.json",
   pictures: { dark: "resorts/tsugaike/dark.webp", light: "resorts/tsugaike/light.webp" },
   view3d: {
-    turn: 121, tilt: 14,
+    turn: 125,
     wind: { east: 293, south: 18, altitude: 1280, size: 0.5 },
   },
   space: {
@@ -57,5 +57,5 @@ export default {
     ],
   },
   station: { source: "jma", id: "48141", archive: "a0396", name: "Hakuba village", word: "village", m: 701 },
-  done: { view: 93, pictures: 93 },
+  done: { view: 98, pictures: 98 },
 };

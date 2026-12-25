@@ -18,6 +18,7 @@ export default {
   main: 1960,
   fogSpot: [36.67551, 138.49948],
 
+  view3d: { turn: 315 },
   pictures: { dark: "resorts/kumanoyu/dark.webp", light: "resorts/kumanoyu/light.webp" }, // of the shared mountain, with the areas of the others gray
   report: "https://www.kumanoyu.co.jp/lift/",
   cams: "https://www.kumanoyu.co.jp/lift/",
@@ -33,5 +34,5 @@ export default {
     ],
   },
   station: { source: "jma", id: "42121", name: "Kusatsu", word: "town", m: 1224 }, // the nearest with rain, snow, wind and temperature, on the other side of the ridge
-  done: { pictures: 95 },
+  done: { pictures: 98 },
 };

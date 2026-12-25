@@ -17,6 +17,7 @@ export default {
   main: 1585,
   fogSpot: [36.71292, 138.48701],
 
+  view3d: { turn: 275 },
   pictures: { dark: "resorts/sun-valley/dark.webp", light: "resorts/sun-valley/light.webp" }, // of the shared mountain, with the areas of the others gray
   report: "https://www.shigakogen.gr.jp/ski-info-jpn.html",
   cams: "https://www.shigakogen.gr.jp/live/index.html",
@@ -28,5 +29,5 @@ export default {
     ],
   },
   station: { source: "jma", id: "42121", name: "Kusatsu", word: "town", m: 1224 }, // the nearest with rain, snow, wind and temperature, on the other side of the ridge
-  done: { pictures: 95 },
+  done: { pictures: 98 },
 };

@@ -21,7 +21,7 @@ export default {
   model: "resorts/hakuba-iwatake/model.json",
   pictures: { dark: "resorts/hakuba-iwatake/dark.webp", light: "resorts/hakuba-iwatake/light.webp" },
   view3d: {
-    turn: 113, tilt: 14,
+    turn: 130,
     wind: { east: 14, south: 23, altitude: 1230, size: 0.5 },
   },
   space: {
@@ -49,5 +49,5 @@ export default {
     ],
   },
   station: { source: "jma", id: "48141", archive: "a0396", name: "Hakuba village", word: "village", m: 701 },
-  done: { view: 93, pictures: 93 },
+  done: { view: 98, pictures: 98 },
 };

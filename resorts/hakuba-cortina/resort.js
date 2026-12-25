@@ -18,6 +18,7 @@ export default {
   main: 1402,
   fogSpot: [36.78302, 137.87035],
 
+  view3d: { turn: 150 },
   pictures: { dark: "resorts/hakuba-cortina/dark.webp", light: "resorts/hakuba-cortina/light.webp" }, // of the shared mountain, with the areas of the others gray
   report: "https://www.hgp.co.jp/cortina/ski/",
   // Lengths: surfsnow.jp/guide/htm/r0033gc1.htm. How the cable holds the chairs: skiresort.com.
@@ -33,5 +34,5 @@ export default {
     ],
   },
   station: { source: "jma", id: "48141", archive: "a0396", name: "Hakuba village", word: "village", m: 701 },
-  done: { pictures: 95 },
+  done: { pictures: 98 },
 };

@@ -595,6 +595,7 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
   }
   const HOME = { turn: 0, tilt: 0 }; // the first view in the camera's own angles, filled by `arrange`
   const first = { wide: { zoom: 1, x: 0, y: 0 }, phone: { zoom: 1, x: 0, y: 0 } }; // what the first view adds to the fit: how much closer, and how far to the right and down, in parts of the box
+  let facing = null; // the `turn` that `turnToShown` chose last
   let pose = { ...HOME, far: 1, near: 1, ox: 0, oy: 0 };
   function stand(w, h) {
     const { turn, tilt, far, near, ox, oy } = pose;
@@ -649,6 +650,26 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
     stand(...room);
     draw();
   }
+  /** Sets where the first view looks from, in degrees, and what depends on it. */
+  function face(turn, tilt) {
+    if (turn == null && tilt == null) return;
+    if (turn != null) HOME.turn = Math.PI - (turn * Math.PI) / 180;
+    if (tilt != null) HOME.tilt = Math.PI / 2 - (tilt * Math.PI) / 180;
+    FRONT.setFromSphericalCoords(1, HOME.tilt, HOME.turn);
+    for (const tag of Object.values(tags)) if (tag.m != null) tag.points = contour(tag.m * up);
+  }
+  /** A shared mountain has a first view for the resort alone and one for all of it (`whole`). Turns to the one that belongs to what is in color. */
+  function turnToShown() {
+    const { turn, whole } = resort.view3d, next = shown.others ? whole : turn;
+    if (whole == null || next === facing) return;
+    const opening = facing == null;
+    facing = next;
+    face(next);
+    if (opening) { Object.assign(pose, HOME); frame(); return; }
+    const round = 2 * Math.PI;
+    pose.turn += Math.round((HOME.turn - pose.turn) / round) * round; // the short way
+    travel(OPENING);
+  }
   /**
    * Changes the first view and the wind arrow, and answers with all that is set, in the same shape. tune.html is made of this.
    * turn and tilt are degrees: the compass direction that one looks from, and how high above the horizon. The arrow's place is meters east and south of the model's origin, and its altitude.
@@ -661,12 +682,7 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
       tint();
     }
     const rad = Math.PI / 180;
-    if (turn != null) HOME.turn = Math.PI - turn * rad;
-    if (tilt != null) HOME.tilt = Math.PI / 2 - tilt * rad;
-    if (turn != null || tilt != null) {
-      FRONT.setFromSphericalCoords(1, HOME.tilt, HOME.turn);
-      for (const tag of Object.values(tags)) if (tag.m != null) tag.points = contour(tag.m * up);
-    }
+    face(turn, tilt);
     Object.assign(first.wide, wide); Object.assign(first.phone, phone);
     if (to) {
       const { position } = arrow.group;
@@ -924,7 +940,7 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
       const next = () => { draw(); if (performance.now() < end) requestAnimationFrame(next); };
       next();
     },
-    /** Shows or hides the wind arrow, its label, the sun, and the snow and 0° lines, and turns the parts of linked resorts gray (`others`): show({ labels: false }). */
+    /** Shows or hides the wind arrow, its label, the sun, and the snow and 0° lines, and gives the parts of linked resorts their colors (`others`), which has a view of its own: show({ labels: false }). */
     show(change) {
       const { sun: had } = shown;
       Object.assign(shown, change);
@@ -935,6 +951,7 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
       showLines();
       drawSky();
       if (shown.sun !== had) frame(); // its way needs some room
+      turnToShown();
       place2d();
       draw();
     },

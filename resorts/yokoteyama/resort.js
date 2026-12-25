@@ -19,6 +19,7 @@ export default {
   main: 2105,
   fogSpot: [36.67041, 138.52378],
 
+  view3d: { turn: 285 },
   pictures: { dark: "resorts/yokoteyama/dark.webp", light: "resorts/yokoteyama/light.webp" }, // of the shared mountain, with the areas of the others gray
   report: "https://yokoteyama2307.com/",
   cams: "https://yokoteyama2307.com/live_camera/",
@@ -36,5 +37,5 @@ export default {
     ],
   },
   station: { source: "jma", id: "42121", name: "Kusatsu", word: "town", m: 1224 }, // the nearest with rain, snow, wind and temperature, on the other side of the ridge
-  done: { pictures: 95 },
+  done: { pictures: 98 },
 };

@@ -21,7 +21,7 @@ export default {
   model: "resorts/kashimayari/model.json",
   pictures: { dark: "resorts/kashimayari/dark.webp", light: "resorts/kashimayari/light.webp" },
   view3d: {
-    turn: 143, tilt: 20,
+    turn: 135,
     wind: { east: -197, south: 250, altitude: 1310, size: 0.5 },
   },
   space: {
@@ -43,5 +43,5 @@ export default {
     ],
   },
   station: { source: "jma", id: "48191", name: "Omachi", word: "city", m: 783 },
-  done: { view: 94, pictures: 94 },
+  done: { view: 98, pictures: 98 },
 };

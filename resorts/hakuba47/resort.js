@@ -18,6 +18,7 @@ export default {
   main: 1614,
   fogSpot: [36.66154, 137.81118],
 
+  view3d: { turn: 15 },
   pictures: { dark: "resorts/hakuba47/dark.webp", light: "resorts/hakuba47/light.webp" }, // of the shared mountain, with the areas of the others gray
   report: "https://www.hakuba47.co.jp/winter/en/",
   // Lengths: surfsnow.jp/guide/htm/r0061gc1.htm. How the cable holds the chairs: skiresort.com.
@@ -32,5 +33,5 @@ export default {
     ],
   },
   station: { source: "jma", id: "48141", archive: "a0396", name: "Hakuba village", word: "village", m: 701 },
-  done: { pictures: 95 },
+  done: { pictures: 98 },
 };
