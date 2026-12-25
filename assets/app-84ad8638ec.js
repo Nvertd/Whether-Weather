@@ -1,15 +1,15 @@
 import { RESORTS } from "./resorts-96ee0f515f.js";
 import { loadForecast, loadSeason, loadSpread, loadRecorded, localTime, addDays } from "./api-111ade1008.js";
 import { build, recordedHour, snowAt, amounts, parts, allParts, steps, DAY_ENDS } from "./model-a0985621d5.js";
-import { icon, sky } from "./icons-9f43e7ba7b.js";
-import { startSearch } from "./search-67ef931009.js";
+import { icon, sky } from "./icons-476e8eb34d.js";
+import { startSearch } from "./search-77de11a943.js";
 import { load as loadPacked } from "./pack-a146277cbe.js";
 import { keepFiles } from "./saving-ab4c956d64.js";
 import { tempColor, windColor, tempInk, windInk, UV } from "./scales-3eaec5557d.js";
 import { CHOICES, units, setUnit, unit, deg, metres, roughly, roughNumber, far, farNumber, farUnit, windNumber, snowAmount, rainAmount, snowNumber, rainNumber, depthIn, deep, clock, hourName } from "./units-729ca5f8d2.js";
 import { moonEvents, moonHeight, moonPhase, sunAt, sunPath } from "./moon-492f299088.js";
 import { loadLifts, LIFTS, LIFT_PAGE } from "./lifts-79c71b9d5a.js";
-import { liftPanel, liftCard, liftTag, liftTimes, showing, LIFT_COLORS } from "./liftview-f9d2d9c292.js";
+import { liftPanel, liftCard, liftTag, liftTimes, showing, LIFT_COLORS } from "./liftview-ff3753e2d9.js";
 import { ring, skyCircle, moonFace, phaseName, rainBars, typeBar, fallWords, depthChart } from "./gfx-5f55c52bc8.js";
 
 const resort = RESORTS[0];
@@ -500,11 +500,11 @@ function hoursTable(first, last, caption, id, size = 1) {
     const lowest = edge("low"), highest = edge("high");
     const cells = hours.map((x, i) => {
       if (x.past && !loaded) return "";
-      if (x.h.likely) return lowest(x, i);
+      if (x.h.likely) return highest(x, i);
       return `<td rowspan="2" class="${classes[i]} both">${x.past ? (x.got ? wasTemp(x.got, x.h) : gap(x.h)) : x.h.temp == null ? "" : tempCell(x.h.temp)}</td>`;
     }).join("");
-    return `<tr class="temp"><th scope="row">${head("tempmin", "Min", unit("temp"), "Lowest likely temperature")}</th>${loaded ? "" : waiting.replace("<td", '<td rowspan="2"')}${cells}</tr>
-      <tr class="temp"><th scope="row">${head("tempmax", "Max", unit("temp"), "Highest likely temperature")}</th>${hours.map((x, i) => (x.h.likely ? highest(x, i) : "")).join("")}</tr>`;
+    return `<tr class="temp"><th scope="row">${head("tempmax", "Max", unit("temp"), "Highest likely temperature")}</th>${loaded ? "" : waiting.replace("<td", '<td rowspan="2"')}${cells}</tr>
+      <tr class="temp"><th scope="row">${head("tempmin", "Min", unit("temp"), "Lowest likely temperature")}</th>${hours.map((x, i) => (x.h.likely ? lowest(x, i) : "")).join("")}</tr>`;
   };
   const speed = unit("wind");
   const recorded = (h) => `${clock(h.time)}, recorded in ${station.name}`;
@@ -518,13 +518,18 @@ function hoursTable(first, last, caption, id, size = 1) {
     return `<span class="col" data-tip="${tip}">${!x.phase ? zero && `<b>${zero}</b>` : `${numbers(x)}${TYPES.map(([kind]) => (p[kind] >= 0.05 ? `<i class="p-${kind}" style="--h:${(p[kind] / top).toFixed(3)}"></i>` : "")).join("")}`}</span>`;
   };
   const gale = Math.max(40, ...hours.flatMap(({ h, past, got }) => [h.gust ?? 0, (past && station ? got?.wind : h.wind) ?? 0])); // km/h that fill the column
-  /** Speed and gusts side by side, with the way the wind blows under them. The station records the speed but no gusts, which stay the past forecast. */
+  /**
+   * One bar: the speed is its lower part and the gusts reach above it. Both numbers stand on top, the gusts with a G, and the way the wind blows under it.
+   * The two come from different sources, so a gust can be missing or no higher than the speed. Then the bar is the speed alone.
+   * The station records the speed but no gusts, which stay the past forecast.
+   */
   const wind = (h, i) => {
-    const { past, got } = hours[i], own = past && station, x = own ? got ?? {} : h;
-    const one = (v, kind) => (v == null ? "" : `<span><b>${windNumber(v)}</b><i class="w-${kind}" style="--h:${(v / gale).toFixed(3)}"></i></span>`);
-    const words = [x.wind != null && `${own ? recorded(h) : when(h)}: wind ${windNumber(x.wind)} ${speed}${x.dir == null ? "" : ` from the ${SIDES[Math.round(x.dir / 45) % 8]}`}`, h.gust != null && `${x.wind == null ? `${when(h)}: gusts` : "gusts"} ${windNumber(h.gust)} ${speed}${own ? " in the past forecast" : ""}`].filter(Boolean).join(", ");
-    const under = x.wind == null ? (own && state.station ? gap(h) : "") : x.dir == null ? "" : icon("arrow", "arrow", `rotate:${Math.round(x.dir + 180) % 360}deg`);
-    return `<span class="fall"><span class="col gale" data-tip="${words}">${one(x.wind, "speed")}${one(h.gust, "gust")}</span></span><span class="odds">${under}</span>`;
+    const { past, got } = hours[i], own = past && station, { wind: v = null, dir = null } = own ? got ?? {} : h;
+    const gust = h.gust != null && windNumber(h.gust) > windNumber(v ?? 0) ? h.gust : null;
+    const piece = (of, kind) => (of > 0 ? `<i class="w-${kind}" style="--h:${(of / gale).toFixed(3)}"></i>` : "");
+    const words = [v != null && `${own ? recorded(h) : when(h)}: wind ${windNumber(v)} ${speed}${dir == null ? "" : ` from the ${SIDES[Math.round(dir / 45) % 8]}`}`, gust != null && `${v == null ? `${when(h)}: gusts` : "gusts"} ${windNumber(gust)} ${speed}${own ? " in the past forecast" : ""}`].filter(Boolean).join(", ");
+    const under = v == null ? (own && state.station ? gap(h) : "") : dir == null ? "" : icon("arrow", "arrow", `rotate:${Math.round(dir + 180) % 360}deg`);
+    return `<span class="fall"><span class="col gale" data-tip="${words}">${v == null ? "" : `<b>${windNumber(v)}</b>`}${gust == null ? "" : `<b>G${windNumber(gust)}</b>${piece(gust - (v ?? 0), "gust")}`}${piece(v ?? 0, "speed")}</span></span><span class="odds">${under}</span>`;
   };
   const picture = (a, w, time) => `<span data-tip="${time}: ${w}">${icon(a)}<span class="sr">${w}</span></span>`;
   const pair = ([art, words]) => [art, `${words}, from the past forecast. The station recorded no rain or snow`];
@@ -553,9 +558,9 @@ function hoursTable(first, last, caption, id, size = 1) {
       (h) => falls(h, `${when(h)}: ${fallWords(h)}`, h.chance ?? ""),
       (r, h) => (r.mm == null && !r.rose ? gap(h) : falls(r, `${recorded(h)}: ${r.phase ? `${fallWords(r)}${r.rose || amounts(r).snow == null ? "" : ". The snow there didn’t get deeper, so its depth is worked out from the recorded water and temperature"}` : "no rain or snow"}`, "", "0")), "falls"),
     hours.some(({ h }) => h.fog != null) ? row(head("fog", "Fog", "%", "Chance of fog"), (h) => (h.fog == null ? none
-      : `<span class="chip" style="--v:color-mix(in srgb, var(--fog) ${Math.min(100, tens(h.fog) + 10)}%, transparent)" data-tip="Fog at ${metres(band.m)}, ${when(h)}: about ${tens(h.fog)}%, from two weather models">${tens(h.fog)}</span>`)) : "",
+      : `<span class="chip fogchip" style="--f:${tens(h.fog)}%" data-tip="Fog at ${metres(band.m)}, ${when(h)}: about ${tens(h.fog)}%, from two weather models">${tens(h.fog)}</span>`)) : "",
     row(head("eye", "View", farUnit(), "Visibility"), (h) => (h.visibility == null ? none : farNumber(h.visibility))),
-    row(`${head("wind", "Wind", speed, "Wind speed and gusts")}<small class="measures" aria-hidden="true"><i class="w-speed"></i>speed<br><i class="w-gust"></i>gusts</small>`, wind, null, "falls windy"),
+    row(`${head("wind", "Wind", speed, "Wind speed and gusts")}<small class="measures" aria-hidden="true"><i class="w-speed"></i>speed<br><i class="w-gust"></i>gusts (G)</small>`, wind, null, "falls windy"),
     row(head("peak", "Snow line", unit("height")), (h) => (h.line == null ? dash : h.line < bands[0].m ? "base" : h.line > bands.at(-1).m ? "top+" : roughNumber(h.line)), undefined, "lines"),
   ].join("");
   return `<table${size > 1 ? ' class="stepped"' : ""}>
@@ -574,9 +579,9 @@ function hoursNote() {
     ${part("clock", "Longer steps", "From the fourth day on, a column stands for 6 hours, and in the second week for 12, because the hours that far ahead aren’t reliable. Precipitation is the total of the step. Min and Max are its lowest and highest. Chance, wind, gusts and fog are the highest, Feels and View the lowest, and the snow line is the average.")}
     ${part("temp", "Temperature", `${state.spread ? `The European weather service calculates the weather 51 times, each from a slightly different start. Min and Max are the range where about 8 in 10 of those results fall for that hour, set around the forecast for your altitude. Close together means that the results agree. Hover or tap a number for the forecast itself. The first hours can look more certain than they are, and all results can be wrong together.${s ? " Hours before Now have one recorded temperature." : ""}` : "The air near the ground."} Blue is below freezing, gray is around it, yellow to red is above.`)}
     ${part("body", "Feels like", "The temperature adjusted for wind and damp: what bare skin would notice.")}
-    ${part("wind", "Wind", `<span class="colors"><span><i class="w-speed"></i>Speed</span><span><i class="w-gust"></i>Gusts</span></span> <br>${NOTES.Wind} Gusts are the strongest short bursts. The arrow points the way the wind blows. Lifts tend to have trouble from about ${windNumber(50)} ${unit("wind")}.`)}
+    ${part("wind", "Wind", `<span class="colors"><span><i class="w-speed"></i>Speed</span><span><i class="w-gust"></i>Gusts</span></span> <br>${NOTES.Wind} Gusts are the strongest short bursts. They reach above the speed in the bar. The numbers on top are the speed and, with a G, the gusts. The arrow points the way the wind blows. Lifts tend to have trouble from about ${windNumber(50)} ${unit("wind")}.`)}
     ${part("peak", "Snow line", `${NOTES["Snow line"]} “Base” means that it snows all the way down.`)}
-    ${part("fog", "Fog", "How likely this altitude is to be inside cloud, up to 3 days ahead. It is a rough estimate from two weather models, and it missed more than half of the foggy hours in a test. A low number doesn’t promise a clear view.")}
+    ${part("fog", "Fog", "How likely this altitude is to be inside cloud, up to 3 days ahead. It is a rough estimate from two weather models, and it missed more than half of the foggy hours in a test. A low number doesn’t promise a clear view. The stronger the purple, the likelier the fog.")}
     ${part("eye", "Visibility", NOTES.Visibility)}
     ${s ? part("clock", "Missing readings", `${icon("clock")} not published yet, ${icon("refresh")} didn’t load, ${icon("close")} no valid reading. They stay empty and are never filled from the forecast.`) : ""}
   </dl>`;
@@ -595,6 +600,14 @@ function stripPart() {
 const stepOf = (i) => (i < STRIP_DAYS ? 1 : i < 7 ? 6 : 12);
 function daysPart(band) {
   const days = band.days, most = Math.max(10, ...days.map((d) => d.parts.snow + d.parts.mix + d.parts.rain)); // cm of snow and mm of rain that fill the bar
+  const coldest = Math.min(...days.map((d) => d.low ?? 0)), warmest = Math.max(...days.map((d) => d.high ?? 0)), wide = Math.max(1, warmest - coldest);
+  const place = (t) => +(((t - coldest) / wide) * 100).toFixed(1);
+  /** A bar from the lowest to the highest temperature, on one scale for all days, in the colors of the temperatures it crosses. The fine line marks freezing. */
+  const range = ({ low, high }) => {
+    if (low == null) return '<span class="range"></span>';
+    const colors = [0, 0.25, 0.5, 0.75, 1].map((f) => tempInk(low + (high - low) * f)).join(", ");
+    return `<span class="range"><b><span class="sr">lowest likely </span>${deg(low)}</b><span class="track" aria-hidden="true">${coldest < 0 && warmest > 0 ? `<u style="left:${place(0)}%"></u>` : ""}<i style="left:${place(low)}%;right:${(100 - place(high)).toFixed(1)}%;background:linear-gradient(90deg, ${colors})"></i></span><b><span class="sr">highest likely </span>${deg(high)}</b></span>`;
+  };
   const rows = days.map((d, i) => {
     const open = state.open.has(d.day);
     const [art, words] = sky(d.kind, d.sky, d.light);
@@ -608,14 +621,14 @@ function daysPart(band) {
         <span class="what">${icon(art)}<span>${words}</span></span>
         ${much}
         <span class="faint chance">${d.chance == null ? "" : `<span class="sr">chance of rain or snow </span>${d.chance}%`}</span>
-        <span class="range"><span class="sr">lowest likely </span>${tempCell(d.low)}<span class="sr">highest likely </span>${tempCell(d.high)}</span>
+        ${range(d)}
         <span class="faint winds">${d.wind == null ? "" : `<span title="Strongest wind">${icon("wind")}<span class="sr">strongest wind </span>${windCell(d.wind)}</span><i>${unit("wind")}</i>`}</span>
         ${icon("chevron", "chev")}
       </button>
       <div class="hours${state.shut.has(`h-${d.day}`) ? " shut" : ""}" id="h-${d.day}" tabindex="0" role="region" aria-label="Hours of ${dayName(d.day)}" ${open ? "" : "hidden"}>${open ? hoursTable(d.first, d.first + d.hours.length, `Hours of ${fmt(d.day, { weekday: "long", day: "numeric", month: "long" })}`, `h-${d.day}`, size) : ""}</div>
       </div>`;
   }).join("");
-  return `<div class="head"><h2>${days.length}-day forecast</h2>${info("About the days", `<p>${state.spread ? "The two temperatures are the lowest and highest that are likely in the day. They come from the Min and Max of its hours." : "The two temperatures are the lowest and highest of the forecast. The likely range didn’t load."}</p><p>Wind is the strongest hourly wind speed of the day, without gusts. The first row leaves out the hours that have passed.</p>${KEY}<p>The bars show how much falls in a day, all on one scale: new snow in ${unit("snow")}, rain in ${unit("rain")}. They count from ${clock(`${DAY_ENDS}:00`)} the evening before to ${clock(`${DAY_ENDS}:00`)} that day, because that is the snow you find on the slopes. The chance covers the same hours. What has already fallen is left out.</p><p>An opened day shows its own hours from midnight to midnight, so its columns don’t add up to that total.</p><p>Open a day for more: hour by hour until the day after tomorrow, then in steps of 6 hours, and of 12 in the second week.</p>`)}</div>
+  return `<div class="head"><h2>${days.length}-day forecast</h2>${info("About the days", `<p>${state.spread ? "The two temperatures are the lowest and highest that are likely in the day. They come from the Min and Max of its hours." : "The two temperatures are the lowest and highest of the forecast. The likely range didn’t load."} The bars of all days share one scale, and the fine line in them marks freezing.</p><p>Wind is the strongest hourly wind speed of the day, without gusts. The first row leaves out the hours that have passed.</p>${KEY}<p>The bars show how much falls in a day, all on one scale: new snow in ${unit("snow")}, rain in ${unit("rain")}. They count from ${clock(`${DAY_ENDS}:00`)} the evening before to ${clock(`${DAY_ENDS}:00`)} that day, because that is the snow you find on the slopes. The chance covers the same hours. What has already fallen is left out.</p><p>An opened day shows its own hours from midnight to midnight, so its columns don’t add up to that total.</p><p>Open a day for more: hour by hour until the day after tomorrow, then in steps of 6 hours, and of 12 in the second week.</p>`)}</div>
     <div class="days card">${rows}</div>`;
 }
 
@@ -628,7 +641,7 @@ async function showCams() {
   if (cams) return cams.show($("app"));
   $("app").innerHTML = '<p class="notice">Loading the cameras…</p>';
   try {
-    const { camsTab } = await import("./cams-e3ef4d6c85.js");
+    const { camsTab } = await import("./cams-16a019f2e5.js");
     cams ??= camsTab(resort);
   } catch { $("app").innerHTML = '<p class="notice bad">The cameras didn’t load. Reload the page to try again.</p>'; return; }
   if (state.tab === "cams" && !state.searching) cams.show($("app"));

@@ -1,7 +1,9 @@
 // Line icons on a 24 grid. The classes s, r, y and m take the colors of snow, rain, the sun and the moon, and f fills a shape.
 const CLOUD = '<path d="M7 15a4 4 0 0 1-.4-8A5.500 5.500 0 0 1 17 6.600 4.200 4.200 0 0 1 17.500 15"/>';
-const flake = (x, y) => `<path class="s" d="M${x - 1.6} ${y - 1}l3.200 2M${x + 1.6} ${y - 1}l-3.200 2M${x} ${y - 1.9}v3.800"/>`;
-const drop = (x, y) => `<path class="r" d="M${x + 0.7} ${y - 2}l-1.400 4"/>`;
+// What falls is the main thing in the icons of rain and snow, under a small cloud.
+const SMALL = '<path d="M8.200 10.200a3.300 3.300 0 0 1-.3-6.600A4.400 4.400 0 0 1 16 3.400a3.450 3.450 0 0 1 .3 6.800"/>';
+const flake = (x, y) => `<path class="s" d="M${x - 3.2} ${y - 1.9}l6.400 3.800M${x + 3.2} ${y - 1.9}l-6.400 3.800M${x} ${y - 3.7}v7.400"/>`;
+const drop = (x, y) => `<path class="r" stroke-width="2.400" d="M${x + 1.2} ${y - 3.4}l-2.400 6.800"/>`;
 const SUN = '<circle class="y yf" cx="12" cy="12" r="4"/><path class="y" d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M5.600 18.400L7 17M17 7l1.400-1.400"/>';
 const MOON = '<path class="m" d="M19 14.500A8 8 0 0 1 9.500 5a7.500 7.500 0 1 0 9.500 9.500z"/>';
 
@@ -12,9 +14,9 @@ const ART = {
   cloud: '<path d="M7 18a4 4 0 0 1-.4-8A5.500 5.500 0 0 1 17 9.600a4.200 4.200 0 0 1 .5 8.400z"/>',
   fog: '<path d="M7 13a4 4 0 0 1 0-7.500A5.500 5.500 0 0 1 17 6a3.600 3.600 0 0 1 1 7M4 17h16M7 20.500h10"/>',
   thunder: `${CLOUD}<path class="y" d="M12.500 11.500L9.500 16.500h4l-2 4.500"/>`,
-  snow: `${CLOUD}${flake(8, 19.5)}${flake(15.5, 19.5)}`,
-  rain: `${CLOUD}${drop(8, 19)}${drop(12, 20)}${drop(16, 19)}`,
-  mix: `${CLOUD}${flake(8, 19.5)}${drop(15.5, 19.5)}`,
+  snow: `${SMALL}${flake(6.8, 18)}${flake(17.2, 18)}`,
+  rain: `${SMALL}${drop(6.2, 18)}${drop(12, 18)}${drop(17.8, 18)}`,
+  mix: `${SMALL}${flake(6.8, 18)}${drop(17, 18)}`,
   drop: '<path d="M12 3.500c3.500 4 6 7 6 10.500a6 6 0 0 1-12 0c0-3.500 2.500-6.500 6-10.500z"/>',
   globe: '<circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5 5.500 5 11.500 0 17M12 3.500c-5 5.500-5 11.500 0 17"/>',
   back: '<path d="M19 12H5M11 6l-6 6 6 6"/>', search: '<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/>',
