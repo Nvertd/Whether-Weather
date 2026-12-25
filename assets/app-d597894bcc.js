@@ -1,15 +1,15 @@
-import { RESORTS } from "./resorts-f809f32866.js";
+import { RESORTS } from "./resorts-6ad4a0884b.js";
 import { loadForecast, loadSeason, loadSpread, loadRecorded, localTime, addDays } from "./api-5d78f5d1f5.js";
 import { build, recordedHour, snowAt } from "./model-ca7f9724e7.js";
-import { icon, sky } from "./icons-2c10bec9b5.js";
-import { startSearch } from "./search-3efe3bdab5.js";
+import { icon, sky } from "./icons-ee28282a32.js";
+import { startSearch } from "./search-ac10172324.js";
 import { load as loadPacked } from "./pack-a146277cbe.js";
 import { keepFiles } from "./saving-ab4c956d64.js";
 import { tempColor, windColor, tempInk, windInk, UV } from "./scales-3eaec5557d.js";
 import { CHOICES, units, setUnit, unit, deg, metres, roughly, roughNumber, far, windNumber, snowAmount, rainAmount, snowNumber, rainNumber, depthIn, deep, pressure, clock, hourName } from "./units-ac0e581982.js";
 import { moonEvents, moonHeight, moonPhase, sunAt, sunPath } from "./moon-492f299088.js";
 import { loadLifts, LIFTS, LIFT_PAGE } from "./lifts-79c71b9d5a.js";
-import { liftPanel, liftCard, liftTag, liftTimes, showing, LIFT_COLORS } from "./liftview-45026daf9a.js";
+import { liftPanel, liftCard, liftTag, liftTimes, showing, LIFT_COLORS } from "./liftview-e8fd45344c.js";
 import { ring, skyCircle, moonFace, phaseName, chanceBars, trend, depthChart } from "./gfx-fa5ed6f450.js";
 
 const resort = RESORTS[0];
@@ -399,7 +399,7 @@ async function startModel() {
     const file = loadPacked(resort.model); // at the same time as the program
     file.catch(() => {}); // startMountain tells
     import("./three-60d70deb82.js"); // mountain.js asks for it, but only once it is here itself
-    const { startMountain } = await import("./mountain-2d679556c2.js");
+    const { startMountain } = await import("./mountain-90f0674aa9.js");
     await file.catch(() => {});
     await Promise.race([forecastShown, new Promise((go) => setTimeout(go, 4000))]); // building takes a slow phone a second, and the numbers come first
     return startMountain(scene, resort, file, { step: say, plain });
@@ -422,6 +422,7 @@ async function startModel() {
     fillMountain();
     drawLifts();
     if (lifts.open) model.openLifts(true);
+    scene.view3d = model; // for tune.html, which sets the first view and the arrows by hand
   } catch (error) { // the labels become a list, with the reason above it
     console.warn(error);
     model = null;
@@ -622,7 +623,7 @@ async function showCams() {
   if (cams) return cams.show($("app"));
   $("app").innerHTML = '<p class="notice">Loading the cameras…</p>';
   try {
-    const { camsTab } = await import("./cams-3c3905fc6b.js");
+    const { camsTab } = await import("./cams-cd2746a8bd.js");
     cams ??= camsTab(resort);
   } catch { $("app").innerHTML = '<p class="notice bad">The cameras didn’t load. Reload the page to try again.</p>'; return; }
   if (state.tab === "cams" && !state.searching) cams.show($("app"));

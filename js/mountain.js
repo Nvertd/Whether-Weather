@@ -55,8 +55,8 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
   const terrain = model.getObjectByName("terrain");
 
   /* The snow line and the freezing level are drawn on the ground itself, in the shader. The cut sides of the model have none, and neither have slopes that face away from the trail map's viewpoint, so that no line runs round the back. */
-  const FRONT = new T.Vector3(...MAP_VIEW).normalize(), AWAY = 0.32;
-  const lines = { uSnow: { value: -1e6 }, uZero: { value: -1e6 }, uSnowColor: { value: new T.Color() }, uZeroColor: { value: new T.Color() } };
+  const FRONT = new T.Vector3(...MAP_VIEW).normalize(), AWAY = 0.32; // FRONT is where the first view looks from
+  const lines = { uFront: { value: FRONT }, uSnow: { value: -1e6 }, uZero: { value: -1e6 }, uSnowColor: { value: new T.Color() }, uZeroColor: { value: new T.Color() } };
   const drawn = new Set();
   const lifting = { uLifts: { value: 0 } }; // 1 in the lift view, which has no such lines
   for (const name of ["terrain", "base", "runs", "trees"]) {
@@ -69,13 +69,13 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
         Object.assign(s.uniforms, lines, lifting);
         s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vSpot;")
           .replace("#include <begin_vertex>", "#include <begin_vertex>\nvSpot = (modelMatrix * vec4(position, 1.0)).xyz;");
-        s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vSpot; uniform float uSnow, uZero; uniform vec3 uSnowColor, uZeroColor; uniform float uLifts;")
+        s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vSpot; uniform vec3 uFront; uniform float uSnow, uZero; uniform vec3 uSnowColor, uZeroColor; uniform float uLifts;")
           .replace("#include <opaque_fragment>", `#include <opaque_fragment>
             vec3 bare = gl_FragColor.rgb;
             float px = max(fwidth(vSpot.y), 0.001);
             float a = abs(vSpot.y - uZero) / px, b = abs(vSpot.y - uSnow) / px;
             ${name === "trees" || name === "base" ? "a = b = 99.0;" : `vec3 face = normalize(cross(dFdx(vSpot), dFdy(vSpot)));
-            if (dot(face * sign(face.y), vec3(${FRONT.toArray().map((v) => v.toFixed(4))})) < ${AWAY}) a = b = 99.0;`}
+            if (dot(face * sign(face.y), uFront) < ${AWAY}) a = b = 99.0;`}
             gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.0), 0.9 * (1.0 - smoothstep(3.0, 4.5, min(a, b))));
             gl_FragColor.rgb = mix(gl_FragColor.rgb, uZeroColor, 1.0 - smoothstep(1.3, 2.3, a));
             gl_FragColor.rgb = mix(gl_FragColor.rgb, uSnowColor, 1.0 - smoothstep(1.3, 2.3, b));
@@ -148,11 +148,10 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
     shaft.rotation.x = head.rotation.x = -Math.PI / 2; // their long side lies along -z, which is north
     shaft.position.z = 135; head.position.z = -160;
     group.add(shaft, head);
-    group.scale.setScalar(0.85);
     group.position.copy(foot).setY(HIGH[key]);
     group.visible = false;
     scene.add(group);
-    return [key, { group, skin }];
+    return [key, { group, skin, size: 0.85 }];
   }));
 
   /* The lines from the labels to their spots: flat strips that face the viewer, as far away as the spot and a bit nearer at the label. */
@@ -347,7 +346,7 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
     lifting.uLifts.value = amount;
     strips.material.opacity = left;
     strips.visible = left > 0;
-    for (const [key, { group }] of Object.entries(arrows)) { group.visible = Boolean(blowing[key]) && shown.wind && left > 0; group.scale.setScalar(0.85 * Math.max(0.01, left)); }
+    for (const [key, { group, size }] of Object.entries(arrows)) { group.visible = Boolean(blowing[key]) && shown.wind && left > 0; group.scale.setScalar(size * Math.max(0.01, left)); }
     drawSun();
   }
   function drawSun() {
@@ -388,7 +387,7 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
     const narrow = w < 600, left = lifted ? 0 : box.querySelector(".bands").offsetWidth + (narrow ? -12 : 40), right = lifted ? (narrow ? 4 : 0) : narrow ? 44 : 95; // on a phone only the chosen box is that wide, so the mountain can come closer
     const [top, bottom] = lifted ? (narrow ? [36, 24] : [14, 24]) : narrow ? [8, 18] : [50, 50]; // the same above and below, so the middle is level with the middle of the labels
     const room = { w: w - left - right, h: h - top - bottom };
-    const away = new T.Vector3(...MAP_VIEW).normalize(), was = camera.position.clone(), p = new T.Vector3(), wasZoom = camera.zoom;
+    const away = FRONT, was = camera.position.clone(), p = new T.Vector3(), wasZoom = camera.zoom;
     const points = shown.sun && sky && !lifted ? [...outline, ...sky.path.map(onDome)] : outline;
     camera.zoom = 1;
     camera.setViewOffset(w, h, 0, 0, w, h);
@@ -412,14 +411,16 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
     camera.zoom = wasZoom;
     // Put the middle of what shows into the middle of the room.
     const cx = (((x0 + x1) / 2 + 1) / 2) * w, cy = ((1 - (y0 + y1) / 2) / 2) * h;
-    return { far, ox: cx - (left + room.w / 2), oy: cy - (top + room.h / 2) };
+    const set = lifted ? { zoom: 1, x: 0, y: 0 } : narrow ? first.phone : first.wide;
+    return { far, near: set.zoom, ox: cx - (left + room.w / 2) - set.x * w, oy: cy - (top + room.h / 2) - set.y * h };
   }
   const angles = (v) => ({ turn: Math.atan2(v.x, v.z), tilt: Math.acos(v.y / v.length()) });
   const HOME = angles(new T.Vector3(...MAP_VIEW));
-  let pose = { ...HOME, far: 1, ox: 0, oy: 0, zoom: 1 };
+  const first = { wide: { zoom: 1, x: 0, y: 0 }, phone: { zoom: 1, x: 0, y: 0 } }; // what the first view adds to the fit: how much closer, and how far to the right and down, in parts of the box
+  let pose = { ...HOME, far: 1, near: 1, ox: 0, oy: 0, zoom: 1 };
   function stand(w, h) {
-    const { turn, tilt, far, ox, oy } = pose;
-    camera.zoom = pose.zoom;
+    const { turn, tilt, far, near, ox, oy } = pose;
+    camera.zoom = pose.zoom * near;
     camera.setViewOffset(w, h, ox, oy, w, h);
     camera.position.set(Math.sin(tilt) * Math.sin(turn), Math.cos(tilt), Math.sin(tilt) * Math.cos(turn)).multiplyScalar(far).add(middle);
     camera.lookAt(middle);
@@ -448,6 +449,30 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
     if (moving) return;
     if (change === "home") { zoom = 1; Object.assign(pose, HOME); } else zoom = Math.min(3, Math.max(0.7, zoom * change));
     frame();
+  }
+  /**
+   * Changes the first view and the wind arrows, and answers with all that is set, in the same shape. tune.html is made of this.
+   * turn and tilt are degrees: the compass direction that one looks from, and how high above the horizon. An arrow's place is meters east and south of the model's origin, and its altitude.
+   */
+  function arrange({ turn, tilt, wide, phone, open, ground } = {}) {
+    const rad = Math.PI / 180;
+    if (turn != null) HOME.turn = Math.PI - turn * rad;
+    if (tilt != null) HOME.tilt = Math.min(controls.maxPolarAngle, Math.max(controls.minPolarAngle, Math.PI / 2 - tilt * rad));
+    if (turn != null || tilt != null) {
+      FRONT.setFromSphericalCoords(1, HOME.tilt, HOME.turn);
+      for (const tag of Object.values(tags)) if (tag.m != null) tag.points = contour(tag.m * up);
+    }
+    Object.assign(first.wide, wide); Object.assign(first.phone, phone);
+    for (const [key, to] of Object.entries({ open, ground })) {
+      if (!to) continue;
+      const arrow = arrows[key], { position } = arrow.group;
+      position.set(to.east ?? position.x, to.altitude == null ? position.y : to.altitude * up, to.south ?? position.z);
+      arrow.size = to.size ?? arrow.size;
+    }
+    setAmount(amount);
+    look("home");
+    const place3d = ({ group: { position: { x, y, z } }, size: s }) => ({ east: Math.round(x), south: Math.round(z), altitude: Math.round(y / up), size: s });
+    return { turn: (180 - HOME.turn / rad + 360) % 360, tilt: 90 - HOME.tilt / rad, wide: { ...first.wide }, phone: { ...first.phone }, open: place3d(arrows.open), ground: place3d(arrows.ground) };
   }
   /** Opens or closes the lift view. It can turn back halfway. */
   function openLifts(open) {
@@ -642,7 +667,12 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
   box.classList.add("solid");
   look("home");
   return {
-    copyright, look, openLifts,
+    copyright, look, openLifts, arrange,
+    /** How far a drag on the screen moves something at an arrow's place: meters per pixel, and the direction of the screen's right as [east, south]. */
+    scaleAt(key) {
+      const far = arrows[key].group.position.distanceTo(camera.position), turn = pose.turn;
+      return { meters: (2 * far * Math.tan((camera.fov * Math.PI) / 360)) / (box.clientHeight * camera.zoom), right: [Math.cos(turn), -Math.sin(turn)], up };
+    },
     /** The lifts as { id, modelNames, color, dashed, tag }, with `tag` the button that names one, and the chosen one's id. */
     setLifts(list, chosen) {
       const spots = new Map(cables.map((c) => [c.id, c.spot]));

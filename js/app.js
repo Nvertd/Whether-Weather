@@ -422,6 +422,7 @@ async function startModel() {
     fillMountain();
     drawLifts();
     if (lifts.open) model.openLifts(true);
+    scene.view3d = model; // for tune.html, which sets the first view and the arrows by hand
   } catch (error) { // the labels become a list, with the reason above it
     console.warn(error);
     model = null;
