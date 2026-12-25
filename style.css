@@ -114,7 +114,7 @@ h1 button .icon { color: var(--muted); margin-top: 3px; } h1 button:hover .icon 
 .searchbox input::-webkit-search-cancel-button { display: none; } .wipe { flex: none; width: 44px; height: 44px; margin-right: -12px; display: grid; place-items: center; color: var(--ink); } .searchbox input:placeholder-shown + .wipe { color: var(--muted); }
 .searchbox input::placeholder { color: var(--muted); opacity: 1; }
 .worldmap { position: relative; aspect-ratio: 2.05; min-height: 220px; width: 100%; margin-top: 12px; overflow: hidden; border-radius: 14px; background: var(--surface); cursor: grab; user-select: none; touch-action: none; }
-.worldmap.whole { touch-action: pan-y; } .worldmap:active { cursor: grabbing; }
+.worldmap:active { cursor: grabbing; }
 .worldmap svg:not(.icon) { position: absolute; inset: 0; width: 100%; height: 100%; }
 .worldmap .land { fill: var(--soft); } .worldmap .borders { fill: none; stroke: var(--surface); stroke-width: .8; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .marks { position: absolute; inset: 0; pointer-events: none; }

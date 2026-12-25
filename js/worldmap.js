@@ -11,6 +11,10 @@ const HIGH = onMap([BOTTOM, 0])[1], NOTCH = 2.5, ROW = 25, CLOSE = 200, NEAREST 
 
 const CREDIT = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, <a href="https://openskimap.org/">OpenSkiMap</a>';
 
+const WORLD = `<g><path class="land" d="${LAND}"/><path class="borders" d="${BORDERS}"/></g>`;
+/** The same place on the endless map, on the copy of the world that is nearest to `to`. */
+export const nearTo = (x, to) => x - Math.round((x - to) / SIZE) * SIZE;
+
 /** Puts points { x, y } that are closer than `gap` to a group's first one into groups. */
 export function groups(points, gap) {
   const all = [];
@@ -23,20 +27,25 @@ export function groups(points, gap) {
 }
 /** Fills `box` with the map. `list` holds the resorts, and those with an `id` can be opened. Returns { show(resorts, near, hits) }. */
 export function startMap(box, list) {
-  box.innerHTML = `<svg aria-hidden="true"><path class="land" d="${LAND}"/><path class="borders" d="${BORDERS}"/></svg><svg class="fan" aria-hidden="true"><path/></svg><div class="marks"></div><div class="marks hubs" aria-hidden="true"></div>
+  box.innerHTML = `<svg aria-hidden="true">${WORLD}${WORLD}</svg><svg class="fan" aria-hidden="true"><path/></svg><div class="marks"></div><div class="marks hubs" aria-hidden="true"></div>
     <div class="views"><button class="iconbtn" data-zoom="${NOTCH}" aria-label="Closer">${icon("plus")}</button><button class="iconbtn" data-zoom="${1 / NOTCH}" aria-label="Farther">${icon("minus")}</button><button class="iconbtn" data-zoom="0" aria-label="Whole world">${icon("globe")}</button></div><div class="from"><span>${CREDIT}</span><details class="info up"><summary class="iconbtn" aria-label="Map credits">${icon("info")}</summary><div class="note"><p>Resorts: ${CREDIT}</p></div></details></div>`;
   const svg = box.querySelector("svg"), marks = box.querySelector(".marks"), hubs = box.querySelector(".hubs"), hubOf = new Map();
   let shown = list, hits = list, view = null, moving = 0, keys = ""; // view: the middle { x, y } in map units, and k pixels for each unit
 
-  const least = () => Math.max(box.clientWidth / SIZE, box.clientHeight / HIGH);
-  function keep({ x, y, k }) { // inside the map
+  const least = () => Math.max((box.clientWidth + 60) / SIZE, box.clientHeight / HIGH);
+  function keep({ x, y, k }) { // no farther than the top and bottom. Sideways the world starts again
     k = Math.min(NEAREST, Math.max(least(), k));
-    const w = box.clientWidth / k / 2, h = box.clientHeight / k / 2;
-    return { k, x: Math.min(SIZE - w, Math.max(w, x)), y: Math.min(HIGH - h, Math.max(h, y)) };
+    const h = box.clientHeight / k / 2;
+    return { k, x: nearTo(x, SIZE / 2), y: Math.min(HIGH - h, Math.max(h, y)) };
+  }
+  /** Places from west to east, starting after the widest gap, so that they are close together across the edge of the world too. */
+  function close(xs) {
+    const all = [...xs].sort((a, b) => a - b), gaps = all.map((x, i) => x - (all[i - 1] ?? all.at(-1) - SIZE)), first = all[gaps.indexOf(Math.max(...gaps))];
+    return xs.map((x) => (x < first ? x + SIZE : x));
   }
   /** The view that holds these resorts. */
   function around(resorts) {
-    const at = resorts.map((r) => onMap(r.at)), xs = at.map((p) => p[0]), ys = at.map((p) => p[1]);
+    const at = resorts.map((r) => onMap(r.at)), xs = close(at.map((p) => p[0])), ys = at.map((p) => p[1]);
     const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
     const room = Math.min((box.clientWidth - 170) / (x1 - x0 || 1e-6), (box.clientHeight - 90) / (y1 - y0 || 1e-6));
     return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, k: resorts.length > 1 ? room : 1.2 }; // one alone shows with its country
@@ -125,8 +134,10 @@ export function startMap(box, list) {
     if (!w || !h) return;
     view = keep(view ?? { ...around(list), k: 0 });
     svg.setAttribute("viewBox", `${view.x - w / view.k / 2} ${view.y - h / view.k / 2} ${w / view.k} ${h / view.k}`);
-    box.classList.toggle("whole", view.k <= least() * 1.001);
-    const points = shown.map((r) => { const [x, y] = onMap(r.at); return { r, x: (x - view.x) * view.k + w / 2, y: (y - view.y) * view.k + h / 2 }; });
+    const over = view.x - w / view.k / 2 < 0 ? -SIZE : view.x + w / view.k / 2 > SIZE ? SIZE : 0, again = svg.lastElementChild; // the second world stands where the first one ends
+    again.style.display = over ? "" : "none";
+    again.setAttribute("transform", `translate(${over} 0)`);
+    const points = shown.map((r) => { const [x, y] = onMap(r.at); return { r, x: (nearTo(x, view.x) - view.x) * view.k + w / 2, y: (y - view.y) * view.k + h / 2 }; });
     let all = groups(points, 30), lines = "", ties = [];
     if (view.k >= FANS) {
       all = spread(all, w, h);
@@ -183,6 +194,7 @@ export function startMap(box, list) {
   function go(to) {
     cancelAnimationFrame(moving);
     to = keep(to);
+    if (view) to.x = nearTo(to.x, view.x); // the short way round
     const from = view, start = performance.now();
     if (!from || matchMedia("(prefers-reduced-motion: reduce)").matches) { view = to; return draw(); }
     const step = (time) => {
@@ -218,12 +230,12 @@ export function startMap(box, list) {
     else if (mark) { const to = around(mark.members); if (to.k > FANS) focus(mark.members); else go(to); }
   });
   box.addEventListener("wheel", (e) => {
-    if (e.deltaY > 0 && box.classList.contains("whole")) return; // the page scrolls instead
-    e.preventDefault();
+    e.preventDefault(); // the page never scrolls from here
     fold();
     const at = box.getBoundingClientRect();
     zoomAt(Math.exp(-Math.max(-120, Math.min(120, e.deltaY)) / 300), e.clientX - at.x, e.clientY - at.y);
   }, { passive: false });
+  box.addEventListener("touchmove", (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false }); // for iPhones, next to `touch-action`
   const fingers = new Map();
   box.addEventListener("pointerdown", (e) => {
     if (e.target.closest("button, a, .info")) return;
