@@ -1,18 +1,19 @@
-import { RESORTS } from "./resorts-98567b81f4.js";
+import "./taps-1f95daf35f.js"; // first, so that it sees a click before the others
+import { RESORTS } from "./resorts-320e984ff8.js";
 import { loadForecast, loadSeason, loadSpread, loadRecorded, addDays } from "./api-81f939f0d4.js";
-import { CHANGES } from "./changes-9b246313bf.js";
+import { CHANGES } from "./changes-03753ca05c.js";
 import { localTime, momentOf as momentIn, offsetName, sameClock, zoneCode } from "./zones-0a0b4f3398.js";
-import { build, recordedHour, snowAt, amounts, parts, allParts, steps, DAY_ENDS } from "./model-bfa623f569.js";
+import { build, recordedHour, snowAt, amounts, mainType, parts, allParts, steps, DAY_ENDS } from "./model-96aa981dc1.js";
 import { icon, sky } from "./icons-e1cd5bab0b.js";
-import { startSearch } from "./search-4db1542ae3.js";
+import { startSearch } from "./search-259a9687e2.js";
 import { load as loadPacked } from "./pack-a146277cbe.js";
 import { keepFiles } from "./saving-ab4c956d64.js";
-import { tempColor, windColor, tempInk, windInk, UV } from "./scales-3eaec5557d.js";
+import { tempColor, windColor, tempInk, windInk, UV } from "./scales-b1f601e718.js";
 import { CHOICES, units, setUnit, unit, deg, metres, roughly, roughNumber, far, farNumber, farUnit, windNumber, snowAmount, rainAmount, snowNumber, rainNumber, depthIn, deep, clock, hourName } from "./units-1275b4359a.js";
 import { moonEvents, moonHeight, moonPhase, sunAt, sunPath } from "./moon-492f299088.js";
 import { loadLifts, LIFTS, LIFT_PAGE } from "./lifts-79c71b9d5a.js";
-import { liftPanel, liftCard, liftTag, liftTimes, showing, LIFT_COLORS } from "./liftview-e1f7fd2267.js";
-import { ring, skyCircle, moonFace, phaseName, rainBars, typeBar, fallWords, depthChart } from "./gfx-e849209be3.js";
+import { liftPanel, liftCard, liftTag, liftTimes, showing, LIFT_COLORS } from "./liftview-a9a3d8c822.js";
+import { ring, skyCircle, moonFace, phaseName, rainBars, typeBar, typeNumber, typeUnit, fallWords, depthChart } from "./gfx-37d9e68ff9.js";
 
 const resort = RESORTS[0];
 const LOOK_BACK = 4; // hours before now that today opens on
@@ -124,7 +125,7 @@ function rainPart(band, at) {
   const cm = add("snowCm"), mm = add("rainMm"), big = (number, of, words) => `<div><dd>${number} ${of}</dd><dt>${words}</dt></div>`;
   return `<div class="tile falling"><h3>Rain or snow, ${span}</h3>
     <dl class="sums">${cm >= 0.05 || mm < 0.05 ? big(cm < 0.05 ? 0 : snowNumber(cm), unit("snow"), "new snow") : ""}${mm >= 0.05 ? big(rainNumber(mm), unit("rain"), "rain") : ""}</dl>
-    <span class="colors">${TYPES.map(([kind, name]) => `<span><i class="p-${kind}"></i>${name} ${all < 0.05 ? "" : `<b>${total[kind] < 0.05 ? "0%" : `${Math.max(1, Math.round((total[kind] / all) * 100))}%`}</b>`}</span>`).join("")}</span>
+    <span class="colors">${TYPES.map(([kind, name]) => `<span><i class="p-${kind}"></i>${name} <small class="n-${kind}">${typeUnit(kind)}</small> ${all < 0.05 ? "" : `<b>${total[kind] < 0.05 ? "0%" : `${Math.max(1, Math.round((total[kind] / all) * 100))}%`}</b>`}</span>`).join("")}</span>
     ${rainBars(next, tipTail)}</div>`;
 }
 
@@ -405,7 +406,9 @@ function foldCredit() {
   if (document.visibilityState !== "visible") { document.addEventListener("visibilitychange", foldCredit, { once: true }); return; }
   setTimeout(() => mountain.querySelector(".credits").classList.add("folded"), CREDIT);
 }
+let shownModel = () => {}, modelDone = null; // set when the 3D view starts, and done when it stands or has failed
 async function startModel() {
+  modelDone = new Promise((done) => { shownModel = done; });
   const scene = mountain.querySelector(".scene"), wait = scene.querySelector(".wait");
   let step = "loading the 3D program";
   const say = (now) => { step = now; };
@@ -415,7 +418,7 @@ async function startModel() {
     const file = loadPacked(resort.model); // at the same time as the program
     file.catch(() => {}); // startMountain tells
     import("./three-60d70deb82.js"); // mountain.js asks for it, but only once it is here itself
-    const { startMountain } = await import("./mountain-eb355a5d81.js");
+    const { startMountain } = await import("./mountain-7ce2c0cad2.js");
     await file.catch(() => {});
     await Promise.race([forecastShown, new Promise((go) => setTimeout(go, 4000))]); // building takes a slow phone a second, and the numbers come first
     return startMountain(scene, resort, file, { step: say, plain });
@@ -448,7 +451,7 @@ async function startModel() {
     scene.prepend(wait);
     wait.innerHTML = "<b>The 3D view couldn’t start.</b> <button data-reload>Try again</button><small></small>";
     wait.querySelector("small").textContent = `It stopped while ${stopped ?? step}: ${String(error?.message ?? error).replace(/\.+$/, "")}. ${browserFacts()}`;
-  } finally { clearTimeout(slow); }
+  } finally { clearTimeout(slow); shownModel(); }
 }
 
 function groundPart(band) {
@@ -533,11 +536,10 @@ function hoursTable(id) {
 
   const total = (x) => { const p = parts(x); return p.snow + p.mix + p.rain; };
   const tops = Object.fromEntries([[1, 4], [6, 12], [12, 18]].map(([size, least]) => [size, Math.max(least, ...hours.filter(({ h }) => (h.span ?? 1) === size).map(({ h, past, got }) => total(past ? got ?? {} : h)))])); // cm of snow and mm of rain that fill the column, for each length of step
-  const numbers = (x) => { const { snow, rain } = amounts(x); return `${snow == null ? "" : `<b>${snowNumber(snow)}</b>`}${rain == null ? "" : `<b>${rainNumber(rain)}<small>${unit("rain")}</small></b>`}`; };
-  /** The bar of an hour with its amount on top: snow as a bare number, rain with its unit. A recorded zero is "0", because it is not a gap. */
+  /** The bar of an hour with the amount of its main type on top, in the color of the type. A recorded zero is "0", because it is not a gap. */
   const bar = (x, tip, zero = "") => {
-    const p = parts(x), top = tops[x.span ?? 1];
-    return `<span class="col" data-tip="${tip}">${!x.phase ? zero && `<b>${zero}</b>` : `${numbers(x)}${TYPES.map(([kind]) => (p[kind] >= 0.05 ? `<i class="p-${kind}" style="--h:${(p[kind] / top).toFixed(3)}"></i>` : "")).join("")}`}</span>`;
+    const p = parts(x), top = tops[x.span ?? 1], most = mainType(x);
+    return `<span class="col" data-tip="${tip}">${!x.phase ? zero && `<b>${zero}</b>` : `<b class="n-${most.kind}">${typeNumber(most)}</b>${TYPES.map(([kind]) => (p[kind] >= 0.05 ? `<i class="p-${kind}" style="--h:${(p[kind] / top).toFixed(3)}"></i>` : "")).join("")}`}</span>`;
   };
   const gale = Math.max(40, ...hours.flatMap(({ h, past, got }) => [h.gust ?? 0, (past && station ? got?.wind : h.wind) ?? 0])); // km/h that fill the column
   /**
@@ -576,7 +578,7 @@ function hoursTable(id) {
     row(head("cloud", "Weather"), (h) => picture(...sky(h.phase, h.code, h.day), when(h)), pastSky),
     temps(),
     row(head("body", "Feels", "", "Feels like"), (h) => tempCell(h.feels)),
-    row(head("drop", "Precip.", "", `Precipitation: snow in ${unit("snow")}, rain in ${unit("rain")}, and its chance in percent`) + `<small class="measures" aria-hidden="true">snow ${unit("snow")}<br>rain ${unit("rain")}<br>chance %</small>`,
+    row(head("drop", "Precip.", "", `Precipitation: snow in ${unit("snow")}, slush and rain in ${unit("rain")}, and its chance in percent`) + `<small class="measures" aria-hidden="true">${TYPES.map(([kind, name]) => `<b class="n-${kind}">${name} ${typeUnit(kind)}</b>`).join("")}</small><small class="measures oddsname" aria-hidden="true">Chance %</small>`,
       (h) => falls(h, `${when(h)}: ${fallWords(h)}`, h.chance ?? ""),
       (r, h) => (r.mm == null && !r.rose ? gap(h) : falls(r, `${recorded(h)}: ${r.phase ? `${fallWords(r)}${r.rose || amounts(r).snow == null ? "" : ". The snow there didn’t get deeper, so its depth is worked out from the recorded water and temperature"}` : "no rain or snow"}`, "", "0")), "falls"),
     hours.some(({ h }) => h.fog != null) ? row(head("fog", "Fog", "%", "Chance of fog"), (h) => (h.fog == null ? none
@@ -597,9 +599,9 @@ function hoursNote() {
   const s = resort.station, part = (art, name, words) => `<dt>${art ? icon(art) : ""}${name}</dt><dd>${words}</dd>`;
   return `<dl class="guide">
     ${part("", "Before and after Now", `From Now on, every row is the forecast for the altitude you choose.${s ? ` Before Now, weather, temperature, rain, snow and wind speed are readings from ${s.name} (${metres(s.m)}), the nearest station. The station doesn’t measure the other rows, so they keep the past forecast for your altitude. The sky on dry nights does too.` : ""}`)}
-    ${part("drop", "Precipitation", `${KEY} <br>The plain number on a bar is new snow in ${unit("snow")}, and a number with “${unit("rain")}” is rain. Slush is rain and snow together, so it counts in both. The depth of new snow is worked out from the forecast amount of water and the air temperature: colder snow is fluffier. It is the snow as it falls, before it settles. In the bars, 1 cm of snow is as high as 1 mm of rain. The number under the bar is the chance in percent that any rain or snow falls.`)}
+    ${part("drop", "Precipitation", `${KEY} <br>The number on a bar is the amount of the type that makes up most of it, in that type’s color: new snow in ${unit("snow")}, rain in ${unit("rain")}. Slush is rain and snow together, and its number is the water in it, in ${unit("rain")}. Hover or tap a bar for all of it. The depth of new snow is worked out from the forecast amount of water and the air temperature: colder snow is fluffier. It is the snow as it falls, before it settles. In the bars, 1 cm of snow is as high as 1 mm of rain. The number under the bar is the chance in percent that any rain or snow falls.`)}
     ${part("clock", "Longer steps", "From the fourth day on, a column stands for 6 hours, and in the second week for 12, because the hours that far ahead aren’t reliable. Each length of step has its own scale for the precipitation bars. Precipitation is the total of the step. Min and Max are its lowest and highest. Chance, wind, gusts and fog are the highest, Feels and View the lowest, and the snow line is the average.")}
-    ${part("temp", "Temperature", `${state.spread ? `The European weather service calculates the weather 51 times, each from a slightly different start. Min and Max are the range where about 8 in 10 of those results fall for that hour, set around the forecast for your altitude. Close together means that the results agree. Hover or tap a number for the forecast itself. The first hours can look more certain than they are, and all results can be wrong together.${s ? " Hours before Now have one recorded temperature." : ""}` : "The air near the ground."} Blue is below freezing, gray is around it, yellow to red is above.`)}
+    ${part("temp", "Temperature", `${state.spread ? `The European weather service calculates the weather 51 times, each from a slightly different start. Min and Max are the range where about 8 in 10 of those results fall for that hour, set around the forecast for your altitude. Close together means that the results agree. Hover or tap a number for the forecast itself. The first hours can look more certain than they are, and all results can be wrong together.${s ? " Hours before Now have one recorded temperature." : ""}` : "The air near the ground."} Blue is below freezing, turning violet in hard frost, gray is around it, and yellow is above.`)}
     ${part("body", "Feels like", "The temperature adjusted for wind and damp: what bare skin would notice.")}
     ${part("wind", "Wind", `<span class="colors"><span><i class="w-speed"></i>Speed</span><span><i class="w-gust"></i>Gusts</span></span> <br>${NOTES.Wind} Gusts are the strongest short bursts. They reach above the speed in the bar. The numbers on top are the speed and, with a G, the gusts. The arrow points the way the wind blows. Lifts tend to have trouble from about ${windNumber(50)} ${unit("wind")}.`)}
     ${part("peak", "Snow line", `${NOTES["Snow line"]} “Base” means that it snows all the way down.`)}
@@ -616,11 +618,11 @@ function daysPart(band) {
   const most = Math.max(10, ...days.map((d) => d.parts.snow + d.parts.mix + d.parts.rain)); // cm of snow and mm of rain that fill the bar
   const coldest = Math.min(...days.map((d) => d.low ?? 0)), warmest = Math.max(...days.map((d) => d.high ?? 0)), wide = Math.max(1, warmest - coldest);
   const place = (t) => +(((t - coldest) / wide) * 100).toFixed(1);
-  /** A bar from the lowest to the highest temperature, on one scale for all days, in the colors of the temperatures it crosses. The fine line marks freezing. */
-  const range = ({ low, high }) => {
+  /** A bar from the lowest to the highest temperature, on one scale for all days, in the colors of the temperatures it crosses. The fine line marks freezing, and today's dot the temperature right now. */
+  const range = ({ low, high }, now) => {
     if (low == null) return '<span class="range"></span>';
     const colors = [0, 0.25, 0.5, 0.75, 1].map((f) => tempInk(low + (high - low) * f)).join(", ");
-    return `<span class="range"><b><span class="sr">lowest likely </span>${deg(low)}</b><span class="track" aria-hidden="true">${coldest < 0 && warmest > 0 ? `<u style="left:${place(0)}%"></u>` : ""}<i style="left:${place(low)}%;right:${(100 - place(high)).toFixed(1)}%;background:linear-gradient(90deg, ${colors})"></i></span><b><span class="sr">highest likely </span>${deg(high)}</b></span>`;
+    return `<span class="range"><b><span class="sr">lowest likely </span>${deg(low)}</b><span class="track" aria-hidden="true">${coldest < 0 && warmest > 0 ? `<u style="left:${place(0)}%"></u>` : ""}<i style="left:${place(low)}%;right:${(100 - place(high)).toFixed(1)}%;background:linear-gradient(90deg, ${colors})"></i>${now == null ? "" : `<s style="left:clamp(${place(low)}% + 4px, ${place(now)}%, ${place(high)}% - 4px)"></s>`}</span>${now == null ? "" : `<span class="sr">now ${deg(now)}, </span>`}<b><span class="sr">highest likely </span>${deg(high)}</b></span>`;
   };
   const rows = days.map((d, i) => {
     const open = i === at;
@@ -634,13 +636,13 @@ function daysPart(band) {
         <span class="what">${icon(art)}<span>${words}</span></span>
         <span class="faint chance">${d.chance == null ? "" : `<span class="sr">chance of rain or snow </span>${d.chance}%`}</span>
         ${much}
-        ${range(d)}
+        ${range(d, i ? null : band.now.temp)}
         <span class="faint winds">${d.wind == null ? "" : `<span title="Strongest wind">${icon("wind")}<span class="sr">strongest wind </span>${windCell(d.wind)}</span><i>${unit("wind")}</i>`}</span>
         ${icon("chevron", "chev")}
       </button></div>`;
   });
   rows.splice(at + 1 || rows.length, 0, `<div class="hours${state.shut.has("hours") ? " shut" : ""}" id="hours" tabindex="0" role="region" aria-label="Hours of the open day and the days around it" ${at < 0 ? "hidden" : ""}>${at < 0 ? "" : hoursTable("hours")}</div>`);
-  return `<div class="head"><h2>${days.length}-day forecast</h2>${info("About the days", `<p>${state.spread ? "The two temperatures are the lowest and highest that are likely in the day. They come from the Min and Max of its hours." : "The two temperatures are the lowest and highest of the forecast. The likely range didn’t load."} The bars of all days share one scale, and the fine line in them marks freezing.</p><p>Wind is the strongest hourly wind speed of the day, without gusts. The first row leaves out the hours that have passed.</p>${KEY}<p>The bars show how much falls in a day, all on one scale: new snow in ${unit("snow")}, rain in ${unit("rain")}. They count from ${clock(`${DAY_ENDS}:00`)} the evening before to ${clock(`${DAY_ENDS}:00`)} that day${sameClock(resort.timezone, state.at) ? "" : " on the resort’s clock"}, because that is the snow you find on the slopes. The chance covers the same hours. For today it only covers what is still to come, and the paler part of the bar has fallen already, estimated from the weather models. The number is the larger of the two when a day has both snow and rain.</p><p>The table of an open day runs from midnight to midnight, so its columns don’t add up to that total.</p><p>Open a day for more, and slide its table sideways to go on to the next day or back to the one before.</p><h3>In an open day</h3>${hoursNote()}`)}</div>
+  return `<div class="head"><h2>${days.length}-day forecast</h2>${info("About the days", `<p>${state.spread ? "The two temperatures are the lowest and highest that are likely in the day. They come from the Min and Max of its hours." : "The two temperatures are the lowest and highest of the forecast. The likely range didn’t load."} The bars of all days share one scale, and the fine line in them marks freezing. The white dot on today’s bar is the temperature right now at your altitude.</p><p>Wind is the strongest hourly wind speed of the day, without gusts. The first row leaves out the hours that have passed.</p>${KEY}<p>The bars show how much falls in a day, all on one scale: new snow in ${unit("snow")}, rain in ${unit("rain")}. They count from ${clock(`${DAY_ENDS}:00`)} the evening before to ${clock(`${DAY_ENDS}:00`)} that day${sameClock(resort.timezone, state.at) ? "" : " on the resort’s clock"}, because that is the snow you find on the slopes. The chance covers the same hours. For today it only covers what is still to come, and the paler part of the bar has fallen already, estimated from the weather models. The number is the larger of the two when a day has both snow and rain.</p><p>The table of an open day runs from midnight to midnight, so its columns don’t add up to that total.</p><p>Open a day for more, and slide its table sideways to go on to the next day or back to the one before.</p><h3>In an open day</h3>${hoursNote()}`)}</div>
     ${state.spread || state.waiting ? "" : '<p class="norange">The likely minimum and maximum didn’t load, so the hours show one forecast temperature. <button data-retry aria-label="Load the minimum and maximum again">Retry</button></p>'}
     <div class="days">${rows.join("")}</div>`;
 }
@@ -650,11 +652,21 @@ const altitudes = () => `<div class="bar"><div class="segment" role="group" aria
 
 /* ---- Cameras and satellite ---- */
 let cams;
+/** Loads the satellite pictures once the forecast and the 3D view are done, so that they are there when the Cams tab is opened. */
+async function camsAhead() {
+  if (navigator.connection?.saveData) return; // then only when they are asked for
+  await Promise.all([forecastShown, modelDone]);
+  try {
+    const { camsTab } = await import("./cams-c926e6177c.js");
+    cams ??= camsTab(resort, zoned);
+    cams.ahead();
+  } catch (error) { console.warn(error); } // opening the tab tries again
+}
 async function showCams() {
   if (cams) return cams.show($("app"));
   $("app").innerHTML = '<p class="notice">Loading the cameras…</p>';
   try {
-    const { camsTab } = await import("./cams-50f57604ea.js");
+    const { camsTab } = await import("./cams-c926e6177c.js");
     cams ??= camsTab(resort, zoned);
   } catch { $("app").innerHTML = '<p class="notice bad">The cameras didn’t load. Reload the page to try again.</p>'; return; }
   if (state.tab === "cams" && !state.searching) cams.show($("app"));
@@ -983,8 +995,7 @@ function changeList() {
 const SHEETS = {
   menu: ["Settings", () => `<div class="options">
       <button class="btn option" data-sheet="units">${icon("sliders")}<span>Units</span>${icon("chevron", "more")}</button>
-      <button class="btn option" data-sheet="changes">${icon("history")}<span>Change log</span>${icon("chevron", "more")}</button>
-    </div><p class="build">Version ${version}</p>`],
+    </div><p class="build">Version ${version}<button class="iconbtn" data-sheet="changes" aria-label="Change log">${icon("history")}</button></p>`],
   units: ["Units", () => `<div id="units">${unitList()}</div>`],
   changes: ["Change log", changeList],
 };
@@ -994,7 +1005,7 @@ function openSheet(name, from) {
   sheet.innerHTML = `<div><h2 id="sheet">${name === "menu" ? "" : `<button class="iconbtn back" data-sheet="menu" aria-label="Back to settings">${icon("chevron")}</button>`}${title}</h2>${inside()}<div class="row"><button class="btn primary" data-close>Close</button></div></div>`;
   if (!sheet.open) sheet.showModal();
   sheet.scrollTop = 0;
-  (from ? sheet.querySelector(`.options [data-sheet="${from}"]`) : sheet).focus({ preventScroll: true });
+  (from ? sheet.querySelector(`[data-sheet="${from}"]`) : sheet).focus({ preventScroll: true });
 }
 $("settings").addEventListener("click", () => openSheet("menu"));
 sheet.addEventListener("click", (event) => {
@@ -1181,5 +1192,5 @@ if (state.tab === "now" && !state.searching) { // the 3D view starts while the f
   startModel();
 } else if (!state.searching && state.tab !== "cams") $("app").innerHTML = '<p class="notice">Loading the forecast…</p>';
 // Once the page has what it needs, so that saving takes nothing from it.
-const settled = () => setTimeout(keepFiles, 3000);
+const settled = () => setTimeout(() => keepFiles().finally(camsAhead), 3000);
 if (document.readyState === "complete") settled(); else addEventListener("load", settled);
