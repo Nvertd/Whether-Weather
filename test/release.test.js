@@ -9,8 +9,9 @@ test("the page only asks for files whose address changes with them", () => {
   for (const name of files.filter((f) => /\.(js|css)$/.test(f) && !f.startsWith("three-"))) {
     const body = file(`assets/${name}`);
     for (const m of body.matchAll(/(?:from |import\(|import )"\.\/([^"]+)"|"assets\/([^"]+)"|url\((?!"data:)([^)]+)\)/g)) asked.push(`assets/${m[1] ?? m[2] ?? m[3]}`);
-    assert.doesNotMatch(body, /(from |import\(|import )"\.\.|"models\//);
+    assert.doesNotMatch(body, /(from |import\(|import )"\.\.|"(models|resorts)\//);
   }
+  for (const [, looks] of page.matchAll(/const LOOKS = (.*);/g)) for (const look of Object.values(JSON.parse(looks))) asked.push(look.dark, look.light, look.model);
   assert.ok(asked.length > 30);
   for (const path of asked) assert.ok(files.includes(path.replace("assets/", "")) && /-[0-9a-f]{10}\.\w+$/.test(path), path);
 });

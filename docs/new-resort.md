@@ -1,0 +1,59 @@
+# Adding a resort
+
+Everything that people see is shared code. A resort is one folder with its values, and one line that lists it. The page needs only the first step to run. For everything else that is missing it says “Unavailable for now”.
+
+## 1. The page itself
+
+1. Make `resorts/<id>/resort.js`. `id` is lower case with hyphens and never changes, because browsers remember it.
+
+   ```js
+   export default {
+     id: "bare-peak", name: "Bare Peak", place: "Town, Prefecture, Japan",
+     at: [43.2, 142.4],                      // the middle of the slopes
+     main: 900,                              // the altitude the page opens on: the lift station at the top of the main run
+     bands: [                                // two or more, from the lowest to the highest
+       { m: 500, name: "Base", lift: "gondola base" },
+       { m: 900, name: "Middle", lift: "gondola top" },
+     ],
+   };
+   ```
+2. Import it in `js/resorts.js` and add it to `RESORTS`. Take it out of `js/soon.js`, and keep its `area` and other names (`also`).
+3. Run `node tools/checklist.mjs`. It lists what the resort still needs.
+
+Season and time zone are those of Japan unless the resort has its own (`USUAL` in `js/resorts.js`).
+
+## 2. The parts
+
+Copy the shape of each entry from `resorts/happo-one/resort.js`. Its comments tell what every value means.
+
+| Part | Entries | How to get it |
+|---|---|---|
+| 3D model | `model`, and `at` for each altitude | `model.glb` in the folder with the parts `terrain`, `base`, `runs`, `trees` and one for each lift, then `node tools/pack.mjs resorts/<id>/model.glb` |
+| First view, wind arrow, colors | `view3d`, `done.view` | By hand on `tune.html` |
+| Pictures while the model loads | `pictures`, `done.pictures` | Two pictures of the first view without weather, dark and light theme, transparent, cut to the room of `.poster` in `style.css`: `dark.webp` and `light.webp` |
+| Lifts | `lifts` | The source has to be one in `js/sources/`. Many Japanese resorts use gelandemap: the name in the address of their lift map and the number after `skiarea=` in what it loads. Lengths and seats are published or measured |
+| Cameras | `streams`, `cams` | The YouTube ids on the resort's camera page |
+| Satellite picture | `space` | `node tools/space.mjs <id>` prints it from the model |
+| Station | `station` | The nearest one that measures rain, snow, wind and temperature, from the [agency's map](https://www.jma.go.jp/bosai/amedas/) |
+| Temperature correction | `history`, `done.temperature` | [temperature.md](temperature.md). Until it is worked out, the page shows the plain forecast |
+| Fog | `fogSpot` | A point high on the slopes. Without it, `at` |
+| Snow report | `report` | The resort's own page |
+
+A source of a new kind gets its own file in `js/sources/`, with the same functions as the one that is there: `readings` and `CREDIT` for a station (listed in `js/api.js`), `page`, `address`, `EVERY`, `CREDIT` and `read` for lifts (listed in `js/lifts.js`).
+
+## 3. What is shared
+
+Layout, texts, colors, charts, 3D view, sun and moon, the forecast and its weather models, snow and rain, snowpack, fog, ensemble range, units, search, map. Two things in there are made for Japan: the forecast models for fog and temperature (`js/api.js`) and the map's mountains and lakes (`relief/`). The fog estimate was fitted to seven stations in Japan.
+
+## 4. When the page changes
+
+Change the shared code once and release it: `node tools/release.mjs <version>`. Every resort gets it, because they are all the same page.
+
+If a change needs something from each resort, say so in `PARTS` in `tools/checklist.mjs`: add a part, or raise its `asked` to the new version when existing work has to be done again. Then
+
+```
+node tools/checklist.mjs <version>   # what this version still needs, resort by resort
+node tools/checklist.mjs --write     # docs/resort-checklist.md
+```
+
+The tests fail while `docs/resort-checklist.md` is out of date.

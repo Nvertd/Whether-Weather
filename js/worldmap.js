@@ -16,7 +16,7 @@ const CREDIT = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetM
 
 const WORLD = `<g><path class="land" d="${LAND}"/><path class="borders" d="${BORDERS}"/></g>`;
 /** The same place on the endless map, on the copy of the world that is nearest to `to`. */
-export const nearTo = (x, to) => x - Math.round((x - to) / SIZE) * SIZE;
+const nearTo = (x, to) => x - Math.round((x - to) / SIZE) * SIZE;
 
 /** Fills `box` with the map. `list` holds the resorts, and those with an `id` can be opened. Returns { show(resorts, near, hits) }. */
 export function startMap(box, list) {

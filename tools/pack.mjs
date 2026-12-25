@@ -1,12 +1,11 @@
 // Makes the small file that the page loads from the full one:
-//   node tools/pack.mjs models/source/happo-one.glb models
+//   node tools/pack.mjs resorts/happo-one/model.glb
 // js/pack.js reads it.
 import { readFileSync, writeFileSync } from "node:fs";
-import { basename, join } from "node:path";
 
 const SCALE = 4; // steps in a metre, so a corner moves by 0.13 m at most
 const TURNS = 16; // directions a tree can face in half a circle
-const [glb, out] = process.argv.slice(2);
+const [glb] = process.argv.slice(2);
 
 /* The mountain */
 const file = readFileSync(glb), long = file.readUInt32LE(12), gltf = JSON.parse(file.subarray(20, 20 + long).toString()), body = file.subarray(28 + long);
@@ -61,4 +60,4 @@ const parts = gltf.nodes.filter((n) => n.mesh != null).map(({ name, mesh, extras
   return { name, extras, color: m.pbrMetallicRoughness.baseColorFactor.slice(0, 3).map((v) => +v.toFixed(5)), double: m.doubleSided || undefined,
     ...(name === "trees" ? { trees: forest(position) } : inOrder(position, values(indices))) };
 });
-writeFileSync(join(out, basename(glb).replace(/glb$/, "json")), JSON.stringify({ about: "Made by tools/pack.mjs, read by js/pack.js", asset, scale: SCALE, parts }));
+writeFileSync(glb.replace(/glb$/, "json"), JSON.stringify({ about: "Made by tools/pack.mjs, read by js/pack.js", asset, scale: SCALE, parts }));

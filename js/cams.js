@@ -2,7 +2,7 @@
 // The camera plays by itself, without sound, each time the tab is opened.
 // The cameras are the resort's own YouTube streams, shown in YouTube's own player. YouTube's terms don't allow taking
 // frames out of a stream or keeping them, so the last hours are played by moving the player itself through the stream.
-import { icon } from "./icons.js";
+import { icon, notHere } from "./icons.js";
 import { CLOUDY, finished, frameOf, newest, madeFor } from "./satellite.js";
 
 const BACK = 6 * 3600, STEP = 300; // seconds: how far back the replay starts, and how far it moves each time
@@ -20,7 +20,7 @@ const youtube = () => ready ??= new Promise((done, fail) => {
 });
 
 /** "5 h 20 min ago", in steps of the replay. */
-export const ago = (seconds) => {
+const ago = (seconds) => {
   const min = Math.round(seconds / 60), h = Math.floor(min / 60);
   return min < 1 ? "Live" : `${[h && `${h} h`, min % 60 && `${min % 60} min`].filter(Boolean).join(" ")} ago`;
 };
@@ -32,22 +32,23 @@ export function camsTab(resort, zoned) {
   const frame = resort.space && frameOf(resort.space), percent = (list) => list.map((v) => (v * 100).toFixed(1));
   let cam = resort.streams?.at(-1), player = null, run = 0, back = 0;
 
-  root.innerHTML = `${cam ? `<article class="live">
-    <div class="title"><h2>Live cameras</h2><a href="${resort.cams}">Resort’s camera page</a></div>
-    <div class="segment camlist" role="group" aria-label="Camera">${resort.streams.map((c, i) => `<button data-cam="${i}" aria-pressed="${c === cam}">${c.name}<small>${c.m.toLocaleString("en-US")} m</small></button>`).join("")}</div>
+  root.innerHTML = `<article class="live">
+    <div class="title"><h2>Live cameras</h2>${resort.cams ? `<a href="${resort.cams}">Resort’s camera page</a>` : ""}</div>
+    ${cam ? `<div class="segment camlist" role="group" aria-label="Camera">${resort.streams.map((c, i) => `<button data-cam="${i}" aria-pressed="${c === cam}">${c.name}<small>${c.m.toLocaleString("en-US")} m</small></button>`).join("")}</div>
     <div class="stage"></div>
     <div class="replay">
       <div class="camgo"><button data-go="live">Live</button><button data-go="back">Last 6 hours</button><output></output>${document.fullscreenEnabled ? `<button class="wide" aria-label="Full screen">${icon("expand")}</button>` : ""}</div>
       <input type="range" min="${-BACK}" max="0" step="${STEP}" value="0" aria-label="Time in the last 6 hours">
     </div>
-  </article>` : ""}${resort.space ? `<article class="space">
-    <div class="title"><h2>From space</h2><details class="info"><summary class="iconbtn" aria-label="About the satellite picture">${icon("info")}</summary><div class="note"><p>The newest picture from the Sentinel-2 satellite. A new one comes every 2 to 5 days, often with clouds.</p><p><b>Cloud cover</b> is for an area 110 km wide, so the resort can be clearer or cloudier. From ${CLOUDY}% on, a button shows the last clearer picture.</p><p>Contains modified Copernicus Sentinel data ${new Date().getFullYear()}.</p></div></details></div>
+` : notHere("camera")}
+  </article><article class="space">
+    <div class="title"><h2>From space</h2>${frame ? `<details class="info"><summary class="iconbtn" aria-label="About the satellite picture">${icon("info")}</summary><div class="note"><p>The newest picture from the Sentinel-2 satellite. A new one comes every 2 to 5 days, often with clouds.</p><p><b>Cloud cover</b> is for an area 110 km wide, so the resort can be clearer or cloudier. From ${CLOUDY}% on, a button shows the last clearer picture.</p><p>Contains modified Copernicus Sentinel data ${new Date().getFullYear()}.</p></div></details></div>
     <div class="taken"><p role="status"></p><button class="clearer" hidden></button></div>
     <div class="shot" style="aspect-ratio:${(frame.wide / frame.high).toFixed(4)}"><canvas role="img" aria-label="Satellite picture of the resort"></canvas><div class="pins" hidden><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${["rim", "cut"].map((cls) => `<path class="${cls}" d="M${frame.edge.map((p) => percent(p).join(" ")).join("L")}z"/>`).join("")}</svg><svg class="compass" viewBox="0 0 44 44" role="img" aria-label="North" style="--turn:${frame.north.toFixed(1)}deg"><g class="rose"><path d="M22 14l6 17-6-4-6 4z"/><text x="22" y="11">N</text></g></svg>${resort.bands.filter((b) => !b.folded).map((b) => {
       const [x, y] = percent(frame.at(b.at));
       return `<span${x > 70 ? ' class="west"' : ""} style="left:${x}%;top:${y}%">${b.m.toLocaleString("en-US")} m</span>`;
-    }).join("")}</div><div class="empty"></div></div>
-  </article>` : ""}`;
+    }).join("")}</div><div class="empty"></div></div>` : `</div>${notHere("satellite")}`}
+  </article>`;
   const $ = (find) => root.querySelector(find);
   const stage = $(".stage"), slider = $(".replay input"), out = $(".replay output");
 

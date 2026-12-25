@@ -1,23 +1,21 @@
-"""Works out a resort's temperature correction from past winters: the numbers of `history` in js/resorts.js.
+"""Works out a resort's temperature correction from past winters: the numbers of `history` in resorts/<id>/resort.js.
 What they mean and how the page uses them: docs/temperature.md.
 
   pip install numpy s3fs omfiles
-  python3 tools/temperature.py                 with the readings in tools/readings/
-  python3 tools/temperature.py --download      asks the Japan Meteorological Agency for the readings first
+  python3 tools/temperature.py happo-one                 with the readings in tools/readings/
+  python3 tools/temperature.py happo-one --download      asks the Japan Meteorological Agency for the readings first
 
-For another resort, change the block below. Readings: one month per request. Forecasts: Open-Meteo's open archive on
+Place and station come from the resort's file (needs node). Readings: one month per request. Forecasts: Open-Meteo's open archive on
 Amazon S3 (https://github.com/open-meteo/open-data), which starts at the end of 2023. Takes about 2 minutes."""
-import argparse, calendar, csv, datetime as dt, json, os, time, urllib.parse, urllib.request
+import argparse, calendar, csv, datetime as dt, json, os, subprocess, time, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 import s3fs
 from omfiles import OmFileReader
 
-AT = (36.7022, 137.8333)            # `at` of the resort in js/resorts.js
-VALLEY = ("a0396", 701)             # the station near the resort, as the agency's download page numbers it, and its altitude
 SLOPE = ("a0343", 1224, (36.617, 138.592))  # a station on a slope, not in a hollow, to see where the correction ends: Kusatsu
 MONTHS = (11, 12, 1, 2, 3, 4)
-START, END = dt.date(2023, 11, 1), dt.date(2026, 12, 24)
+START, END = dt.date(2023, 11, 1), dt.date.today() - dt.timedelta(days=1)
 ZONE = 9                            # hours ahead of UTC
 CLOUD, WIND = (20, 80), 3           # where the conditions part: % and m/s
 FEW = 24                            # a condition with few hours is pulled toward the average, as if it had this many average ones
@@ -32,6 +30,12 @@ GRIDS = {
     "ncep_gfs025": (-90, -180, 0.25, 0.25, 1440, 481),
 }
 fs = s3fs.S3FileSystem(anon=True, default_block_size=65536, default_cache_type="none")
+
+
+def place(resort):
+    """The middle of a resort, and its station as the agency's download page numbers it, with its altitude."""
+    show = f'import r from "./resorts/{resort}/resort.js"; console.log(JSON.stringify([r.at, [r.station.archive, r.station.m]]))'
+    return json.loads(subprocess.run(["node", "--input-type=module", "-e", show], cwd=os.path.dirname(os.path.dirname(HERE)), check=True, capture_output=True, text=True).stdout)
 
 
 def download(station):
@@ -116,11 +120,14 @@ def table(error, group, use, size):
 
 def main():
     args = argparse.ArgumentParser()
+    args.add_argument("resort", help="its id, such as happo-one")
     args.add_argument("--download", action="store_true")
-    if args.parse_args().download:
-        for station in (VALLEY[0], SLOPE[0]):
+    args = args.parse_args()
+    at, valley_at = place(args.resort)
+    if args.download:
+        for station in (valley_at[0], SLOPE[0]):
             download(station)
-    low, high = readings(VALLEY[0]), readings(SLOPE[0])
+    low, high = readings(valley_at[0]), readings(SLOPE[0])
     times = sorted(low)
     local = [dt.datetime.strptime(t, "%Y-%m-%dT%H") for t in times]
     hours = np.array([calendar.timegm(t.timetuple()) // 3600 - ZONE for t in local])
@@ -129,7 +136,7 @@ def main():
     valley, slope = (np.array([s.get(t, np.nan) for t in times]) for s in (low, high))
     say = lambda e: f"off by {np.nanmean(abs(e)):.2f}, bias {np.nanmean(e):+.2f}"
     with ThreadPoolExecutor(24) as pool:
-        here, there = forecasts(AT, VALLEY[1], hours, pool), forecasts(SLOPE[2], SLOPE[1], hours, pool)
+        here, there = forecasts(at, valley_at[1], hours, pool), forecasts(SLOPE[2], SLOPE[1], hours, pool)
 
     history = {"cells": {}, "endsAt": SLOPE[1], "cloud": CLOUD, "wind": WIND}
     for grid, f in here.items():

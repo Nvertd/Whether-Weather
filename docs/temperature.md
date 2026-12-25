@@ -1,6 +1,6 @@
 # How the page works out temperatures
 
-Code: `js/temperature.js`. Numbers of a resort: `history` in `js/resorts.js`. Where the numbers come from: `tools/temperature.py`. Last worked out on 25 December 2026.
+Code: `js/temperature.js`. Numbers of a resort: `history` in `resorts/<id>/resort.js`. Where the numbers come from: `tools/temperature.py`. Last worked out on 25 December 2026.
 
 ## In short
 
@@ -109,10 +109,10 @@ One check on Happo One itself: on 25 December 2026 at 15:36 the resort reported 
 
 ## For another resort
 
-1. Find the nearest station that reports the temperature, and add it as `station` in `js/resorts.js`.
+1. Find the nearest station that reports the temperature, and add it as `station` in the resort's file, with its number on the agency's download page as `archive`.
 2. Find a second station on a slope or ridge, not in a hollow, 300 to 600 m higher. It shows where the valley's error ends. If the forecast has a clear error there too, `endsAt` needs another station.
-3. Set `AT`, `VALLEY`, `SLOPE` and `END` at the top of `tools/temperature.py`, and run it with `--download`. The agency's station numbers are on its download page.
+3. Set `SLOPE` at the top of `tools/temperature.py` to that station, and run `python3 tools/temperature.py <id> --download`. The agency's station numbers are on its download page.
 4. Compare "as forecast" with "corrected", winter by winter. Use the numbers only if they help in most winters. Otherwise leave `history` out, and the resort shows the plain forecast.
-5. Copy the last line that it prints into `history`, and set `months`.
+5. Copy the last line that it prints into `history`, set `months`, and set `done.temperature` to the version of the page.
 
 Outside Japan the page needs another model than `jma_msm`, and other readings.
