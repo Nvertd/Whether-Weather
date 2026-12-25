@@ -220,7 +220,7 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
   const shown = { wind: true, labels: true, sun: false, lines: true };
   let sky = null;
   /* The lifts. Their view opens from 0 to 1: the weather goes, the mountain grows, and each lift gets the color of its status, from the bottom up. */
-  let amount = 0, lifted = false, moving = 0, home = null;
+  let amount = 0, lifted = false, moving = 0;
   let cables = []; // { id, color, dashed, parts: [{ skin, plain, points }] }
   let picked = null;
   /** The way of a lift through the air: the middle of its shape in each of a few slices from the bottom to the top. */
@@ -369,12 +369,13 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
     draw();
   }
 
-  /* A drag turns the mountain, but only some way from the first view, and with more resistance the farther it is. `pull` is how far it would be without that. */
+  /* The mountain hangs on a spring: a drag turns it only some way from the first view, with more resistance the farther it is, and it swings back when let go. `pull` is how far it would be without the resistance. */
   const held = (pull, most) => most * Math.tanh(pull / most), pullOf = (shift, most) => most * Math.atanh(Math.min(0.9999, Math.max(-0.9999, shift / most)));
-  let drag = null;
+  let drag = null, swing = 0;
   canvas.addEventListener("pointerdown", (e) => {
     if (!e.isPrimary || e.button || moving) return;
     canvas.setPointerCapture(e.pointerId);
+    swing++; // caught on its way back
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY, turn: pullOf(pose.turn - HOME.turn, REACH.turn), tilt: pullOf(pose.tilt - HOME.tilt, REACH.tilt) };
   });
   canvas.addEventListener("pointermove", (e) => {
@@ -382,10 +383,31 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
     const speed = TURN / box.clientHeight;
     pose.turn = HOME.turn + held(drag.turn - (e.clientX - drag.x) * speed, REACH.turn);
     pose.tilt = HOME.tilt + held(drag.tilt - (e.clientY - drag.y) * speed, REACH.tilt);
-    const room = size();
-    if (room) { stand(...room); draw(); }
+    showTurned();
   });
-  for (const end of ["pointerup", "pointercancel"]) canvas.addEventListener(end, (e) => { if (e.pointerId === drag?.id) drag = null; });
+  const showTurned = () => { const room = size(); if (room) { stand(...room); draw(); } };
+  for (const end of ["pointerup", "pointercancel"]) canvas.addEventListener(end, (e) => { if (e.pointerId === drag?.id) { drag = null; swingBack(); } });
+  /** Lets the mountain swing back to the first view, a little past it and to rest. */
+  function swingBack() {
+    const me = ++swing, STIFF = 90, BRAKE = 13, speed = { turn: 0, tilt: 0 }; // per second
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { Object.assign(pose, HOME); return showTurned(); }
+    let last = performance.now();
+    const step = (now) => {
+      if (me !== swing || moving) return;
+      let left = Math.min(0.064, Math.max(0, (now - last) / 1000)), still = true;
+      last = now;
+      for (; left > 0; left -= 0.004) for (const k of ["turn", "tilt"]) {
+        const dt = Math.min(left, 0.004);
+        speed[k] += (-STIFF * (pose[k] - HOME[k]) - BRAKE * speed[k]) * dt;
+        pose[k] += speed[k] * dt;
+      }
+      for (const k of ["turn", "tilt"]) if (Math.abs(pose[k] - HOME[k]) > 5e-4 || Math.abs(speed[k]) > 5e-3) still = false;
+      if (still) Object.assign(pose, HOME);
+      showTurned();
+      if (!still) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
   /* A finger on the 3D view only turns the mountain and never scrolls the page (style.css sets the rest of the box). When it starts on a label, the drag is handed on to the canvas once it moves, so a tap still presses the label. */
   let press = null;
   box.addEventListener("pointerdown", (e) => { press = e.pointerType === "touch" && e.isPrimary && e.target !== canvas && !e.target.closest(".views, .liftcard, .credits") ? e : null; });
@@ -395,16 +417,17 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
     const { pointerId, pointerType, isPrimary, clientX, clientY } = e;
     canvas.dispatchEvent(new PointerEvent("pointerdown", { pointerId, pointerType, isPrimary, clientX, clientY, button: 0, buttons: 1 }));
   });
+  const ground = [...outline];
   outline.push(arrows.open.group.position.clone().add(new T.Vector3(0, 130, 0))); // the arrow must fit in the view too
   const middle = new T.Vector3((box3.x0 + box3.x1) / 2, box3.y0 + (box3.y1 - box3.y0) * 0.42, (box3.z0 + box3.z1) / 2);
 
   /** How far away the camera must be, and how far the picture must move, to fit the mountain as the first view shows it into the part of the box that is free: beside the labels, or nearly all of it in the lift view. */
   function fit(w, h) {
     const narrow = w < 600, left = lifted ? 0 : box.querySelector(".bands").offsetWidth + (narrow ? -12 : 40), right = lifted ? (narrow ? 4 : 0) : narrow ? 44 : 95; // on a phone only the chosen box is that wide, so the mountain can come closer
-    const [top, bottom] = lifted ? (narrow ? [44, 16] : [14, 24]) : narrow ? [8, 18] : [50, 50]; // the same above and below, so the middle is level with the middle of the labels
+    const [top, bottom] = lifted ? (narrow ? [2, 14] : [14, 24]) : narrow ? [8, 18] : [50, 50]; // the same above and below, so the middle is level with the middle of the labels
     const room = { w: w - left - right, h: h - top - bottom };
     const away = FRONT, was = camera.position.clone(), p = new T.Vector3(), wasZoom = camera.zoom;
-    const points = shown.sun && sky && !lifted ? [...outline, ...sky.path.map(onDome)] : outline;
+    const points = lifted ? ground : shown.sun && sky ? [...outline, ...sky.path.map(onDome)] : outline;
     camera.zoom = 1;
     camera.setViewOffset(w, h, 0, 0, w, h);
     let x0, x1, y0, y1;
@@ -440,6 +463,15 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
     camera.position.set(Math.sin(tilt) * Math.sin(turn), Math.cos(tilt), Math.sin(tilt) * Math.cos(turn)).multiplyScalar(far).add(middle);
     camera.lookAt(middle);
     camera.updateMatrixWorld();
+    if (pose.turn === HOME.turn && pose.tilt === HOME.tilt) return;
+    // A turned mountain can be taller than a low box: then it gets a bit smaller and moves, so that nothing is cut off.
+    const EDGE = 3, v = new T.Vector3();
+    let y0 = Infinity, y1 = -Infinity;
+    for (const spot of ground) { const y = ((1 - v.copy(spot).project(camera).y) / 2) * h; y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    if (y0 >= EDGE && y1 <= h - EDGE) return;
+    const k = Math.min(1, (h - 2 * EDGE) / (y1 - y0)), after = (y) => (y + oy - h / 2) * k + h / 2 - oy;
+    camera.zoom = near * k;
+    camera.setViewOffset(w, h, ox, oy + Math.min(0, after(y0) - EDGE) + Math.max(0, after(y1) - h + EDGE), w, h);
   }
   /** Gives the canvas the size of its box. Answers false while the box has none. */
   function size() {
@@ -487,10 +519,8 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
   function openLifts(open) {
     if (open === lifted) return;
     lifted = open;
-    if (open && !moving) home = { turn: pose.turn, tilt: pose.tilt }; // to return to
-    const to = open ? HOME : home, start = { ...pose }, from = amount, began = performance.now(), me = ++moving;
+    const to = HOME, start = { ...pose }, from = amount, began = performance.now(), me = ++moving;
     const time = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : OPENING * Math.max(0.3, Math.abs((open ? 1 : 0) - amount));
-    start.turn += Math.round((to.turn - start.turn) / (2 * Math.PI)) * 2 * Math.PI; // the short way round
     drag = null;
     const step = () => {
       if (me !== moving) return; // turned back
