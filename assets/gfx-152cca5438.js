@@ -1,6 +1,6 @@
 // Small graphics as SVG strings. Every one also has its value in words next to it.
 import { clock, hourName, rainAmount, rainNumber, snowAmount, snowNumber, unit, units } from "./units-1275b4359a.js";
-import { amounts, mainType, parts } from "./model-d3139381cb.js";
+import { amounts, mainType, parts } from "./model-0c38c38e7f.js";
 
 const n1 = (v) => +v.toFixed(1);
 const svg = (w, h, inside, cls = "") => `<svg class="gfx ${cls}" viewBox="0 0 ${w} ${h}" aria-hidden="true">${inside}</svg>`;
@@ -39,12 +39,12 @@ export function skyCircle(daylight, sun, moon, icons) {
   const body = (b, cls, icon) => {
     if (!b) return "";
     const [bx, by] = spot(b.up ? half * (2 * b.part - 1) : half + 2 * (Math.PI - half) * b.part);
-    return `<g class="${cls}${b.up ? "" : " under"}"${b.tip ? ` data-tip="${b.tip}" data-moon="${b.phase}"` : ""} transform="translate(${n1(bx)} ${n1(by)})"><circle r="12"/>${b.tip ? '<circle r="20" class="touch"/>' : ""}${icon.replace("<svg", '<svg x="-9" y="-9" width="18" height="18"')}</g>`;
+    return `<g class="${cls}${b.up ? "" : " under"}" transform="translate(${n1(bx)} ${n1(by)})"><circle r="12"/>${icon.replace("<svg", '<svg x="-9" y="-9" width="18" height="18"')}</g>`;
   };
   return svg(150, 124, `<path d="M${n1(2 * cx - x)} ${n1(y)}A${r} ${r} 0 ${big} 1 ${n1(x)} ${n1(y)}z" class="dayside"/>
     <path d="M${n1(2 * cx - x)} ${n1(y)}A${r} ${r} 0 ${big} 1 ${n1(x)} ${n1(y)}" class="dayarc"/>
     <path d="M${n1(x)} ${n1(y)}A${r} ${r} 0 ${1 - big} 1 ${n1(2 * cx - x)} ${n1(y)}" class="dash"/>
-    <path d="M6 ${n1(y)}H144" class="axis"/>${body(moon, "moon", icons.moon)}${body(sun, "sun", icons.sun)}`, "sky");
+    <path d="M6 ${n1(y)}H144" class="axis"/>${body(moon, "moon", icons.moon)}${body(sun, "sun", icons.sun)}${moon?.tip ? `<circle cx="${cx}" cy="${cy}" r="62" class="hit" data-tip="${moon.tip}" data-moon="${moon.phase}"/>` : ""}`, "sky"); // a tap anywhere on it shows the moon
 }
 
 /** The next hours: a bar for what falls, colored by type, with the amount of its main type on top. Under it the chance, and under a line the hour. */

@@ -1,21 +1,21 @@
 import "./taps-22ce17e157.js"; // first, so that it sees a click before the others
 import { pane } from "./pane-46d902dbb2.js";
-import { RESORTS } from "./resorts-d465a6e006.js";
-import { loadForecast, loadSeason, loadSpread, loadRecorded, addDays } from "./api-9cce7aa299.js";
-import { CHANGES } from "./changes-fef13702f9.js";
+import { RESORTS } from "./resorts-03ba796650.js";
+import { loadForecast, loadSeason, loadSpread, loadRecorded, addDays } from "./api-fde76ae5bd.js";
+import { CHANGES } from "./changes-13bfa45b36.js";
 import { localTime, momentOf as momentIn, offsetName, sameClock, zoneCode } from "./zones-0a0b4f3398.js";
-import { build, recordedHour, snowAt, amounts, mainType, parts, allParts, steps, DAY_ENDS } from "./model-d3139381cb.js";
-import { icon, sky } from "./icons-62d52ca8f0.js";
-import { startSearch } from "./search-e1842b488f.js";
+import { build, recordedHour, snowAt, amounts, mainType, parts, allParts, steps, DAY_ENDS } from "./model-0c38c38e7f.js";
+import { icon, sky } from "./icons-977e50d492.js";
+import { startSearch } from "./search-7618c045fb.js";
 import { load as loadPacked } from "./pack-a146277cbe.js";
 import { keepFiles } from "./saving-ab4c956d64.js";
 import { tempColor, windColor, tempInk, windInk, UV } from "./scales-b1f601e718.js";
 import { CHOICES, units, setUnit, unit, deg, metres, roughly, roughNumber, far, farNumber, farUnit, windNumber, snowAmount, rainAmount, snowNumber, rainNumber, depthIn, deep, clock, hourName } from "./units-1275b4359a.js";
 import { moonEvents, moonHeight, moonPhase, sunAt, sunPath } from "./moon-492f299088.js";
 import { loadLifts, LIFTS, LIFT_PAGE } from "./lifts-79c71b9d5a.js";
-import { liftPanel, liftCard, liftTag, liftTimes, showing, LIFT_COLORS } from "./liftview-f92c492ce8.js";
+import { liftPanel, liftCard, liftTag, liftTimes, showing, LIFT_COLORS } from "./liftview-1b0de50ba1.js";
 import { wheelSideways } from "./wheel-b3f22357da.js";
-import { ring, skyCircle, moonFace, phaseName, rainBars, typeBar, typeNumber, typeUnit, fallWords, depthChart } from "./gfx-75382bb04c.js";
+import { ring, skyCircle, moonFace, phaseName, rainBars, typeBar, typeNumber, typeUnit, fallWords, depthChart } from "./gfx-152cca5438.js";
 
 const resort = RESORTS[0];
 const LOOK_BACK = 4; // hours before now that today opens on
@@ -132,11 +132,11 @@ function rainPart(band, at) {
 }
 
 /** What is measured and what is worked out in the temperature of now. */
-function tempFrom({ follows, m }) {
+function tempFrom({ m, now }) {
   const { station } = resort, read = state.station?.newest;
   if (!station || !read) return "";
   const at = momentOf(read.time), said = `${deg(read.temp, 1)} in ${station.name} (${metres(station.m)}) at ${zoned(at, clock(hereAt(at)))}`;
-  return `<b>Measured:</b> ${said}. <b>At ${metres(m)}:</b> ${follows === 1 ? "worked out from that reading" : follows ? "the forecast, partly moved toward that reading" : "the forecast. The valley’s reading isn’t used this high up, because cold air often stays below"}.`;
+  return `<b>Measured:</b> ${said}. <b>At ${metres(m)}:</b> ${now.read ? "that reading, moved by the forecast’s difference between the two altitudes" : "the forecast"}.`;
 }
 
 function nowPart(n) {
@@ -270,6 +270,7 @@ mountain.innerHTML = `<div class="title"><h2 class="sr">The mountain</h2>${info(
     <button class="body" hidden></button>
     <div class="bands">${bandList()}</div>
     <div class="liftsync" role="status"></div><div class="ltags"></div><div class="liftcard" hidden></div>
+    <button class="reset" aria-label="Reset the view" inert>${icon("reset")}Reset</button>
     <div class="views" hidden>
       <button class="iconbtn viewmenu" aria-expanded="false" aria-controls="viewbody" aria-label="View options">${icon("tune")}</button><div class="viewbody" id="viewbody">
       ${options("wind", "Wind", "wind", "radio", [["wind", "all", "Arrow and label"], ["wind", "arrows", "Arrow only"], ["wind", "off", "Off"]])}
@@ -355,7 +356,7 @@ function showLifts(open) {
   liftBox.parentElement?.classList.toggle("lifting", open);
   $("app").classList.toggle("lifts-open", open);
   for (const el of mountain.querySelectorAll(".bands, .time, .title .info, .views .options, .partbtn")) el.inert = open;
-  mountain.querySelector(".ltags").inert = !open;
+  mountain.querySelector(".ltags").inert = mountain.querySelector(".reset").inert = !open;
   liftBox.inert = !open;
   document.querySelector(".ground").inert = open;
   fillTime(shownIndex() - state.view.nowIndex);
@@ -443,7 +444,7 @@ async function startModel() {
     const file = loadPacked(resort.model); // at the same time as the program
     file.catch(() => {}); // startMountain tells
     import("./three-60d70deb82.js"); // mountain.js asks for it, but only once it is here itself
-    const { startMountain } = await import("./mountain-697125c534.js");
+    const { startMountain } = await import("./mountain-d735ef037e.js");
     await file.catch(() => {});
     await Promise.race([forecastShown, new Promise((go) => setTimeout(go, 4000))]); // building takes a slow phone a second, and the numbers come first
     return startMountain(scene, resort, file, { step: say, plain });
@@ -516,7 +517,7 @@ function groundPart(band) {
  * and says why where it has nothing. From now on it shows the forecast for the chosen altitude: hours for the first days, then longer steps.
  */
 function hoursTable(id) {
-  const { bands, nowIndex } = state.view, { station } = resort, band = bands[state.band];
+  const { bands, nowIndex } = state.view, { station } = resort, s = station, band = bands[state.band];
   const hours = band.days.flatMap((d, n) => {
     const first = n ? d.first : Math.max(0, Math.min(d.first, nowIndex - LOOK_BACK)), listed = band.hours.slice(first, d.first + d.hours.length), size = stepOf(n);
     const list = size > 1 ? steps(listed, size).map((h) => ({ h, past: false, now: false, got: null })) : listed.map((h, i) => {
@@ -545,7 +546,7 @@ function hoursTable(id) {
     (past && before && !loaded ? "" : `<td class="${classes[i]}">${past && before ? (got ? before(got, h) : gap(h)) : h.temp == null ? "" : ahead(h, i)}</td>`)).join("")}</tr>`;
   /** The likely lowest and highest temperature in two rows. An hour with only one, recorded or forecast, fills both. */
   const temps = () => {
-    const wasTemp = (r, h) => (r.temp == null ? gap(h) : `<span data-tip="${recorded(h)}: ${deg(r.temp, 1)}. The model’s estimate for ${metres(band.m)} was ${deg(h.model ?? h.temp)}.">${tempCell(r.temp)}</span>`);
+    const wasTemp = (r, h) => (r.temp == null ? gap(h) : `<span data-tip="${recorded(h)} (${metres(s.m)}): ${deg(r.temp, 1)}. ${h.read ? `Moved to ${metres(band.m)} by the forecast’s difference: ${deg(h.temp, 1)}. ` : ""}The forecast alone was ${deg(h.model ?? h.temp)}.">${tempCell(h.read ? h.temp : r.temp)}</span>`);
     const edge = (key) => ({ h }, i) => `<td class="${classes[i]}"><span data-tip="${when(h)}: probably ${deg(h.likely.low)} to ${deg(h.likely.high)}. The forecast itself is ${deg(h.temp)}${h.until ? " on average" : ""}.">${tempCell(h.likely[key])}</span></td>`;
     const lowest = edge("low"), highest = edge("high");
     const cells = hours.map((x, i) => {
@@ -623,10 +624,10 @@ function hoursTable(id) {
 function hoursNote() {
   const s = resort.station, part = (art, name, words) => `<dt>${art ? icon(art) : ""}${name}</dt><dd>${words}</dd>`;
   return `<dl class="guide">
-    ${part("", "Before and after Now", `From Now on, every row is the forecast for the altitude you choose.${s ? ` Before Now, weather, temperature, rain, snow and wind speed are readings from ${s.name} (${metres(s.m)}), the nearest station. The station doesn’t measure the other rows, so they keep the past forecast for your altitude. The sky on dry nights does too.` : ""}`)}
+    ${part("", "Before and after Now", `From Now on, every row is the forecast for the altitude you choose.${s ? ` Before Now, weather, temperature, rain, snow and wind speed are readings from ${s.name} (${metres(s.m)}), the nearest station. ${resort.history ? "The temperature is moved from there to your altitude by the forecast’s own difference. " : ""}The station doesn’t measure the other rows, so they keep the past forecast for your altitude. The sky on dry nights does too.` : ""}`)}
     ${part("drop", "Precipitation", `${KEY} <br>The number on a bar is the amount of the type that makes up most of it, in that type’s color: new snow in ${unit("snow")}, rain in ${unit("rain")}. Slush is rain and snow together, and its number is the water in it, in ${unit("rain")}. Hover or tap a bar for all of it. The depth of new snow is worked out from the forecast amount of water and the air temperature: colder snow is fluffier. It is the snow as it falls, before it settles. In the bars, 1 cm of snow is as high as 1 mm of rain. The number under the bar is the chance in percent that any rain or snow falls, in the color of the main type, or pale when nothing is expected.`)}
     ${part("clock", "Longer steps", "From the fourth day on, a column stands for 6 hours, and in the second week for 12, because the hours that far ahead aren’t reliable. Each length of step has its own scale for the precipitation bars. Precipitation is the total of the step. Min and Max are its lowest and highest. Chance, wind, gusts and fog are the highest, Feels and View the lowest, and the snow line is the average.")}
-    ${part("temp", "Temperature", `${state.spread ? `The European weather service calculates the weather 51 times, each from a slightly different start. Min and Max are the range where about 8 in 10 of those results fall for that hour, set around the forecast for your altitude. Close together means that the results agree. Hover or tap a number for the forecast itself. The first hours can look more certain than they are, and all results can be wrong together.${s ? " Hours before Now have one recorded temperature." : ""}` : "The air near the ground."} Blue is below freezing, turning violet in hard frost, gray is around it, and yellow is above.`)}
+    ${part("temp", "Temperature", `${state.spread ? `The European weather service calculates the weather 51 times, each from a slightly different start. Min and Max are the range where about 8 in 10 of those results fall for that hour, set around the forecast for your altitude. Close together means that the results agree. Hover or tap a number for the forecast itself. The first hours can look more certain than they are, and all results can be wrong together.${s ? " Hours before Now have one temperature." : ""}` : "The air near the ground."} Blue is below freezing, turning violet in hard frost, gray is around it, and yellow is above.${resort.history ? ` The forecast is corrected near the base by how far off it was at ${s.name} in past winters, by time of day and, for the first 3 days, cloud and wind.` : ""}`)}
     ${part("body", "Feels like", "The temperature adjusted for wind and damp: what bare skin would notice.")}
     ${part("wind", "Wind", `<span class="colors"><span><i class="w-speed"></i>Speed</span><span><i class="w-gust"></i>Gusts</span></span> <br>${NOTES.Wind} Gusts are the strongest short bursts. They reach above the speed in the bar. The numbers on top are the speed and, with a G, the gusts. The arrow points the way the wind blows. Lifts tend to have trouble from about ${windNumber(50)} ${unit("wind")}.`)}
     ${part("peak", "Snow line", `${NOTES["Snow line"]} “Base” means that it snows all the way down.`)}
@@ -682,7 +683,7 @@ async function camsAhead() {
   if (navigator.connection?.saveData) return; // then only when they are asked for
   await Promise.all([forecastShown, modelDone]);
   try {
-    const { camsTab } = await import("./cams-43808be381.js");
+    const { camsTab } = await import("./cams-458538066e.js");
     cams ??= camsTab(resort, zoned);
     cams.ahead();
   } catch (error) { console.warn(error); } // opening the tab tries again
@@ -691,7 +692,7 @@ async function showCams() {
   if (cams) return cams.show($("app"));
   $("app").innerHTML = '<p class="notice">Loading the cameras…</p>';
   try {
-    const { camsTab } = await import("./cams-43808be381.js");
+    const { camsTab } = await import("./cams-458538066e.js");
     cams ??= camsTab(resort, zoned);
   } catch { $("app").innerHTML = '<p class="notice bad">The cameras didn’t load. Reload the page to try again.</p>'; return; }
   if (state.tab === "cams" && !state.searching) cams.show($("app"));
@@ -740,7 +741,7 @@ function draw() {
   $("refresh").querySelector("span").innerHTML = `<i>Updated</i>${zoned(state.at, updated, true)}`;
   $("refresh").setAttribute("aria-label", `Updated ${updated}, refresh`);
   const again = noted && $("refresh").querySelector("[data-moment]");
-  if (again) showTip(again);
+  if (again) showTip(again, true);
 }
 /* The names of the rows start open. They fold to their icons when the person scrolls the table sideways, and the arrow in the corner opens and closes them. The columns stay where they are, so nothing moves under the finger: the names only uncover what was behind them. */
 let hand = null; // the table that the person touched last, because the page scrolls the tables too
@@ -777,6 +778,7 @@ function placeTabs(p) {
   style.gridTemplateColumns = WIDTHS[a].map((w, i) => `${mix(w, WIDTHS[a + 1][i])}fr`).filter((_, i) => resort.lifts || i !== 1).join(" ");
   style.setProperty("--at", mix(startOfTab(WIDTHS[a], a), startOfTab(WIDTHS[a + 1], a + 1)));
   style.setProperty("--on", mix(onAt(a), onAt(a + 1)));
+  style.setProperty("--first", mix(WIDTHS[a][0], WIDTHS[a + 1][0]));
   leadTab(TABS[Math.round(p)]);
 }
 /** The tab under the highlight shows its long name. */
@@ -916,10 +918,13 @@ function drawTheme() {
 
 /* ---- The note itself ---- */
 const tip = $("tip");
-let tipFor = null;
-function showTip(el) {
+let tipFor = null, pinned = false, shut = null; // what the note is about, whether a tap opened it, and what the mouse is still on after a click closed its note
+function showTip(el, pin = false) {
   hideTip();
   tipFor = el;
+  pinned = pin;
+  shut = null;
+  el.classList.add("telling"); // its dotted line shows as long as the note
   const { moon } = el.dataset;
   tip.classList.toggle("moontip", moon != null);
   if (moon == null) tip.textContent = el.dataset.moment ? zoneTip(+el.dataset.moment) : el.dataset.tip;
@@ -936,31 +941,60 @@ function showTip(el) {
 function placeTip() {
   const a = tipFor.getBoundingClientRect(), b = tip.getBoundingClientRect(), gap = 8;
   tip.style.left = `${Math.max(gap, Math.min(innerWidth - b.width - gap, a.left + a.width / 2 - b.width / 2))}px`;
-  tip.style.top = `${a.top - b.height - gap > 0 ? a.top - b.height - gap : a.bottom + gap}px`;
+  tip.style.top = `${Math.max(gap, Math.min(a.top - b.height - gap > 0 ? a.top - b.height - gap : a.bottom + gap, innerHeight - b.height - gap))}px`;
 }
 function hideTip() {
   tipFor?.removeAttribute("aria-describedby");
+  tipFor?.classList.remove("telling");
   tipFor = null;
+  pinned = false;
   tip.hidden = true;
 }
 document.addEventListener("pointerover", (e) => {
   if (e.pointerType !== "mouse") return;
+  if (pinned) return;
   const el = e.target.closest("[data-tip]");
-  if (el) { if (el !== tipFor) showTip(el); } else if (tipFor && e.target.closest("[data-moment]") !== tipFor) hideTip();
+  if (el !== shut) shut = null;
+  if (el) { if (el !== tipFor && el !== shut) showTip(el); } else if (tipFor && e.target.closest("[data-moment]") !== tipFor) hideTip();
 });
 document.addEventListener("focusin", (e) => { if (e.target.matches("html:not(.byhand) [data-tip]:focus-visible")) showTip(e.target); });
 document.addEventListener("focusout", hideTip);
+/* A press anywhere else closes the note, and the longer ones behind the info buttons too. Not on the click, because iPhones send none from plain places on the page. */
+document.addEventListener("pointerdown", (e) => {
+  if (tipFor && !tipFor.contains(e.target)) hideTip();
+  for (const open of document.querySelectorAll("details.info[open]")) if (!open.contains(e.target)) open.open = false;
+}, { capture: true });
+/** The longer notes hang on their button. This moves one that would reach over an edge of the screen, and lets it scroll where it is too long. */
+function fitNote(note) {
+  const GAP = 8, LEAST = 220; // LEAST is the height worth staying under the button for
+  Object.assign(note.style, { translate: "", maxHeight: "", overflowY: "" });
+  if (getComputedStyle(note).position !== "absolute") return; // part of the menu on phones
+  const { clientWidth: wide, clientHeight: tall } = document.documentElement, a = note.getBoundingClientRect(), up = note.parentElement.classList.contains("up");
+  const x = Math.max(GAP - a.left, Math.min(0, wide - GAP - a.right)), room = up ? a.bottom - GAP : tall - GAP - a.top;
+  let y = 0;
+  if (a.height > room) {
+    const high = Math.min(a.height, Math.max(room, LEAST), tall - 2 * GAP);
+    Object.assign(note.style, { maxHeight: `${high}px`, overflowY: "auto" });
+    y = high > room ? (up ? 1 : -1) * (high - room) : 0;
+  }
+  if (x || y) note.style.translate = `${Math.round(x)}px ${Math.round(y)}px`;
+}
+document.addEventListener("toggle", (e) => { if (e.target.matches?.("details.info[open]")) fitNote(e.target.querySelector(".note")); }, { capture: true });
+/** A tap on what has a note opens it, and closes it again. After a hover the first click keeps it open. */
+function tapTip(el) {
+  if (tipFor === el && (pinned || !el.matches(":hover"))) { hideTip(); shut = el; } else showTip(el, true);
+}
 // A tap on a time shows the resort's. Only the refresh button also does its own work then.
 const onTime = (e) => {
   const el = e.target.closest?.("[data-moment]");
   if (!el) return;
   if (!el.closest("#refresh")) { e.stopPropagation(); e.preventDefault(); }
-  if (tipFor === el) hideTip(); else showTip(el);
+  tapTip(el);
 };
 document.addEventListener("click", onTime, { capture: true });
 document.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.matches?.("[data-moment]")) onTime(e); }, { capture: true });
-document.addEventListener("click", (e) => { if (e.target.closest("[data-moment]")) return; const el = e.target.closest("[data-tip]"); if (el) showTip(el); else hideTip(); });
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") hideTip(); });
+document.addEventListener("click", (e) => { if (e.target.closest("[data-moment]")) return; const el = e.target.closest("[data-tip]"); if (el) tapTip(el); else hideTip(); });
+document.addEventListener("keydown", (e) => { if (e.key !== "Escape") return; hideTip(); for (const open of document.querySelectorAll("details.info[open]")) open.open = false; });
 document.addEventListener("scroll", hideTip, { capture: true, passive: true });
 
 /* ---- Loading ---- */
@@ -979,7 +1013,7 @@ async function load(force = false) {
     const show = (past) => {
       state.at = forecast.at;
       state.stale = forecast.stale;
-      state.view = build(resort, forecast.bands, past, localTime(resort.timezone), forecast.fog, state.spread, { ms: momentOf, here: hereAt }, state.station);
+      state.view = build(resort, forecast.bands, past, localTime(resort.timezone), forecast.fog, state.spread, { ms: momentOf, here: hereAt }, state.station, forecast.air);
       draw();
     };
     if (!state.view) show(null);
@@ -1187,6 +1221,7 @@ $("app").addEventListener("click", (event) => {
     return unfold(open);
   }
   if (event.target.closest(".viewmenu")) return openMenu(!menuOpen());
+  if (event.target.closest(".reset")) return model?.resetLifts();
   const lift = event.target.closest("[data-lift]");
   if (lift) return pickLift(lift.dataset.lift ? +lift.dataset.lift : null);
   const choice = event.target.closest("[data-set]");

@@ -33,6 +33,7 @@ The release also writes `sw.js` from `tools/sw.js`, a service worker that keeps 
 | `js/worldmap.js` | The map on that page. `js/world.js` is its data, made by `tools/world.mjs` from [Natural Earth](https://www.naturalearthdata.com/) (public domain) |
 | `js/units.js` | The chosen units and all numbers as words |
 | `js/moon.js` | Moonrise and moonset, and where the sun is |
+| `js/temperature.js` | Temperature at each altitude, from the station and the corrected forecast |
 | `js/scales.js` | Temperature and wind colors |
 | `js/pane.js` | Keeps the address bar small on iPhones |
 | `js/taps.js` | Makes taps on buttons dependable on iPhones |
@@ -56,7 +57,7 @@ The release also writes `sw.js` from `tools/sw.js`, a service worker that keeps 
 
 All times are the device's, and a tap on one shows the resort's with its zone (`js/zones.js`). Only the daily snow and rain totals follow the resort's clock, from 18:00 to 18:00.
 
-Before now, temperature, precipitation and wind speed show only what the station recorded. A missing reading stays empty and is never filled from the model. What the station never measures (feels like, fog, visibility, gusts, snow line, clouds at night) shows the past forecast for the chosen altitude, and the info note beside the title says which is which. The station measures the amount of water, so rain, slush or snow is worked out from its temperature and humidity. There is no public hourly station on the mountain itself, and the resort's snow report can't be read by a page in the browser.
+Before now, precipitation and wind speed show only what the station recorded, and temperature is its reading moved to the chosen altitude by the forecast's own difference ([docs/temperature.md](docs/temperature.md)). A missing reading stays empty and is never filled from the model. What the station never measures (feels like, fog, visibility, gusts, snow line, clouds at night) shows the past forecast for the chosen altitude, and the info note beside the title says which is which. The station measures the amount of water, so rain, slush or snow is worked out from its temperature and humidity. There is no public hourly station on the mountain itself, and the resort's snow report can't be read by a page in the browser.
 
 ## The 3D model
 
@@ -80,6 +81,7 @@ The credits in the model's `asset.copyright` (Copernicus, OpenStreetMap, ESA Wor
 - **Cameras:** `streams` in `js/resorts.js` holds the ids of the resort's own YouTube streams, taken from its camera page. YouTube's terms don't allow taking frames out of a stream or storing them, so the replay moves YouTube's own player through the stream in steps of 5 minutes. The camera starts by itself, without sound, when the tab is opened, and nothing is asked from YouTube before that. YouTube doesn't play in a page opened from a file.
 - **Satellite picture:** `js/satellite.js` asks [Earth Search](https://element84.com/earth-search/) for the newest Sentinel-2 pictures of the map square in `space` (`js/resorts.js`) and reads the resort's part of the red, green and blue files with range requests: about 5 MB, or 1.4 MB at 20 m when the browser asks to save data. `frameOf()` turns the picture like the 3D model's first view and leaves 12% around the model's edge (`tools/edge.mjs`). A new map square needs its corner in `CORNER`.
 - **Time slider:** `showHour()` in `js/app.js` sets one hour, and everything on the Now tab reads that hour from the same `hours` list as the Forecast tab.
+- **Temperature:** `js/temperature.js` starts from the station's reading and corrects the forecast by its errors in past winters. [docs/temperature.md](docs/temperature.md) has the rules, the numbers, the tests and the steps for another resort. `tools/temperature.py` works the numbers out.
 - **Rain or snow:** the wet-bulb temperature at each altitude gives the snow share of each hour's precipitation (Wang et al. 2019, half and half at +0.8 °C). Above 85% counts as snow, below 15% as rain, and the rest as a mix.
 - **New snow depth:** density depends on temperature (Hedstrom and Pomeroy 1998), so colder snow is deeper for the same water.
 - **Minimum and maximum temperature of an hour:** `loadSpread()` in `js/api.js` asks Open-Meteo's ensemble service for one value, the standard deviation of the temperature over the 51 runs of the European ensemble (ECMWF, about 25 km grid, 14 days), at most every 3 hours. `likely()` in `js/model.js` lays 1.28 of it to both sides of the page's own forecast, which holds about 8 in 10 runs. The width is the same at every altitude, it is often too narrow in the first hours, and it can't show an error that all runs share. Recorded hours keep their one temperature. Without an answer the table shows one forecast temperature and says so.

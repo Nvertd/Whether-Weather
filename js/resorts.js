@@ -49,6 +49,23 @@ export const RESORTS = [
     },
     // A Japan Meteorological Agency station: temperature, wind, precipitation and snow depth.
     station: { id: "48141", name: "Hakuba village", m: 701 },
+    // How far off the temperature forecast was at that station in 14,350 hours of past winters, by tools/temperature.py. docs/temperature.md explains every number.
+    history: {
+      cells: { jma_msm: 1294, gfs_global: 1441 }, // altitude of the grid cell in each model
+      months: [11, 12, 1, 2, 3, 4], // the months that were measured
+      endsAt: 1224, // from this altitude up the forecast has no such error: seen at Kusatsu, a station on a slope
+      reaches: 1, // how much of the station's surprise counts from `endsAt` up: 1 is all of it. Kusatsu's readings say 0.1
+      cloud: [20, 80], wind: 3, // %, and m/s: where the columns of `first` part
+      // °C too warm (or too cold, with a minus), for 0 to 2 h, 3 to 5 h, and so on. While the Japanese model lasts (about 3 days):
+      // clear and calm, clear and windy, partly cloudy and calm, partly cloudy and windy, overcast and calm, overcast and windy.
+      first: [
+        [3.1, 3.4, 1.8, 1.1, 1.3, 0.8], [3.7, 3.5, 2.4, 1.4, 1.6, 1.0], [4.2, 3.3, 2.5, 1.0, 1.6, 1.0], [2.5, 0.0, 1.7, 0.2, 1.5, 0.7],
+        [0.7, -1.0, 0.7, -0.5, 0.8, 0.3], [0.2, -1.1, 0.6, -0.1, 0.6, 0.1], [1.1, -0.1, 0.6, 0.4, 0.9, 0.6], [2.3, 1.7, 1.3, 1.1, 1.1, 0.7],
+      ],
+      later: [0.8, 1.3, 2.0, 2.4, 0.9, 0.1, -0.4, 0.3], // after that, from the American model, by the hour alone
+      // Hours since the last reading, and how much then is left of what the numbers above don't explain.
+      keeps: [[0, 1], [1, 0.9], [2, 0.8], [3, 0.72], [6, 0.49], [9, 0.35], [12, 0.27], [18, 0.24], [24, 0.27], [36, 0.08]],
+    },
   },
 ];
 

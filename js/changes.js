@@ -1,6 +1,7 @@
 // The change log, newest first: { version, date, text }. Small changes that nobody would miss are left out.
 // Every release adds its entry here (test/changes.test.js checks the order).
 export const CHANGES = [
+  [71, "2026-12-25", "Temperatures now and before start from the reading in Hakuba village at every altitude, and the forecast near the base is corrected by its errors in past winters"],
   [70, "2026-12-25", "Took out the rule of version 69: from 1,400 m up the temperature is the plain forecast again"],
   [69, "2026-12-25", "While snow or rain falls on cold air in the valley, the middle of the mountain is no longer shown warmer than the base"],
   [68, "2026-12-25", "Notes close with a second tap or a tap anywhere else and stay on the screen, the whole sun and moon circle opens the moon, and the lift view has a reset button"],
