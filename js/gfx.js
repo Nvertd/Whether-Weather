@@ -38,7 +38,7 @@ export function skyCircle(daylight, sun, moon, icons) {
   const body = (b, cls, icon) => {
     if (!b) return "";
     const [bx, by] = spot(b.up ? half * (2 * b.part - 1) : half + 2 * (Math.PI - half) * b.part);
-    return `<g class="${cls}${b.up ? "" : " under"}"${b.tip ? ` data-tip="${b.tip}"` : ""} transform="translate(${n1(bx)} ${n1(by)})"><circle r="12"/>${icon.replace("<svg", '<svg x="-9" y="-9" width="18" height="18"')}</g>`;
+    return `<g class="${cls}${b.up ? "" : " under"}"${b.tip ? ` data-tip="${b.tip}" data-moon="${b.phase}"` : ""} transform="translate(${n1(bx)} ${n1(by)})"><circle r="12"/>${b.tip ? '<circle r="20" class="touch"/>' : ""}${icon.replace("<svg", '<svg x="-9" y="-9" width="18" height="18"')}</g>`;
   };
   return svg(150, 124, `<path d="M${n1(2 * cx - x)} ${n1(y)}A${r} ${r} 0 ${big} 1 ${n1(x)} ${n1(y)}z" class="dayside"/>
     <path d="M${n1(2 * cx - x)} ${n1(y)}A${r} ${r} 0 ${big} 1 ${n1(x)} ${n1(y)}" class="dayarc"/>

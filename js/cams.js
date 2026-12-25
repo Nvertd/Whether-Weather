@@ -5,7 +5,7 @@ import { icon } from "./icons.js";
 import { newest, spot } from "./satellite.js";
 
 const BACK = 6 * 3600, STEP = 300; // seconds: how far back the replay starts, and how far it moves each time
-const LONGEST = 2500; // ms to wait for a picture before moving on
+const LONGEST = 10000; // ms to wait for a picture before moving on: most take 0.3 s, but now and then YouTube loads for some seconds
 const WEB = "https://nvertd.github.io/Whether-Weather/#cams";
 const online = location.protocol.startsWith("http"); // YouTube refuses pages that are opened from a file
 
@@ -38,7 +38,7 @@ export function camsTab(resort) {
       <div class="camgo"><button data-go="live">Live</button><button data-go="back">Last 6 hours</button><output></output></div>
       <input type="range" min="${-BACK}" max="0" step="${STEP}" value="0" aria-label="Time in the last 6 hours">
     </div>
-    <p class="muted">The resort’s own streams on YouTube. <a href="${resort.cams}">All cameras on the resort’s page</a></p>
+    <p class="muted">Live streams on YouTube, as on the resort’s camera page. <a href="${resort.cams}">All cameras on the resort’s page</a></p>
   </article>` : ""}${resort.space ? `<article class="space">
     <h2>From space</h2>
     <div class="shot"><canvas role="img" aria-label="Satellite picture of the resort"></canvas><div class="pins" hidden>${resort.bands.filter((b) => !b.folded).map((b) => {
