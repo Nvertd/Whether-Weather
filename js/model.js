@@ -75,7 +75,7 @@ export function steps(hours, size) {
     const lines = known(list, "line"), blow = strongest(list), total = allParts(list);
     const end = (+list.at(-1).time.slice(11, 13) + 1) % 24;
     return {
-      time: list[0].time, until: `${String(end).padStart(2, "0")}:00`, day: list.filter((h) => h.day).length * 2 >= list.length,
+      span: size, time: list[0].time, until: `${String(end).padStart(2, "0")}:00`, day: list.filter((h) => h.day).length * 2 >= list.length,
       parts: total, snowCm: sum(list, "snowCm"),
       snowMm: sum(list, "snowMm"), rainMm: sum(list, "rainMm"), phase: phaseOf(sum(list, "snowMm"), sum(list, "rainMm")), code: daySky(list),
       temp: known(list, "temp").length ? sum(list, "temp") / known(list, "temp").length : null,

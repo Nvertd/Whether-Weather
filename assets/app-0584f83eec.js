@@ -1,20 +1,20 @@
 import { RESORTS } from "./resorts-96ee0f515f.js";
 import { loadForecast, loadSeason, loadSpread, loadRecorded, localTime, addDays } from "./api-111ade1008.js";
-import { build, recordedHour, snowAt, amounts, parts, allParts, steps, DAY_ENDS } from "./model-a0985621d5.js";
-import { icon, sky } from "./icons-9f43e7ba7b.js";
-import { startSearch } from "./search-67ef931009.js";
+import { build, recordedHour, snowAt, amounts, parts, allParts, steps, DAY_ENDS } from "./model-c416c2e4f4.js";
+import { icon, sky } from "./icons-476e8eb34d.js";
+import { startSearch } from "./search-77de11a943.js";
 import { load as loadPacked } from "./pack-a146277cbe.js";
 import { keepFiles } from "./saving-ab4c956d64.js";
 import { tempColor, windColor, tempInk, windInk, UV } from "./scales-3eaec5557d.js";
 import { CHOICES, units, setUnit, unit, deg, metres, roughly, roughNumber, far, farNumber, farUnit, windNumber, snowAmount, rainAmount, snowNumber, rainNumber, depthIn, deep, clock, hourName } from "./units-729ca5f8d2.js";
 import { moonEvents, moonHeight, moonPhase, sunAt, sunPath } from "./moon-492f299088.js";
 import { loadLifts, LIFTS, LIFT_PAGE } from "./lifts-79c71b9d5a.js";
-import { liftPanel, liftCard, liftTag, liftTimes, showing, LIFT_COLORS } from "./liftview-f9d2d9c292.js";
-import { ring, skyCircle, moonFace, phaseName, rainBars, typeBar, fallWords, depthChart } from "./gfx-5f55c52bc8.js";
+import { liftPanel, liftCard, liftTag, liftTimes, showing, LIFT_COLORS } from "./liftview-ff3753e2d9.js";
+import { ring, skyCircle, moonFace, phaseName, rainBars, typeBar, fallWords, depthChart } from "./gfx-0f3627a913.js";
 
 const resort = RESORTS[0];
-const LOOK_BACK = 4; // hours before now that the hourly view opens on
-const STRIP_DAYS = 3; // days in the hourly view, from today
+const LOOK_BACK = 4; // hours before now that today opens on
+const HOURLY = 3; // days from today that show every hour
 const $ = (id) => document.getElementById(id);
 const read = (key) => { try { return localStorage.getItem(`weather:${key}`); } catch { return null; } };
 const save = (key, value) => { try { localStorage.setItem(`weather:${key}`, value); } catch { /* private window */ } };
@@ -24,11 +24,11 @@ const savedBand = bandAt(+read(`${resort.id}:band`));
 const state = {
   hour: null, // the time that the slider shows, or null for now
   band: savedBand < 0 ? bandAt(resort.main) : savedBand,
-  open: new Set(), // the days that are unfolded
+  open: null, // the date of the day that is unfolded
   tab: ["forecast", "cams"].find((t) => location.hash === `#${t}`) ?? "now",
   searching: false, // the page of resorts is open
   shut: new Set(), // the tables of hours that show only the icons of their rows
-  scrolls: new Map(), // how far each table of hours is scrolled
+  scroll: null, // how far the table of hours is scrolled
   view: null, station: null, // the recorded hours, once they are in
   spread: null, // how far apart the runs of the ensemble are
   waiting: true, // for both
@@ -464,18 +464,21 @@ function groundPart(band) {
 
 /* ---- Hours ---- */
 /**
- * Hours `first` to `last` as a table. Before now it shows only what the station recorded, and
- * says why where it has nothing. From now on it shows the forecast for the chosen altitude.
- * With a `size`, the hours are put together in steps of that many. Those days are all ahead.
+ * All days as one table, so that one can slide from a day into the next. Before now it shows only what the station recorded,
+ * and says why where it has nothing. From now on it shows the forecast for the chosen altitude: hours for the first days, then longer steps.
  */
-function hoursTable(first, last, caption, id, size = 1) {
+function hoursTable(id) {
   const { bands, nowIndex } = state.view, { station } = resort, band = bands[state.band];
-  const listed = band.hours.slice(first, last);
-  const hours = size > 1 ? steps(listed, size).map((h) => ({ h, past: false, now: false, got: null })) : listed.map((h, i) => {
-    const past = first + i < nowIndex;
-    return { h, past, now: first + i === nowIndex, got: past && station ? recordedHour(state.station?.hours[h.time], station.m) : null };
+  const hours = band.days.flatMap((d, n) => {
+    const first = n ? d.first : Math.max(0, Math.min(d.first, nowIndex - LOOK_BACK)), listed = band.hours.slice(first, d.first + d.hours.length), size = stepOf(n);
+    const list = size > 1 ? steps(listed, size).map((h) => ({ h, past: false, now: false, got: null })) : listed.map((h, i) => {
+      const past = first + i < nowIndex;
+      return { h, past, now: first + i === nowIndex, got: past && station ? recordedHour(state.station?.hours[h.time], station.m) : null };
+    });
+    list[0].starts = n;
+    return list;
   });
-  const classes = hours.map(({ h, past, now }, i) => [h.day ? "day-h" : "night-h", now ? "is-now" : past ? "past" : "", i && h.time.endsWith("T00:00") ? "newday" : ""].join(" ").trim());
+  const classes = hours.map(({ h, past, now }, i) => [h.day ? "day-h" : "night-h", now ? "is-now" : past ? "past" : "", i && h.time.endsWith("T00:00") ? "newday" : "", h.until ? "wide" : ""].join(" ").trim());
   const none = `<span class="none">${dash}</span>`;
   const when = (h) => (h.until ? `${clock(h.time)} to ${clock(h.until)}` : clock(h.time));
   const split = hours.filter((x) => x.past).length, ahead = hours.length - split;
@@ -495,31 +498,30 @@ function hoursTable(first, last, caption, id, size = 1) {
   /** The likely lowest and highest temperature in two rows. An hour with only one, recorded or forecast, fills both. */
   const temps = () => {
     const wasTemp = (r, h) => (r.temp == null ? gap(h) : `<span data-tip="${recorded(h)}: ${deg(r.temp, 1)}. The model’s estimate for ${metres(band.m)} was ${deg(h.temp)}.">${tempCell(r.temp)}</span>`);
-    if (!state.spread && !state.waiting && size === 1) return row(head("temp", "Temp.", unit("temp"), "Temperature"), (h) => tempCell(h.temp), wasTemp, "temp");
     const edge = (key) => ({ h }, i) => `<td class="${classes[i]}"><span data-tip="${when(h)}: probably ${deg(h.likely.low)} to ${deg(h.likely.high)}. The forecast itself is ${deg(h.temp)}${h.until ? " on average" : ""}.">${tempCell(h.likely[key])}</span></td>`;
     const lowest = edge("low"), highest = edge("high");
     const cells = hours.map((x, i) => {
       if (x.past && !loaded) return "";
-      if (x.h.likely) return lowest(x, i);
+      if (x.h.likely) return highest(x, i);
       return `<td rowspan="2" class="${classes[i]} both">${x.past ? (x.got ? wasTemp(x.got, x.h) : gap(x.h)) : x.h.temp == null ? "" : tempCell(x.h.temp)}</td>`;
     }).join("");
-    return `<tr class="temp"><th scope="row">${head("tempmin", "Min", unit("temp"), "Lowest likely temperature")}</th>${loaded ? "" : waiting.replace("<td", '<td rowspan="2"')}${cells}</tr>
-      <tr class="temp"><th scope="row">${head("tempmax", "Max", unit("temp"), "Highest likely temperature")}</th>${hours.map((x, i) => (x.h.likely ? highest(x, i) : "")).join("")}</tr>`;
+    return `<tr class="temp"><th scope="row">${head("tempmax", "Max", unit("temp"), "Highest likely temperature")}</th>${loaded ? "" : waiting.replace("<td", '<td rowspan="2"')}${cells}</tr>
+      <tr class="temp"><th scope="row">${head("tempmin", "Min", unit("temp"), "Lowest likely temperature")}</th>${hours.map((x, i) => (x.h.likely ? lowest(x, i) : "")).join("")}</tr>`;
   };
   const speed = unit("wind");
   const recorded = (h) => `${clock(h.time)}, recorded in ${station.name}`;
 
   const total = (x) => { const p = parts(x); return p.snow + p.mix + p.rain; };
-  const top = Math.max({ 1: 4, 6: 12, 12: 18 }[size], ...hours.map(({ h, past, got }) => total(past ? got ?? {} : h))); // cm of snow and mm of rain that fill the column
+  const tops = Object.fromEntries([[1, 4], [6, 12], [12, 18]].map(([size, least]) => [size, Math.max(least, ...hours.filter(({ h }) => (h.span ?? 1) === size).map(({ h, past, got }) => total(past ? got ?? {} : h)))])); // cm of snow and mm of rain that fill the column, for each length of step
   const numbers = (x) => { const { snow, rain } = amounts(x); return `${snow == null ? "" : `<b>${snowNumber(snow)}</b>`}${rain == null ? "" : `<b>${rainNumber(rain)}<small>${unit("rain")}</small></b>`}`; };
   /** The bar of an hour with its amount on top: snow as a bare number, rain with its unit. A recorded zero is "0", because it is not a gap. */
   const bar = (x, tip, zero = "") => {
-    const p = parts(x);
+    const p = parts(x), top = tops[x.span ?? 1];
     return `<span class="col" data-tip="${tip}">${!x.phase ? zero && `<b>${zero}</b>` : `${numbers(x)}${TYPES.map(([kind]) => (p[kind] >= 0.05 ? `<i class="p-${kind}" style="--h:${(p[kind] / top).toFixed(3)}"></i>` : "")).join("")}`}</span>`;
   };
   const gale = Math.max(40, ...hours.flatMap(({ h, past, got }) => [h.gust ?? 0, (past && station ? got?.wind : h.wind) ?? 0])); // km/h that fill the column
   /**
-   * One bar: the speed is its lower part and the gusts reach above it, with their number on top. The speed's number stands under it, beside the way the wind blows.
+   * One bar: the speed is its lower part and the gusts reach above it. Both numbers stand on top, the gusts with a G, and the way the wind blows under it.
    * The two come from different sources, so a gust can be missing or no higher than the speed. Then the bar is the speed alone.
    * The station records the speed but no gusts, which stay the past forecast.
    */
@@ -528,8 +530,8 @@ function hoursTable(first, last, caption, id, size = 1) {
     const gust = h.gust != null && windNumber(h.gust) > windNumber(v ?? 0) ? h.gust : null;
     const piece = (of, kind) => (of > 0 ? `<i class="w-${kind}" style="--h:${(of / gale).toFixed(3)}"></i>` : "");
     const words = [v != null && `${own ? recorded(h) : when(h)}: wind ${windNumber(v)} ${speed}${dir == null ? "" : ` from the ${SIDES[Math.round(dir / 45) % 8]}`}`, gust != null && `${v == null ? `${when(h)}: gusts` : "gusts"} ${windNumber(gust)} ${speed}${own ? " in the past forecast" : ""}`].filter(Boolean).join(", ");
-    const under = v == null ? (own && state.station ? gap(h) : "") : `${windNumber(v)}${dir == null ? "" : icon("arrow", "arrow", `rotate:${Math.round(dir + 180) % 360}deg`)}`;
-    return `<span class="fall"><span class="col gale" data-tip="${words}">${gust == null ? "" : `<b>${windNumber(gust)}</b>${piece(gust - (v ?? 0), "gust")}`}${piece(v ?? 0, "speed")}</span></span><span class="odds">${under}</span>`;
+    const under = v == null ? (own && state.station ? gap(h) : "") : dir == null ? "" : icon("arrow", "arrow", `rotate:${Math.round(dir + 180) % 360}deg`);
+    return `<span class="fall"><span class="col gale" data-tip="${words}">${v == null ? "" : `<b>${windNumber(v)}</b>`}${gust == null ? "" : `<b>G${windNumber(gust)}</b>${piece(gust - (v ?? 0), "gust")}`}${piece(v ?? 0, "speed")}</span></span><span class="odds">${under}</span>`;
   };
   const picture = (a, w, time) => `<span data-tip="${time}: ${w}">${icon(a)}<span class="sr">${w}</span></span>`;
   const pair = ([art, words]) => [art, `${words}, from the past forecast. The station recorded no rain or snow`];
@@ -541,10 +543,10 @@ function hoursTable(first, last, caption, id, size = 1) {
   };
 
   const days = [...new Set(hours.map(({ h }) => h.time.slice(0, 10)))];
-  const corner = `<td class="corner" ${days.length < 2 ? "" : 'rowspan="2"'}><button class="iconbtn" data-names aria-label="Names of the rows" aria-expanded="${!state.shut.has(id)}">${icon("chevron")}</button></td>`;
+  const corner = `<td class="corner" rowspan="2"><button class="iconbtn" data-names aria-label="Names of the rows" aria-expanded="${!state.shut.has(id)}">${icon("chevron")}</button></td>`;
   const zone = (count, cls, text) => (count ? `<th colspan="${count}" class="${cls}"><span>${text}</span></th>` : "");
-  const zones = `<tr class="zones">${days.length < 2 ? corner : ""}${zone(split, "zone-past", "Past")}${zone(ahead, "zone-next", `Forecast, ${metres(band.m)}`)}</tr>`;
-  const heads = days.length < 2 ? "" : `<tr class="dates">${corner}${days.map((day, i) =>
+  const zones = `<tr class="zones">${zone(split, "zone-past", "Past")}${zone(ahead, "zone-next", `Forecast, ${metres(band.m)}`)}</tr>`;
+  const heads = `<tr class="dates">${corner}${days.map((day, i) =>
     `<th colspan="${hours.filter(({ h }) => h.time.startsWith(day)).length}" class="${i ? "newday" : ""}"><span>${shortDate(day)} <small>${day === state.view.today ? "Today" : fmt(day, { weekday: "short" })}</small></span></th>`).join("")}</tr>`;
 
   const falls = (x, tip, chance = "", zero = "") => `<span class="fall">${bar(x, tip, zero)}</span><span class="odds">${chance}</span>`;
@@ -558,14 +560,14 @@ function hoursTable(first, last, caption, id, size = 1) {
       (h) => falls(h, `${when(h)}: ${fallWords(h)}`, h.chance ?? ""),
       (r, h) => (r.mm == null && !r.rose ? gap(h) : falls(r, `${recorded(h)}: ${r.phase ? `${fallWords(r)}${r.rose || amounts(r).snow == null ? "" : ". The snow there didn’t get deeper, so its depth is worked out from the recorded water and temperature"}` : "no rain or snow"}`, "", "0")), "falls"),
     hours.some(({ h }) => h.fog != null) ? row(head("fog", "Fog", "%", "Chance of fog"), (h) => (h.fog == null ? none
-      : `<span class="chip" style="--v:color-mix(in srgb, var(--fog) ${Math.min(100, tens(h.fog) + 10)}%, transparent)" data-tip="Fog at ${metres(band.m)}, ${when(h)}: about ${tens(h.fog)}%, from two weather models">${tens(h.fog)}</span>`)) : "",
+      : `<span class="chip fogchip" style="--f:${tens(h.fog)}%" data-tip="Fog at ${metres(band.m)}, ${when(h)}: about ${tens(h.fog)}%, from two weather models">${tens(h.fog)}</span>`)) : "",
     row(head("eye", "View", farUnit(), "Visibility"), (h) => (h.visibility == null ? none : farNumber(h.visibility))),
-    row(`${head("wind", "Wind", speed, "Wind speed and gusts")}<small class="measures" aria-hidden="true"><i class="w-gust"></i>gusts<br><i class="w-speed"></i>speed</small>`, wind, null, "falls windy"),
+    row(`${head("wind", "Wind", speed, "Wind speed and gusts")}<small class="measures" aria-hidden="true"><i class="w-speed"></i>speed<br><i class="w-gust"></i>gusts (G)</small>`, wind, null, "falls windy"),
     row(head("peak", "Snow line", unit("height")), (h) => (h.line == null ? dash : h.line < bands[0].m ? "base" : h.line > bands.at(-1).m ? "top+" : roughNumber(h.line)), undefined, "lines"),
   ].join("");
-  return `<table${size > 1 ? ' class="stepped"' : ""}>
-    <caption class="sr">${caption}</caption>
-    <thead>${heads}${zones}<tr><th scope="row">${head("clock", size > 1 ? "Hours" : "Hour")}</th>${hours.map(({ h, now }, i) => `<th scope="col" data-hour="${+h.time.slice(11, 13)}" class="${classes[i]}"><span>${now ? "Now" : h.until ? `${hourName(h.time)}–${hourName(h.until)}` : hourName(h.time)}</span></th>`).join("")}</tr></thead>
+  return `<table>
+    <caption class="sr">The weather of ${band.days.length} days, by the hour and later in longer steps</caption>
+    <thead>${heads}${zones}<tr><th scope="row">${head("clock", "Hour")}</th>${hours.map(({ h, now, starts }, i) => `<th scope="col" data-time="${h.time}"${starts == null ? "" : ` data-starts="${starts}"`} class="${classes[i]}"><span>${now ? "Now" : h.until ? `${hourName(h.time)}–${hourName(h.until)}` : hourName(h.time)}</span></th>`).join("")}</tr></thead>
     <tbody>${rows}</tbody>
   </table>`;
 }
@@ -576,52 +578,51 @@ function hoursNote() {
   return `<dl class="guide">
     ${part("", "Before and after Now", `From Now on, every row is the forecast for the altitude you choose.${s ? ` Before Now, weather, temperature, rain, snow and wind speed are readings from ${s.name} (${metres(s.m)}), the nearest station. The station doesn’t measure the other rows, so they keep the past forecast for your altitude. The sky on dry nights does too.` : ""}`)}
     ${part("drop", "Precipitation", `${KEY} <br>The plain number on a bar is new snow in ${unit("snow")}, and a number with “${unit("rain")}” is rain. Slush is rain and snow together, so it counts in both. The depth of new snow is worked out from the forecast amount of water and the air temperature: colder snow is fluffier. It is the snow as it falls, before it settles. In the bars, 1 cm of snow is as high as 1 mm of rain. The number under the bar is the chance in percent that any rain or snow falls.`)}
-    ${part("clock", "Longer steps", "From the fourth day on, a column stands for 6 hours, and in the second week for 12, because the hours that far ahead aren’t reliable. Precipitation is the total of the step. Min and Max are its lowest and highest. Chance, wind, gusts and fog are the highest, Feels and View the lowest, and the snow line is the average.")}
+    ${part("clock", "Longer steps", "From the fourth day on, a column stands for 6 hours, and in the second week for 12, because the hours that far ahead aren’t reliable. Each length of step has its own scale for the precipitation bars. Precipitation is the total of the step. Min and Max are its lowest and highest. Chance, wind, gusts and fog are the highest, Feels and View the lowest, and the snow line is the average.")}
     ${part("temp", "Temperature", `${state.spread ? `The European weather service calculates the weather 51 times, each from a slightly different start. Min and Max are the range where about 8 in 10 of those results fall for that hour, set around the forecast for your altitude. Close together means that the results agree. Hover or tap a number for the forecast itself. The first hours can look more certain than they are, and all results can be wrong together.${s ? " Hours before Now have one recorded temperature." : ""}` : "The air near the ground."} Blue is below freezing, gray is around it, yellow to red is above.`)}
     ${part("body", "Feels like", "The temperature adjusted for wind and damp: what bare skin would notice.")}
-    ${part("wind", "Wind", `<span class="colors"><span><i class="w-speed"></i>Speed</span><span><i class="w-gust"></i>Gusts</span></span> <br>${NOTES.Wind} Gusts are the strongest short bursts. They reach above the speed in the bar, with their number on top. The number under the bar is the speed, and the arrow points the way the wind blows. Lifts tend to have trouble from about ${windNumber(50)} ${unit("wind")}.`)}
+    ${part("wind", "Wind", `<span class="colors"><span><i class="w-speed"></i>Speed</span><span><i class="w-gust"></i>Gusts</span></span> <br>${NOTES.Wind} Gusts are the strongest short bursts. They reach above the speed in the bar. The numbers on top are the speed and, with a G, the gusts. The arrow points the way the wind blows. Lifts tend to have trouble from about ${windNumber(50)} ${unit("wind")}.`)}
     ${part("peak", "Snow line", `${NOTES["Snow line"]} “Base” means that it snows all the way down.`)}
-    ${part("fog", "Fog", "How likely this altitude is to be inside cloud, up to 3 days ahead. It is a rough estimate from two weather models, and it missed more than half of the foggy hours in a test. A low number doesn’t promise a clear view.")}
+    ${part("fog", "Fog", "How likely this altitude is to be inside cloud, up to 3 days ahead. It is a rough estimate from two weather models, and it missed more than half of the foggy hours in a test. A low number doesn’t promise a clear view. The stronger the purple, the likelier the fog.")}
     ${part("eye", "Visibility", NOTES.Visibility)}
     ${s ? part("clock", "Missing readings", `${icon("clock")} not published yet, ${icon("refresh")} didn’t load, ${icon("close")} no valid reading. They stay empty and are never filled from the forecast.`) : ""}
   </dl>`;
 }
-function stripPart() {
-  const { bands, nowIndex, today } = state.view, { hours } = bands[state.band];
-  const midnight = hours.findIndex((h) => h.time.startsWith(today)), end = hours.findIndex((h) => h.time.startsWith(addDays(today, STRIP_DAYS)));
-  const first = Math.max(0, Math.min(midnight, nowIndex - LOOK_BACK));
-  return `<div class="head"><h2>Hour by hour</h2>${info("About the hours", hoursNote())}</div>
-    ${state.spread || state.waiting ? "" : '<p class="norange">The minimum and maximum didn’t load, so each hour shows one forecast temperature. <button data-retry aria-label="Load the minimum and maximum again">Retry</button></p>'}
-    <div class="hours card${state.shut.has("strip") ? " shut" : ""}" id="strip" tabindex="0" role="region" aria-label="Hour by hour">${hoursTable(first, end < 0 ? hours.length : end, `Hours from ${clock(hours[first].time)} today for ${STRIP_DAYS} days`, "strip")}</div>`;
-}
-
 /* ---- 14 days ---- */
 /** How many hours one column stands for on day `i`: today and the next two hour by hour, then every 6 hours, and every 12 in the second week. */
-const stepOf = (i) => (i < STRIP_DAYS ? 1 : i < 7 ? 6 : 12);
+const stepOf = (i) => (i < HOURLY ? 1 : i < 7 ? 6 : 12);
 function daysPart(band) {
-  const days = band.days, most = Math.max(10, ...days.map((d) => d.parts.snow + d.parts.mix + d.parts.rain)); // cm of snow and mm of rain that fill the bar
+  const days = band.days, at = days.findIndex((d) => d.day === state.open);
+  const most = Math.max(10, ...days.map((d) => d.parts.snow + d.parts.mix + d.parts.rain)); // cm of snow and mm of rain that fill the bar
+  const coldest = Math.min(...days.map((d) => d.low ?? 0)), warmest = Math.max(...days.map((d) => d.high ?? 0)), wide = Math.max(1, warmest - coldest);
+  const place = (t) => +(((t - coldest) / wide) * 100).toFixed(1);
+  /** A bar from the lowest to the highest temperature, on one scale for all days, in the colors of the temperatures it crosses. The fine line marks freezing. */
+  const range = ({ low, high }) => {
+    if (low == null) return '<span class="range"></span>';
+    const colors = [0, 0.25, 0.5, 0.75, 1].map((f) => tempInk(low + (high - low) * f)).join(", ");
+    return `<span class="range"><b><span class="sr">lowest likely </span>${deg(low)}</b><span class="track" aria-hidden="true">${coldest < 0 && warmest > 0 ? `<u style="left:${place(0)}%"></u>` : ""}<i style="left:${place(low)}%;right:${(100 - place(high)).toFixed(1)}%;background:linear-gradient(90deg, ${colors})"></i></span><b><span class="sr">highest likely </span>${deg(high)}</b></span>`;
+  };
   const rows = days.map((d, i) => {
-    const open = state.open.has(d.day);
+    const open = i === at;
     const [art, words] = sky(d.kind, d.sky, d.light);
-    const size = stepOf(i), { snow, rain } = amounts({ phase: d.kind && (["snow", "rain"].includes(d.kind) ? d.kind : "mix"), ...d });
+    const { snow, rain } = amounts({ phase: d.kind && (["snow", "rain"].includes(d.kind) ? d.kind : "mix"), ...d });
     const made = [d.snowCm >= 0.05 && `${snowAmount(d.snowCm)} of snow`, d.rainMm >= 0.1 && `${rainAmount(d.rainMm)} of rain`].filter(Boolean).join(" and ");
     const much = d.over && d.kind ? `<span class="much late"><small>counts for ${fmt(addDays(d.day, 1), { weekday: "short" })}</small></span>` : d.kind ? `<span class="much" title="${made}">${typeBar(d.parts, most)}<small aria-hidden="true">${[snow != null && `${snowNumber(snow)} ${unit("snow")}`, rain != null && `${rainNumber(rain)} ${unit("rain")}`].filter(Boolean).join("<br>")}</small><span class="sr">${made}</span></span>` : '<span class="much"></span>';
-    return `${i === 7 ? '</div><div class="later"><h3>Second week</h3><p>Only a trend. Amounts and timing will change.</p></div><div class="days card">' : ""}
-      <div class="dayrow">
-      <button class="day${d.kind ? " wet" : ""}" data-day="${d.day}" aria-expanded="${open}" aria-controls="h-${d.day}">
+    return `<div class="dayrow">${i === 7 ? '<div class="later"><h3>Second week</h3><p>Only a trend. Amounts and timing will change.</p></div>' : ""}
+      <button class="day${d.kind ? " wet" : ""}" data-day="${d.day}" aria-expanded="${open}" aria-controls="hours">
         <b>${shortDate(d.day)} <small>${i ? fmt(d.day, { weekday: "short" }) : "Today"}</small></b>
         <span class="what">${icon(art)}<span>${words}</span></span>
-        ${much}
         <span class="faint chance">${d.chance == null ? "" : `<span class="sr">chance of rain or snow </span>${d.chance}%`}</span>
-        <span class="range"><span class="sr">lowest likely </span>${tempCell(d.low)}<span class="sr">highest likely </span>${tempCell(d.high)}</span>
+        ${much}
+        ${range(d)}
         <span class="faint winds">${d.wind == null ? "" : `<span title="Strongest wind">${icon("wind")}<span class="sr">strongest wind </span>${windCell(d.wind)}</span><i>${unit("wind")}</i>`}</span>
         ${icon("chevron", "chev")}
-      </button>
-      <div class="hours${state.shut.has(`h-${d.day}`) ? " shut" : ""}" id="h-${d.day}" tabindex="0" role="region" aria-label="Hours of ${dayName(d.day)}" ${open ? "" : "hidden"}>${open ? hoursTable(d.first, d.first + d.hours.length, `Hours of ${fmt(d.day, { weekday: "long", day: "numeric", month: "long" })}`, `h-${d.day}`, size) : ""}</div>
-      </div>`;
-  }).join("");
-  return `<div class="head"><h2>${days.length}-day forecast</h2>${info("About the days", `<p>${state.spread ? "The two temperatures are the lowest and highest that are likely in the day. They come from the Min and Max of its hours." : "The two temperatures are the lowest and highest of the forecast. The likely range didn’t load."}</p><p>Wind is the strongest hourly wind speed of the day, without gusts. The first row leaves out the hours that have passed.</p>${KEY}<p>The bars show how much falls in a day, all on one scale: new snow in ${unit("snow")}, rain in ${unit("rain")}. They count from ${clock(`${DAY_ENDS}:00`)} the evening before to ${clock(`${DAY_ENDS}:00`)} that day, because that is the snow you find on the slopes. The chance covers the same hours. What has already fallen is left out.</p><p>An opened day shows its own hours from midnight to midnight, so its columns don’t add up to that total.</p><p>Open a day for more: hour by hour until the day after tomorrow, then in steps of 6 hours, and of 12 in the second week.</p>`)}</div>
-    <div class="days card">${rows}</div>`;
+      </button></div>`;
+  });
+  rows.splice(at + 1 || rows.length, 0, `<div class="hours${state.shut.has("hours") ? " shut" : ""}" id="hours" tabindex="0" role="region" aria-label="Hours of the open day and the days around it" ${at < 0 ? "hidden" : ""}>${at < 0 ? "" : hoursTable("hours")}</div>`);
+  return `<div class="head"><h2>${days.length}-day forecast</h2>${info("About the days", `<p>${state.spread ? "The two temperatures are the lowest and highest that are likely in the day. They come from the Min and Max of its hours." : "The two temperatures are the lowest and highest of the forecast. The likely range didn’t load."} The bars of all days share one scale, and the fine line in them marks freezing.</p><p>Wind is the strongest hourly wind speed of the day, without gusts. The first row leaves out the hours that have passed.</p>${KEY}<p>The bars show how much falls in a day, all on one scale: new snow in ${unit("snow")}, rain in ${unit("rain")}. They count from ${clock(`${DAY_ENDS}:00`)} the evening before to ${clock(`${DAY_ENDS}:00`)} that day, because that is the snow you find on the slopes. The chance covers the same hours. What has already fallen is left out.</p><p>The table of an open day runs from midnight to midnight, so its columns don’t add up to that total.</p><p>Open a day for more, and slide its table sideways to go on to the next day or back to the one before.</p><h3>In an open day</h3>${hoursNote()}`)}</div>
+    ${state.spread || state.waiting ? "" : '<p class="norange">The likely minimum and maximum didn’t load, so the hours show one forecast temperature. <button data-retry aria-label="Load the minimum and maximum again">Retry</button></p>'}
+    <div class="days">${rows.join("")}</div>`;
 }
 
 const altitudes = () => `<div class="bar"><div class="segment" role="group" aria-label="Altitude">${resort.bands.map((b, n) =>
@@ -633,7 +634,7 @@ async function showCams() {
   if (cams) return cams.show($("app"));
   $("app").innerHTML = '<p class="notice">Loading the cameras…</p>';
   try {
-    const { camsTab } = await import("./cams-e3ef4d6c85.js");
+    const { camsTab } = await import("./cams-16a019f2e5.js");
     cams ??= camsTab(resort);
   } catch { $("app").innerHTML = '<p class="notice bad">The cameras didn’t load. Reload the page to try again.</p>'; return; }
   if (state.tab === "cams" && !state.searching) cams.show($("app"));
@@ -642,7 +643,7 @@ async function showCams() {
 /* ---- Drawing ---- */
 /** Remembers how far the tables are scrolled. A hidden table has lost its place, so it doesn't count. */
 function keepScrolls() {
-  if ($("strip") && !state.searching) state.scrolls = new Map([...document.querySelectorAll(".hours:not([hidden])")].map((el) => [el.id, el.scrollLeft]));
+  if ($("hours") && !state.searching) state.scroll = $("hours").hidden ? null : $("hours").scrollLeft;
 }
 function draw() {
   if (state.tab === "cams" && !state.searching) { hideTip(); showCams(); return; }
@@ -654,13 +655,12 @@ function draw() {
   hideTip();
   const band = state.view.bands[state.band];
   keepScrolls();
-  const { scrolls } = state;
   const focus = document.activeElement?.closest?.("[data-band], [data-day]");
   const inBar = focus?.closest(".segment") ? ".segment " : focus?.dataset.band ? ".bands " : "";
   const find = focus && (focus.dataset.day ? `[data-day="${focus.dataset.day}"]` : `${inBar}[data-band="${focus.dataset.band}"]`);
   $("app").innerHTML = `${state.stale ? '<p class="notice bad">Couldn’t reach the weather service. This is the last saved forecast.</p>' : ""}
     ${state.tab === "now" ? `<div class="nowtop"><div id="mountain"></div><div class="side${lifts.open ? " lifting" : ""}">${groundPart(band)}</div></div>${nowPart(state.band)}`
-      : `<section class="forecast" aria-label="Forecast">${altitudes()}${stripPart()}${daysPart(band)}</section>`}`;
+      : `<section class="forecast" aria-label="Forecast">${altitudes()}${daysPart(band)}</section>`}`;
   if (state.tab === "now") {
     $("mountain").replaceWith(mountain);
     document.querySelector(".side").append(liftBox);
@@ -669,10 +669,10 @@ function draw() {
     fillMountain();
     if (!state.asked) { state.asked = true; startModel(); }
   }
-  for (const el of document.querySelectorAll(".hours:not([hidden])")) {
-    if (el.querySelector(".stepped")) continue; // it fits
-    if (el.id !== "strip") widen(el);
-    if (scrolls.has(el.id)) el.scrollLeft = scrolls.get(el.id); else if (el.id === "strip") toNow(el); else toHour(el, startOf(el));
+  const table = $("hours");
+  if (table && !table.hidden) {
+    fitTail(table);
+    if (state.scroll == null) goTo(table, openIndex()); else table.scrollLeft = state.scroll;
   }
   if (find) document.querySelector(find)?.focus({ preventScroll: true });
   $("place").innerHTML = `${resort.place}<span class="reach">, ${metres(resort.bands[0].m)} to ${metres(resort.bands.at(-1).m)}</span>`;
@@ -691,15 +691,16 @@ function showNames(el, on) {
 for (const type of ["pointerdown", "touchstart", "wheel", "keydown"]) document.addEventListener(type, (e) => { hand = e.target.closest?.(".hours") ?? null; }, { capture: true, passive: true });
 document.addEventListener("scroll", (e) => {
   const el = e.target;
-  if (el !== hand || !el.isConnected) return;
-  if (el.scrollLeft > 4) showNames(el, false); else showNames(el, true); // back at the start there is nothing behind them
+  if (!el.isConnected) return;
+  if (el === hand) showNames(el, el.scrollLeft <= 4); // back at the start there is nothing behind them
+  followDay(el);
 }, { capture: true, passive: true });
 /** The arrow. At the start of the table the first columns come along, so that no gap stays beside the icons. */
 function toggleNames(el) {
   const on = state.shut.has(el.id), th = el.querySelector("tbody th"), gap = parseFloat(getComputedStyle(th).getPropertyValue("--cut"));
   hand = null; // the page scrolls here, not the person
   showNames(el, on);
-  if (el.scrollLeft <= gap) el.scrollTo({ left: on ? 0 : gap, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  if (el.scrollLeft <= gap) el.scrollTo({ left: on ? 0 : gap, behavior: calm.matches ? "auto" : "smooth" });
 }
 /* The tabs. The highlight can be swiped from one to the next, and the widths follow the finger. For each tab: the widths of Now, Lifts, Forecast and Cams in parts of 100. The chosen one is the widest and its neighbors come next. */
 const TABS = ["now", "forecast", "cams"], COLUMN = [0, 2, 3]; // which width belongs to which tab
@@ -732,29 +733,110 @@ function showTab(name) {
   }
   draw();
 }
-/** The hour an unfolded day opens on: the first full one after sunrise, or for today a few hours before now if that is later. */
-function startOf(el) {
-  const day = el.id.slice(2), { sun, today, now } = state.view, rise = sun[day]?.rise;
-  const first = rise ? Math.ceil(minutes(rise) / 60) : 0;
-  return day === today ? Math.max(first, +now.slice(11, 13) - LOOK_BACK) : first;
+const phone = matchMedia("(max-width: 520px)"), calm = matchMedia("(prefers-reduced-motion: reduce)");
+
+/* ---- Sliding through the days ----
+   One table holds all days and stands under the row of the open one. When it is slid past the end of a day, the rows change their side:
+   the table itself is never touched, so that it keeps its place on the screen and its momentum under the finger. */
+const openIndex = () => state.view.bands[state.band].days.findIndex((d) => d.day === state.open);
+const headOf = (el) => el.querySelector("thead tr:last-child th").offsetWidth;
+/** Where each day starts, as how far the table is scrolled when the day is at the left edge. */
+const startsOf = (el) => [...el.querySelectorAll("[data-starts]")].map((th) => th.offsetLeft - headOf(el));
+/** Leaves so much room after the last day that it can also come to the left edge. */
+function fitTail(el) {
+  el.style.setProperty("--tail", "0px");
+  const table = el.firstElementChild, room = el.clientWidth - headOf(el), last = table.offsetWidth - headOf(el) - startsOf(el).at(-1);
+  el.style.setProperty("--tail", `${Math.max(0, Math.floor(room - last))}px`);
 }
-const toHour = (el, hour) => {
-  const cells = [...el.querySelectorAll("thead tr:last-child th")];
-  const at = cells.findIndex((c, i) => i && +c.dataset.hour === hour);
-  if (at > 0) el.scrollLeft = cells[at].offsetLeft - cells[0].offsetWidth;
-};
-const phone = matchMedia("(max-width: 520px)");
-/** Makes the columns of a day wide enough that it can open on its first hour, with the night before to the left. */
-function widen(el) {
-  const left = 24 - startOf(el), room = el.clientWidth - el.querySelector("thead tr:last-child th").offsetWidth;
-  el.style.setProperty("--col", `${Math.max(phone.matches ? 29 : 38, Math.ceil(room / left))}px`);
+/** Shows a day from its first interesting hour: a few hours before now, or the first full one after sunrise. Longer steps show from the start. */
+function goTo(el, n) {
+  const { sun, now, bands } = state.view, { day } = bands[state.band].days[n], cells = [...el.querySelectorAll("[data-time]")];
+  const hour = !n ? +now.slice(11, 13) - LOOK_BACK : stepOf(n) > 1 || !sun[day]?.rise ? 0 : Math.ceil(minutes(sun[day].rise) / 60);
+  const at = cells.find((c) => c.dataset.time >= `${day}T${String(Math.max(0, hour)).padStart(2, "0")}:00`), first = !n && hour < 0 ? cells[0] : at;
+  if (first) el.scrollLeft = first.offsetLeft - headOf(el);
 }
-/** Scrolls the hours so that the view opens a few hours before now. */
-function toNow(el) {
-  const cells = [...el.querySelectorAll("thead tr:last-child th")];
-  const now = cells.findIndex((c) => c.classList.contains("is-now"));
-  if (now > 0) el.scrollLeft = cells[Math.max(1, now - LOOK_BACK)].offsetLeft - cells[0].offsetWidth;
+/** Everything on the page that can move while the table stays. */
+const movers = () => [...document.querySelectorAll(".top, #tabs, .forecast > :not(.days), .dayrow, footer")];
+const slack = { "--high": 0, "--low": 0 }; // room added over and under the page, where it can't scroll far enough to hold the table
+function setSlack(name, px) { slack[name] = px; document.documentElement.style.setProperty(name, `${px}px`); }
+/** Scrolls the page until `el` is at `y` on the screen again. */
+function hold(el, y, stretch) {
+  const off = () => el.getBoundingClientRect().top - y, go = () => scrollBy({ top: off(), behavior: "instant" });
+  go();
+  if (!stretch || Math.abs(off()) < 1) return;
+  if (off() > 0) { setSlack("--low", Math.ceil(off())); go(); } else setSlack("--high", -off());
 }
+/** Runs `change`, and lets everything glide from where it was to where it is then. Rows in `crossing` changed their side of the table: they come out from behind it. */
+function glide(list, change, crossing = []) {
+  const from = new Map(list.map((el) => [el, el.getBoundingClientRect().top]));
+  for (const el of list) for (const a of el.getAnimations()) if (a.id === "glide") a.cancel();
+  change();
+  if (calm.matches) return;
+  for (const el of list) {
+    const box = el.getBoundingClientRect();
+    let by = from.get(el) - box.top;
+    if (crossing.includes(el)) by = Math.sign(by) * Math.min(Math.abs(by), box.height);
+    if (Math.abs(by) < 1 || (box.top > innerHeight && from.get(el) > innerHeight)) continue;
+    el.animate([{ transform: `translateY(${by}px)` }, { transform: "none" }], { duration: 320, easing: "cubic-bezier(.3, .7, .2, 1)", id: "glide" });
+  }
+}
+/** Puts the rows on the right side of the table and marks the open one. */
+function sortRows(table, n) {
+  const rows = [...document.querySelectorAll(".dayrow")], focus = document.activeElement;
+  rows.forEach((row, i) => { if (i <= n && row.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_PRECEDING) table.before(row); });
+  rows.toReversed().forEach((row, i) => { if (rows.length - 1 - i > n && row.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING) table.after(row); });
+  rows.forEach((row, i) => row.querySelector(".day").setAttribute("aria-expanded", i === n));
+  if (focus?.closest?.(".dayrow") && document.activeElement !== focus) focus.focus({ preventScroll: true });
+}
+/** Opens the day that has come to the left edge of the table, while the table stays where it is. */
+function followDay(el) {
+  if (el.id !== "hours") return;
+  settleSoon();
+  const starts = startsOf(el), was = openIndex(), edge = el.scrollLeft + 12;
+  let n = starts.findLastIndex((x) => x <= edge);
+  if (n < 0) n = 0;
+  if (n < was && el.scrollLeft > starts[was] - 30) n = was; // no flicker right at the border
+  if (n === was) return;
+  const is = el.getBoundingClientRect().top, y = Math.abs(is - tableTop) < 1 ? tableTop : is, rows = [...document.querySelectorAll(".dayrow")];
+  tableTop = y; // scrolling rounds to whole pixels, which would add up over many days
+  glide(movers(), () => {
+    state.open = state.view.bands[state.band].days[n].day;
+    setSlack("--high", 0); setSlack("--low", 0);
+    sortRows(el, n);
+    hold(el, y, true);
+  }, rows.slice(Math.min(n, was) + 1, Math.max(n, was) + 1));
+}
+let tableTop = NaN, settling, touching = false;
+/** Takes the added room away once the hand is off the table. */
+function settleSoon() {
+  clearTimeout(settling);
+  settling = setTimeout(() => {
+    if (touching) return settleSoon();
+    if (slack["--high"] || slack["--low"]) glide([...movers(), ...($("hours") ? [$("hours")] : [])], () => { setSlack("--high", 0); setSlack("--low", 0); });
+  }, 700);
+}
+document.addEventListener("touchstart", () => { touching = true; }, { capture: true, passive: true });
+for (const type of ["touchend", "touchcancel"]) document.addEventListener(type, (e) => { touching = e.touches.length > 0; }, { capture: true, passive: true });
+/** A tap on a day opens it, or closes it when it is open. The tapped row stays under the finger. */
+function toggleDay(day) {
+  const table = $("hours"), row = document.querySelector(`[data-day="${day}"]`).closest(".dayrow"), y = row.getBoundingClientRect().top;
+  hand = null;
+  glide(movers(), () => {
+    state.open = state.open === day ? null : day;
+    setSlack("--high", 0); setSlack("--low", 0);
+    const n = openIndex();
+    table.hidden = n < 0;
+    sortRows(table, n < 0 ? 99 : n);
+    if (n >= 0) {
+      if (!table.firstElementChild) table.innerHTML = hoursTable("hours");
+      fitTail(table);
+      goTo(table, n);
+    }
+    hold(row, y);
+  });
+  if (!table.hidden && !calm.matches) table.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250 });
+}
+addEventListener("resize", () => { const el = $("hours"); if (el && !el.hidden) { fitTail(el); goTo(el, openIndex()); } });
 function drawTheme() {
   const light = document.documentElement.dataset.theme === "light";
   $("theme").innerHTML = icon(light ? "moon" : "sun");
@@ -874,7 +956,7 @@ function showSearch(on) {
   $("search").hidden = !on;
   $("page").hidden = on;
   if (on) { scrollTo(0, 0); search.open(); return; }
-  $("strip")?.remove(); // its place is already kept
+  $("hours")?.remove(); // its place is already kept
   draw();
   scrollTo(0, place);
   $("resort").focus({ preventScroll: true });
@@ -1016,9 +1098,7 @@ $("app").addEventListener("click", (event) => {
     refreshNow();
     model?.follow(); // the lines go along while the boxes grow
   } else if (day) {
-    const key = day.dataset.day;
-    if (!state.open.delete(key)) state.open.add(key);
-    draw();
+    toggleDay(day.dataset.day);
   }
 });
 const wake = () => { if (document.visibilityState === "visible") load(); };
