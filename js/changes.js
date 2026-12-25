@@ -1,6 +1,7 @@
 // The change log, newest first: { version, date, text }. Small changes that nobody would miss are left out.
 // Every release adds its entry here (test/changes.test.js checks the order).
 export const CHANGES = [
+  [78, "2026-12-25", "Resort search: 125 more resorts in Japan, not available yet. The map zooms in further and spreads out resorts that are close together. On phones it is square, and the keyboard waits for a tap"],
   [77, "2026-12-25", "Resort search: a larger map on computers, and resorts of one area stand together under its name. A search for one of them moves the map to the area"],
   [76, "2026-12-25", "A mountain icon on the Now button, white like its border"],
   [75, "2026-12-25", "Lift view: roll it with two fingers, pan it with the mouse wheel held down, and the reset button is at the top left. Shorter, plainer notes everywhere"],

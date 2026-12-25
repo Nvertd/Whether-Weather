@@ -70,14 +70,9 @@ export const RESORTS = [
   },
 ];
 
-/** Other names of an area that the search finds. An area needs no entry here. */
-export const AREAS = { "Hakuba Valley": "白馬バレー" };
-
-// Resorts without data yet. The search page lists them as not available.
-export const SOON = [
-  { name: "Hakuba Goryu", place: "Hakuba, Nagano, Japan", area: "Hakuba Valley", also: "白馬五竜", at: [36.6631, 137.8333] },
-  { name: "Hakuba Iwatake", place: "Hakuba, Nagano, Japan", area: "Hakuba Valley", also: "白馬岩岳", at: [36.7175, 137.8536] },
-  { name: "Nozawa Onsen", place: "Nozawaonsen, Nagano, Japan", also: "野沢温泉", at: [36.9083, 138.4819] },
-  { name: "Madarao", place: "Iiyama, Nagano, Japan", also: "Madarao Kogen Mountain 斑尾高原", at: [36.8525, 138.2897] },
-  { name: "Sapporo Teine", place: "Sapporo, Hokkaido, Japan", also: "札幌 サッポロテイネ", at: [43.0961, 141.2098] },
-];
+/** Other names of an area that the search finds. An area without any needs no entry here. */
+export const AREAS = {
+  "Hakuba Valley": "白馬バレー", "Shiga Kogen": "志賀高原", "Lake Shirakaba": "白樺湖 Shirakabako", Myoko: "妙高高原 Myoko Kogen", Madarao: "斑尾", Niseko: "ニセコ Niseko United",
+  Sapporo: "札幌", Yuzawa: "越後湯沢 Echigo-Yuzawa", Minamiuonuma: "南魚沼", "Sugadaira Kogen": "菅平高原", Gujo: "郡上", Katashina: "片品", Minakami: "みなかみ", Tsumagoi: "嬬恋",
+  Bandai: "磐梯 裏磐梯 Urabandai", Minamiaizu: "南会津 会津高原 Aizu Kogen", Itoigawa: "糸魚川", "Kita-Shiga": "北志賀",
+};

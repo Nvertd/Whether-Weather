@@ -124,7 +124,8 @@ h1 button .icon { color: var(--muted); margin-top: 3px; } h1 button:hover .icon 
 .mark.many i { left: -14px; top: -14px; width: 28px; height: 28px; display: grid; place-items: center; color: var(--surface); font-size: .875rem; font-weight: 800; }
 .mark.soon i { background: var(--surface); border-color: var(--muted); } .mark.soon b { color: var(--muted); font-weight: 600; } .mark.soon.many i { color: var(--ink); }
 button.mark { cursor: pointer; } button.mark:hover i { scale: 1.12; } button.mark:focus-visible { outline: 0; } button.mark:focus-visible i { outline: 3px solid var(--focus); outline-offset: 2px; }
-.mark.dim { opacity: .5; }
+.mark.dim { opacity: .5; } .mark i.much { font-size: .75rem; letter-spacing: -.03em; } .worldmap .from { position: absolute; right: 6px; bottom: 4px; margin: 0; padding: 0 5px; border-radius: 5px; background: var(--surface); color: var(--muted); font-size: .6875rem; }
+@media (max-width: 599px) { .worldmap { aspect-ratio: 1; } }
 .worldmap .views { right: auto; left: 0; top: auto; bottom: 0; flex-direction: row; }
 .worldmap .fan { pointer-events: none; } .fan path { fill: none; stroke: var(--ink); stroke-width: 1.5; opacity: .6; }
 @media (min-width: 900px) {

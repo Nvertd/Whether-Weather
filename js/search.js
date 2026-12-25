@@ -1,5 +1,6 @@
 // The page that finds a resort. It covers the rest of the page while it is open.
-import { RESORTS, SOON } from "./resorts.js";
+import { RESORTS } from "./resorts.js";
+import { SOON } from "./soon.js";
 import { areaOf, findResorts, oneArea, shared } from "./areas.js";
 import { icon } from "./icons.js";
 
@@ -54,5 +55,5 @@ export function startSearch(box, choose) {
     if (pick) choose(pick.dataset.resort); else if (e.target.closest("[data-back]")) choose();
   });
   addEventListener("keydown", (e) => { if (e.key === "Escape" && !box.hidden) choose(); });
-  return { open() { input.value = ""; list(); input.focus({ preventScroll: true }); if (!map) getMap(); } };
+  return { open() { input.value = ""; list(); if (matchMedia("(hover: hover) and (pointer: fine)").matches) input.focus({ preventScroll: true }); /* on a phone the keyboard would cover the map */ if (!map) getMap(); } };
 }
