@@ -1,5 +1,5 @@
 // Turns the raw answers into hours and days for each band.
-import { splitHour, snowShare, phaseOf, snowLine, zeroLine, snowpack, surface } from "./physics-0e52766f37.js";
+import { splitHour, snowShare, phaseOf, snowLine, zeroLine, snowpack, surface } from "./physics-b8efe361a2.js";
 
 const sum = (list, key) => list.reduce((total, h) => total + (h[key] ?? 0), 0);
 const known = (list, key) => list.map((h) => h[key]).filter((v) => v != null);
@@ -32,9 +32,59 @@ function readHours(raw, metres) {
  */
 export function recordedHour(reading, metres) {
   if (!reading) return null;
-  const { temp, rh, mm } = reading;
+  const { temp, rh, mm, snowCm } = reading;
   const split = temp == null || rh == null || mm == null ? null : splitHour(temp, rh, mm, metres);
-  return { ...reading, snowMm: split?.snowMm ?? null, rainMm: split?.rainMm ?? null, phase: split ? phaseOf(split.snowMm, split.rainMm) : null };
+  const kind = split ? phaseOf(split.snowMm, split.rainMm) : null;
+  // The measured rise of the snow comes first. When the snow didn't rise, its depth comes from the recorded water and temperature.
+  const rose = snowCm > 0, phase = rose ? (kind === "rain" || kind === "mix" ? "mix" : "snow") : kind;
+  return { ...reading, rose, snowCm: rose ? snowCm : split?.snowCm ?? null, snowMm: split?.snowMm ?? null, rainMm: split?.rainMm ?? null, phase };
+}
+
+/**
+ * What falls in an hour, or in several, by type: snow in cm of new snow, rain in mm. A centimetre of snow is drawn as
+ * high as a millimetre of rain. What falls together is slush, and counts both. The three add up to snowCm + rainMm.
+ */
+export function parts(x) {
+  if (x.parts) return x.parts;
+  const snow = x.snowMm ?? 0, rain = x.rainMm ?? 0, cm = x.snowCm ?? 0, both = phaseOf(snow, rain) === "mix" ? Math.min(snow, rain) : 0;
+  const wet = snow > 0 ? (cm * both) / snow : 0; // the snow in the slush
+  return { snow: cm - wet, mix: wet + both, rain: rain - both };
+}
+/** Which amounts are worth a number. A trace of the other type isn't. */
+export function amounts({ phase, snowCm, rainMm }) {
+  if (!phase) return { snow: null, rain: null };
+  return { snow: snowCm >= (phase === "rain" ? 0.5 : 0.05) ? snowCm : null, rain: rainMm >= (phase === "snow" ? 0.5 : 0.05) ? rainMm : null };
+}
+export function allParts(list) {
+  const each = list.map(parts);
+  return { snow: sum(each, "snow"), mix: sum(each, "mix"), rain: sum(each, "rain") };
+}
+
+/**
+ * Hours put together in steps of `size`, counted from midnight, in the shape of an hour. Amounts add up. Chance,
+ * fog, wind and gusts are the highest in the step, what it feels like and the visibility the lowest.
+ */
+export function steps(hours, size) {
+  const groups = new Map();
+  for (const h of hours) {
+    const key = h.time.slice(0, 11) + Math.floor(+h.time.slice(11, 13) / size);
+    groups.set(key, [...(groups.get(key) ?? []), h]);
+  }
+  const strongest = (list) => list.reduce((a, b) => ((b?.wind ?? -1) > (a?.wind ?? -1) ? b : a), null);
+  return [...groups.values()].map((list) => {
+    const lines = known(list, "line"), blow = strongest(list), total = allParts(list);
+    const end = (+list.at(-1).time.slice(11, 13) + 1) % 24;
+    return {
+      time: list[0].time, until: `${String(end).padStart(2, "0")}:00`, day: list.filter((h) => h.day).length * 2 >= list.length,
+      parts: total, snowCm: sum(list, "snowCm"),
+      snowMm: sum(list, "snowMm"), rainMm: sum(list, "rainMm"), phase: phaseOf(sum(list, "snowMm"), sum(list, "rainMm")), code: daySky(list),
+      temp: known(list, "temp").length ? sum(list, "temp") / known(list, "temp").length : null,
+      likely: { low: least(list.map((h) => h.likely ?? { low: h.temp }), "low"), high: most(list.map((h) => h.likely ?? { high: h.temp }), "high") },
+      feels: least(list, "feels"), chance: most(list, "chance"), fog: most(list, "fog"), visibility: least(list, "visibility"),
+      wind: blow?.wind ?? null, dir: blow?.dir ?? null, gust: most(list, "gust"), open: strongest(list.map((h) => h.open)),
+      line: lines.length ? lines.reduce((a, b) => a + b, 0) / lines.length : null,
+    };
+  });
 }
 
 /** How a day's precipitation is made up: "snow", "rain", "mix", "snow-rain" or "rain-snow". */
@@ -60,6 +110,8 @@ function daySky(hours) {
   return cloud < 20 ? 0 : cloud < 45 ? 1 : cloud < 80 ? 2 : 3;
 }
 
+/** What falls after this hour counts for the next day, because skiers find it in the morning. */
+export const DAY_ENDS = 18;
 export const FOG_AHEAD = 72; // hours: about then the Japanese model ends
 
 /** The two levels around a height, and how far it is from the lower one to the upper one: [a, b, part]. */
@@ -168,12 +220,15 @@ export function build(resort, forecast, season, now, levels = null, clouds = nul
       // Today counts from now on: what has passed is not a forecast.
       const left = day === today ? hours.slice(nowIndex).filter((h) => h.time.startsWith(day) && h.temp != null) : list;
       const ahead = left.length ? left : list.slice(-1);
+      const end = ms(`${day}T00:00`) + DAY_ENDS * 36e5;
+      const falls = hours.filter((h, i) => i >= nowIndex && h.temp != null && ms(h.time) >= end - 24 * 36e5 && ms(h.time) < end);
+      const over = !falls.length; // late today, when the rest counts for tomorrow
       band.days.push({
-        day, first: hours.indexOf(list[0]), hours: list, kind: dayKind(ahead), sky: daySky(ahead), light: ahead.some((h) => h.day),
-        snowCm: sum(ahead, "snowCm"), rainMm: sum(ahead, "rainMm"),
+        day, first: hours.indexOf(list[0]), hours: list, over, kind: dayKind(over ? ahead : falls), sky: daySky(ahead), light: ahead.some((h) => h.day),
+        snowCm: sum(falls, "snowCm"), rainMm: sum(falls, "rainMm"), parts: allParts(falls),
         // The coldest and warmest that is likely at any hour, or that is forecast when the spread is missing.
         low: least(ahead.map((h) => h.likely ?? { low: h.temp }), "low"), high: most(ahead.map((h) => h.likely ?? { high: h.temp }), "high"),
-        chance: most(ahead, "chance"), wind: most(ahead, "wind"), open: most(ahead.map((h) => h.open ?? {}), "wind"),
+        chance: most(over ? ahead : falls, "chance"), wind: most(ahead, "wind"), open: most(ahead.map((h) => h.open ?? {}), "wind"),
         depth: list.at(-1).depth,
       });
     }

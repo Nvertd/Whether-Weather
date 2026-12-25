@@ -1,6 +1,6 @@
 import { RESORTS } from "./resorts.js";
 import { loadForecast, loadSeason, loadSpread, loadRecorded, localTime, addDays } from "./api.js";
-import { build, recordedHour, snowAt, amounts, parts, allParts, steps } from "./model.js";
+import { build, recordedHour, snowAt, amounts, parts, allParts, steps, DAY_ENDS } from "./model.js";
 import { icon, sky } from "./icons.js";
 import { startSearch } from "./search.js";
 import { load as loadPacked } from "./pack.js";
@@ -601,7 +601,7 @@ function daysPart(band) {
     const [art, words] = sky(d.kind, d.sky, d.light);
     const size = stepOf(i), { snow, rain } = amounts({ phase: d.kind && (["snow", "rain"].includes(d.kind) ? d.kind : "mix"), ...d });
     const made = [d.snowCm >= 0.05 && `${snowAmount(d.snowCm)} of snow`, d.rainMm >= 0.1 && `${rainAmount(d.rainMm)} of rain`].filter(Boolean).join(" and ");
-    const much = d.kind ? `<span class="much" title="${made}">${typeBar(d.parts, most)}<small aria-hidden="true">${[snow != null && `${snowNumber(snow)} ${unit("snow")}`, rain != null && `${rainNumber(rain)} ${unit("rain")}`].filter(Boolean).join("<br>")}</small><span class="sr">${made}</span></span>` : '<span class="much"></span>';
+    const much = d.over && d.kind ? `<span class="much late"><small>counts for ${fmt(addDays(d.day, 1), { weekday: "short" })}</small></span>` : d.kind ? `<span class="much" title="${made}">${typeBar(d.parts, most)}<small aria-hidden="true">${[snow != null && `${snowNumber(snow)} ${unit("snow")}`, rain != null && `${rainNumber(rain)} ${unit("rain")}`].filter(Boolean).join("<br>")}</small><span class="sr">${made}</span></span>` : '<span class="much"></span>';
     return `${i === 7 ? '</div><div class="later"><h3>Second week</h3><p>Only a trend. Amounts and timing will change.</p></div><div class="days card">' : ""}
       <div class="dayrow">
       <button class="day${d.kind ? " wet" : ""}" data-day="${d.day}" aria-expanded="${open}" aria-controls="h-${d.day}">
@@ -610,13 +610,13 @@ function daysPart(band) {
         ${much}
         <span class="faint chance">${d.chance == null ? "" : `<span class="sr">chance of rain or snow </span>${d.chance}%`}</span>
         <span class="range"><span class="sr">lowest likely </span>${tempCell(d.low)}<span class="sr">highest likely </span>${tempCell(d.high)}</span>
-        <span class="faint winds">${[["Ground", d.wind], ["Open air", d.open]].map(([name, v]) => (v == null ? "" : `<span>${name} ${windCell(v)} <i>${unit("wind")}</i></span>`)).join("")}</span>
+        <span class="faint winds">${[["wind", "Ground wind", d.wind], ["flag", "Wind in the open air", d.open]].map(([art, name, v]) => (v == null ? "" : `<span title="${name}">${icon(art)}<span class="sr">${name} </span>${windCell(v)}</span>`)).join("")}<i>${unit("wind")}</i></span>
         ${icon("chevron", "chev")}
       </button>
       <div class="hours${state.shut.has(`h-${d.day}`) ? " shut" : ""}" id="h-${d.day}" tabindex="0" role="region" aria-label="Hours of ${dayName(d.day)}" ${open ? "" : "hidden"}>${open ? hoursTable(d.first, d.first + d.hours.length, `Hours of ${fmt(d.day, { weekday: "long", day: "numeric", month: "long" })}`, `h-${d.day}`, size) : ""}</div>
       </div>`;
   }).join("");
-  return `<div class="head"><h2>${days.length}-day forecast</h2>${info("About the days", `<p>${state.spread ? "The two temperatures are the lowest and highest that are likely in the day. They come from the Min and Max of its hours." : "The two temperatures are the lowest and highest of the forecast. The likely range didn’t load."}</p><p>Wind is the strongest of the day: near the ground, and in the open air at the most exposed lift (${metres(resort.exposed.m)}). The first row leaves out the hours that have passed.</p>${KEY}<p>The bars show how much falls in a day, all on one scale: new snow in ${unit("snow")}, rain in ${unit("rain")}. A day runs from midnight to midnight.</p><p>Open a day for more: hour by hour until the day after tomorrow, then in steps of 6 hours, and of 12 in the second week.</p>`)}</div>
+  return `<div class="head"><h2>${days.length}-day forecast</h2>${info("About the days", `<p>${state.spread ? "The two temperatures are the lowest and highest that are likely in the day. They come from the Min and Max of its hours." : "The two temperatures are the lowest and highest of the forecast. The likely range didn’t load."}</p><p>Wind is the strongest of the day: ${icon("wind")} near the ground, and ${icon("flag")} in the open air at the most exposed lift (${metres(resort.exposed.m)}). The first row leaves out the hours that have passed.</p>${KEY}<p>The bars show how much falls in a day, all on one scale: new snow in ${unit("snow")}, rain in ${unit("rain")}. They count from ${clock(`${DAY_ENDS}:00`)} the evening before to ${clock(`${DAY_ENDS}:00`)} that day, because that is the snow you find on the slopes. The chance covers the same hours. What has already fallen is left out.</p><p>An opened day shows its own hours from midnight to midnight, so its columns don’t add up to that total.</p><p>Open a day for more: hour by hour until the day after tomorrow, then in steps of 6 hours, and of 12 in the second week.</p>`)}</div>
     <div class="days card">${rows}</div>`;
 }
 

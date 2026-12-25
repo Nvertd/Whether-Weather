@@ -45,3 +45,15 @@ test("a recorded rise of the snow wins over the depth from recorded water", () =
   assert.ok(Math.abs(recordedHour({ ...cold, mm: 1, snowCm: 0 }, 700).snowCm - 1.32) < 0.05);
   assert.deepEqual([recordedHour({ ...cold, mm: 0, snowCm: 1 }, 700).phase, recordedHour({ ...cold, mm: 0, snowCm: 0 }, 700).phase], ["snow", null]);
 });
+test("a day counts what falls from 6 pm the evening before", () => {
+  const time = ["2026-12-24", "2026-12-25"].flatMap((day) => Array.from({ length: 24 }, (_, h) => `${day}T${String(h).padStart(2, "0")}:00`));
+  const all = (v) => time.map(() => v), wet = all(0);
+  for (const [i, mm] of [[10, 8], [13, 1], [19, 2], [30, 4], [42, 16]]) wet[i] = mm; // 10 and 13 h, 19 h, then 6 h and 18 h of the next day
+  const raw = { hourly: { time, temperature_2m: all(-10), relative_humidity_2m: all(80), precipitation: wet, weather_code: all(3), cloud_cover: all(100), is_day: all(1) } };
+  const at = (now) => build({ bands: [{ m: 1400 }] }, [raw], null, now).bands[0].days, per = at("2026-12-24T12:00")[0].snowCm; // from 1 mm
+  assert.ok(Math.abs(at("2026-12-24T12:00")[1].snowCm / per - 6) < 0.01);
+  const late = at("2026-12-24T18:40");
+  assert.equal(late[0].over, true);
+  assert.equal(late[0].snowCm, 0);
+  assert.ok(Math.abs(late[1].snowCm / per - 6) < 0.01);
+});

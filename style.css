@@ -310,7 +310,7 @@ button.place:hover { background: var(--raise); } button.place:focus-visible { ou
 .falling .gfx { max-height: none; } .falling .sums { display: flex; flex-wrap: wrap; gap: 4px 28px; margin: 0; } .sums div { display: flex; align-items: baseline; gap: 6px; } .sums dd { margin: 0; font-size: 1.375rem; font-weight: 800; white-space: nowrap; } .sums dt { font-size: .8125rem; color: var(--muted); } .falling .colors b { color: var(--ink); }
 .days { margin-top: 8px; overflow: clip; }
 .dayrow + .dayrow { border-top: 1px solid var(--line); }
-.day { width: 100%; display: grid; grid-template-columns: 104px minmax(110px, 1fr) minmax(150px, 1.5fr) 48px 100px 272px 20px; align-items: center; gap: 16px; min-height: 44px; padding: 3px 20px; transition: background .15s; }
+.day { width: 100%; display: grid; grid-template-columns: 104px 136px minmax(150px, 1fr) 40px 94px 168px 20px; align-items: center; gap: 12px; min-height: 44px; padding: 3px 20px; transition: background .15s; }
 .day:hover { background: var(--raise); }
 .day:focus-visible { outline-offset: -3px; }
 .day b { font-weight: 800; font-size: 1.1875rem; letter-spacing: -.01em; white-space: nowrap; } .day b small { font-size: .8125rem; font-weight: 600; letter-spacing: 0; color: var(--muted); }
@@ -318,7 +318,7 @@ button.place:hover { background: var(--raise); } button.place:focus-visible { ou
 .typebar { display: flex; gap: 2px; height: 10px; } .typebar i { min-width: 3px; border-radius: 1px; } .typebar i:first-child { border-radius: 4px 1px 1px 4px; } .typebar i:last-child { border-radius: 1px 4px 4px 1px; } .typebar i:only-child { border-radius: 4px; }
 .day .much { display: grid; grid-template-columns: minmax(0, 1fr) 48px; align-items: center; gap: 8px; } .day .much:empty { display: block; } .day .much small { line-height: 1.2; font-size: .8125rem; font-weight: 600; white-space: nowrap; } .day .typebar { height: 14px; }
 .day .faint { color: var(--muted); font-size: .9375rem; white-space: nowrap; }
-.winds { display: grid; grid-template-columns: 1fr auto; justify-items: end; gap: 16px; line-height: 1.4; font-size: .8125rem; }
+.winds { display: flex; align-items: center; justify-content: flex-end; gap: 10px; line-height: 1.4; font-size: .8125rem; } .winds > span { display: flex; align-items: center; gap: 4px; } .winds .icon { width: 17px; height: 17px; } .day .chance { text-align: right; } .day .late { display: block; color: var(--muted); }
 .day .winds { font-size: .8125rem; }
 .range { display: flex; gap: 6px; } .range .chip { min-width: 44px; font-size: 1rem; text-align: center; } .winds i { font-style: normal; }
 .chev { color: var(--muted); width: 20px; height: 20px; transition: transform .2s var(--ease); }
@@ -383,11 +383,11 @@ footer p { max-width: 68ch; margin-bottom: 12px; }
 
 @media (max-width: 900px) {
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .day { grid-template-columns: 100px minmax(0, 1fr) minmax(0, 1.4fr) auto 20px; gap: 2px 10px; padding: 6px 14px; }
+  .day { grid-template-columns: 100px 130px minmax(0, 1fr) auto 20px; gap: 2px 10px; padding: 6px 14px; }
   .day .chev { grid-area: 1 / 5 / 3 / 6; }
   .day .range { grid-area: 2 / 1; }
   .day .chance { grid-area: 1 / 4; min-width: 36px; text-align: right; } .day .much { grid-area: 1 / 3; }
-  .day .winds { grid-area: 2 / 2 / 3 / 5; display: flex; justify-content: flex-end; gap: 16px; }
+  .day .winds { grid-area: 2 / 2 / 3 / 5; }
   .segment button { padding: 0 2px; } .ticks small { display: none; }
   .hours { --head: 136px; --mini: 37px; --cut: 99px; } .hours th[scope="row"] { padding: 4px 6px 4px 12px; } .corner .iconbtn { margin-left: 1px; }
 }
@@ -441,8 +441,8 @@ footer p { max-width: 68ch; margin-bottom: 12px; }
   .hours .icon { width: 18px; height: 18px; } .hours .temp td { font-size: .8125rem; } .hours .stepped { min-width: 100%; } .hours .stepped td { min-width: 60px; } .hours td .chip { min-width: 26px; padding: 0 1px; border-radius: 5px; line-height: 1.35; } .hours .chip .arrow { width: 10px; height: 10px; margin-left: 1px; }
   .hours .after > * { padding-top: 5px; } .hours .falls td { height: 124px; padding: 0 0 2px; } .col { --bars: 78px; width: 14px; height: calc(var(--bars) + 26px); } .hours .measures { margin-left: 17px; font-size: .625rem; } .col b, .hours .lines td { font-size: .625rem; } .odds { margin-top: 1px; font-size: .6875rem; }
   .hours .gap .icon { width: 13px; height: 13px; }
-  .day { padding: 4px 12px; grid-template-columns: 108px 22px minmax(0, 1fr) auto 20px; gap: 1px 8px; } .day b { font-size: 1.3125rem; line-height: 1.35; } .day b small { font-size: .75rem; } .day .what { gap: 6px; font-size: .875rem; } .day .what .icon { width: 20px; height: 20px; } .day .range { gap: 4px; } .day .range .chip { min-width: 38px; font-size: .9375rem; line-height: 1.35; } .day .winds span:first-child i { display: none; }
-  .day:not(.wet) .what { grid-area: 1 / 2 / 2 / 4; } .day.wet .what > span { position: absolute; opacity: 0; } /* the bar takes the room of the word */ .day .much { grid-template-columns: minmax(0, 1fr) 44px; gap: 4px; } .day .much small { font-size: .75rem; } .day .chance { font-size: .8125rem; } .day .winds { font-size: .75rem; gap: 12px; }
+  .day { padding: 4px 12px; grid-template-columns: 108px 22px minmax(0, 1fr) 20px; gap: 1px 8px; } .day b { font-size: 1.3125rem; line-height: 1.35; } .day b small { font-size: .75rem; } .day .what { gap: 6px; font-size: .875rem; } .day .what .icon { width: 20px; height: 20px; } .day .range { gap: 4px; } .day .range .chip { min-width: 38px; font-size: .9375rem; line-height: 1.35; } .day .chev { grid-area: 1 / 4 / 3 / 5; } .day .chance { grid-area: 2 / 2 / 3 / 4; justify-self: start; } .day .winds { grid-area: 2 / 2 / 3 / 4; }
+  .day:not(.wet) .what { grid-area: 1 / 2 / 2 / 4; } .day.wet .what > span { position: absolute; opacity: 0; } /* the bar takes the room of the word */ .day .much { grid-template-columns: minmax(0, 1fr) 44px; gap: 4px; } .day .much small { font-size: .75rem; } .day .chance { font-size: .8125rem; } .day .winds { font-size: .75rem; gap: 7px; } .winds .icon { width: 15px; height: 15px; }
   .later { margin-top: 18px; padding-top: 10px; font-size: .8125rem; }
 }
 @media (max-width: 520px) { .cams .camlist button { font-size: .75rem; } .cams .camlist small { font-size: .6875rem; } }

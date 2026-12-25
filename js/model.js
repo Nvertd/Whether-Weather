@@ -110,6 +110,8 @@ function daySky(hours) {
   return cloud < 20 ? 0 : cloud < 45 ? 1 : cloud < 80 ? 2 : 3;
 }
 
+/** What falls after this hour counts for the next day, because skiers find it in the morning. */
+export const DAY_ENDS = 18;
 export const FOG_AHEAD = 72; // hours: about then the Japanese model ends
 
 /** The two levels around a height, and how far it is from the lower one to the upper one: [a, b, part]. */
@@ -218,12 +220,15 @@ export function build(resort, forecast, season, now, levels = null, clouds = nul
       // Today counts from now on: what has passed is not a forecast.
       const left = day === today ? hours.slice(nowIndex).filter((h) => h.time.startsWith(day) && h.temp != null) : list;
       const ahead = left.length ? left : list.slice(-1);
+      const end = ms(`${day}T00:00`) + DAY_ENDS * 36e5;
+      const falls = hours.filter((h, i) => i >= nowIndex && h.temp != null && ms(h.time) >= end - 24 * 36e5 && ms(h.time) < end);
+      const over = !falls.length; // late today, when the rest counts for tomorrow
       band.days.push({
-        day, first: hours.indexOf(list[0]), hours: list, kind: dayKind(ahead), sky: daySky(ahead), light: ahead.some((h) => h.day),
-        snowCm: sum(ahead, "snowCm"), rainMm: sum(ahead, "rainMm"), parts: allParts(ahead),
+        day, first: hours.indexOf(list[0]), hours: list, over, kind: dayKind(over ? ahead : falls), sky: daySky(ahead), light: ahead.some((h) => h.day),
+        snowCm: sum(falls, "snowCm"), rainMm: sum(falls, "rainMm"), parts: allParts(falls),
         // The coldest and warmest that is likely at any hour, or that is forecast when the spread is missing.
         low: least(ahead.map((h) => h.likely ?? { low: h.temp }), "low"), high: most(ahead.map((h) => h.likely ?? { high: h.temp }), "high"),
-        chance: most(ahead, "chance"), wind: most(ahead, "wind"), open: most(ahead.map((h) => h.open ?? {}), "wind"),
+        chance: most(over ? ahead : falls, "chance"), wind: most(ahead, "wind"), open: most(ahead.map((h) => h.open ?? {}), "wind"),
         depth: list.at(-1).depth,
       });
     }
