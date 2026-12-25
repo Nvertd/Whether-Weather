@@ -1,12 +1,13 @@
 import "./taps-22ce17e157.js"; // first, so that it sees a click before the others
 import { pane } from "./pane-46d902dbb2.js";
-import { RESORTS } from "./resorts-d465a6e006.js";
-import { loadForecast, loadSeason, loadSpread, loadRecorded, addDays } from "./api-9cce7aa299.js";
-import { CHANGES } from "./changes-6a12b97956.js";
+import { RESORTS } from "./resorts-76059753ce.js";
+import { loadForecast, loadSeason, loadSpread, loadRecorded, addDays } from "./api-fde76ae5bd.js";
+import { CHANGES } from "./changes-b05fea3316.js";
 import { localTime, momentOf as momentIn, offsetName, sameClock, zoneCode } from "./zones-0a0b4f3398.js";
-import { build, recordedHour, snowAt, amounts, mainType, parts, allParts, steps, DAY_ENDS } from "./model-d3139381cb.js";
+import { build, recordedHour, snowAt, amounts, mainType, parts, allParts, steps, DAY_ENDS } from "./model-a85fd9ecf1.js";
+import { reachAt } from "./temperature-6f4a04eed0.js";
 import { icon, sky } from "./icons-977e50d492.js";
-import { startSearch } from "./search-b7914cd3fd.js";
+import { startSearch } from "./search-94872951b9.js";
 import { load as loadPacked } from "./pack-a146277cbe.js";
 import { keepFiles } from "./saving-ab4c956d64.js";
 import { tempColor, windColor, tempInk, windInk, UV } from "./scales-b1f601e718.js";
@@ -15,7 +16,7 @@ import { moonEvents, moonHeight, moonPhase, sunAt, sunPath } from "./moon-492f29
 import { loadLifts, LIFTS, LIFT_PAGE } from "./lifts-79c71b9d5a.js";
 import { liftPanel, liftCard, liftTag, liftTimes, showing, LIFT_COLORS } from "./liftview-1b0de50ba1.js";
 import { wheelSideways } from "./wheel-b3f22357da.js";
-import { ring, skyCircle, moonFace, phaseName, rainBars, typeBar, typeNumber, typeUnit, fallWords, depthChart } from "./gfx-415ae099dc.js";
+import { ring, skyCircle, moonFace, phaseName, rainBars, typeBar, typeNumber, typeUnit, fallWords, depthChart } from "./gfx-59f9abe3ef.js";
 
 const resort = RESORTS[0];
 const LOOK_BACK = 4; // hours before now that today opens on
@@ -132,11 +133,11 @@ function rainPart(band, at) {
 }
 
 /** What is measured and what is worked out in the temperature of now. */
-function tempFrom({ follows, m }) {
+function tempFrom({ m, now }) {
   const { station } = resort, read = state.station?.newest;
   if (!station || !read) return "";
   const at = momentOf(read.time), said = `${deg(read.temp, 1)} in ${station.name} (${metres(station.m)}) at ${zoned(at, clock(hereAt(at)))}`;
-  return `<b>Measured:</b> ${said}. <b>At ${metres(m)}:</b> ${follows === 1 ? "worked out from that reading" : follows ? "the forecast, partly moved toward that reading" : "the forecast. The valley’s reading isn’t used this high up, because cold air often stays below"}.`;
+  return `<b>Measured:</b> ${said}. <b>At ${metres(m)}:</b> ${!now.read ? "the forecast" : reachAt(resort, m) > 0.5 ? "worked out from that reading and the forecast’s difference between the two altitudes" : "mostly the forecast. Only a little of the valley’s reading counts this high up, because cold air often stays below"}.`;
 }
 
 function nowPart(n) {
@@ -517,7 +518,7 @@ function groundPart(band) {
  * and says why where it has nothing. From now on it shows the forecast for the chosen altitude: hours for the first days, then longer steps.
  */
 function hoursTable(id) {
-  const { bands, nowIndex } = state.view, { station } = resort, band = bands[state.band];
+  const { bands, nowIndex } = state.view, { station } = resort, s = station, band = bands[state.band];
   const hours = band.days.flatMap((d, n) => {
     const first = n ? d.first : Math.max(0, Math.min(d.first, nowIndex - LOOK_BACK)), listed = band.hours.slice(first, d.first + d.hours.length), size = stepOf(n);
     const list = size > 1 ? steps(listed, size).map((h) => ({ h, past: false, now: false, got: null })) : listed.map((h, i) => {
@@ -546,7 +547,7 @@ function hoursTable(id) {
     (past && before && !loaded ? "" : `<td class="${classes[i]}">${past && before ? (got ? before(got, h) : gap(h)) : h.temp == null ? "" : ahead(h, i)}</td>`)).join("")}</tr>`;
   /** The likely lowest and highest temperature in two rows. An hour with only one, recorded or forecast, fills both. */
   const temps = () => {
-    const wasTemp = (r, h) => (r.temp == null ? gap(h) : `<span data-tip="${recorded(h)}: ${deg(r.temp, 1)}. The model’s estimate for ${metres(band.m)} was ${deg(h.model ?? h.temp)}.">${tempCell(r.temp)}</span>`);
+    const wasTemp = (r, h) => (r.temp == null ? gap(h) : `<span data-tip="${recorded(h)} (${metres(s.m)}): ${deg(r.temp, 1)}. ${h.read ? `Worked out for ${metres(band.m)} from that and the forecast: ${deg(h.temp, 1)}. ` : ""}The forecast alone was ${deg(h.model ?? h.temp)}.">${tempCell(h.read ? h.temp : r.temp)}</span>`);
     const edge = (key) => ({ h }, i) => `<td class="${classes[i]}"><span data-tip="${when(h)}: probably ${deg(h.likely.low)} to ${deg(h.likely.high)}. The forecast itself is ${deg(h.temp)}${h.until ? " on average" : ""}.">${tempCell(h.likely[key])}</span></td>`;
     const lowest = edge("low"), highest = edge("high");
     const cells = hours.map((x, i) => {
@@ -624,10 +625,10 @@ function hoursTable(id) {
 function hoursNote() {
   const s = resort.station, part = (art, name, words) => `<dt>${art ? icon(art) : ""}${name}</dt><dd>${words}</dd>`;
   return `<dl class="guide">
-    ${part("", "Before and after Now", `From Now on, every row is the forecast for the altitude you choose.${s ? ` Before Now, weather, temperature, rain, snow and wind speed are readings from ${s.name} (${metres(s.m)}), the nearest station. The station doesn’t measure the other rows, so they keep the past forecast for your altitude. The sky on dry nights does too.` : ""}`)}
+    ${part("", "Before and after Now", `From Now on, every row is the forecast for the altitude you choose.${s ? ` Before Now, weather, temperature, rain, snow and wind speed are readings from ${s.name} (${metres(s.m)}), the nearest station. ${resort.history ? "The temperature is worked out for your altitude from the reading and the forecast. The higher up, the less the reading counts. " : ""}The station doesn’t measure the other rows, so they keep the past forecast for your altitude. The sky on dry nights does too.` : ""}`)}
     ${part("drop", "Precipitation", `${KEY} <br>The number on a bar is the amount of the type that makes up most of it, in that type’s color: new snow in ${unit("snow")}, rain in ${unit("rain")}. Slush is rain and snow together, and its number is the water in it, in ${unit("rain")}. Hover or tap a bar for all of it. The depth of new snow is worked out from the forecast amount of water and the air temperature: colder snow is fluffier. It is the snow as it falls, before it settles. In the bars, 1 cm of snow is as high as 1 mm of rain. The number under the bar is the chance in percent that any rain or snow falls, in the color of the main type, or pale when nothing is expected.`)}
     ${part("clock", "Longer steps", "From the fourth day on, a column stands for 6 hours, and in the second week for 12, because the hours that far ahead aren’t reliable. Each length of step has its own scale for the precipitation bars. Precipitation is the total of the step. Min and Max are its lowest and highest. Chance, wind, gusts and fog are the highest, Feels and View the lowest, and the snow line is the average.")}
-    ${part("temp", "Temperature", `${state.spread ? `The European weather service calculates the weather 51 times, each from a slightly different start. Min and Max are the range where about 8 in 10 of those results fall for that hour, set around the forecast for your altitude. Close together means that the results agree. Hover or tap a number for the forecast itself. The first hours can look more certain than they are, and all results can be wrong together.${s ? " Hours before Now have one recorded temperature." : ""}` : "The air near the ground."} Blue is below freezing, turning violet in hard frost, gray is around it, and yellow is above.`)}
+    ${part("temp", "Temperature", `${state.spread ? `The European weather service calculates the weather 51 times, each from a slightly different start. Min and Max are the range where about 8 in 10 of those results fall for that hour, set around the forecast for your altitude. Close together means that the results agree. Hover or tap a number for the forecast itself. The first hours can look more certain than they are, and all results can be wrong together.${s ? " Hours before Now have one temperature." : ""}` : "The air near the ground."} Blue is below freezing, turning violet in hard frost, gray is around it, and yellow is above.${resort.history ? ` The forecast is corrected near the base by how far off it was at ${s.name} in past winters, by time of day and, for the first 3 days, cloud and wind.` : ""}`)}
     ${part("body", "Feels like", "The temperature adjusted for wind and damp: what bare skin would notice.")}
     ${part("wind", "Wind", `<span class="colors"><span><i class="w-speed"></i>Speed</span><span><i class="w-gust"></i>Gusts</span></span> <br>${NOTES.Wind} Gusts are the strongest short bursts. They reach above the speed in the bar. The numbers on top are the speed and, with a G, the gusts. The arrow points the way the wind blows. Lifts tend to have trouble from about ${windNumber(50)} ${unit("wind")}.`)}
     ${part("peak", "Snow line", `${NOTES["Snow line"]} “Base” means that it snows all the way down.`)}
@@ -1013,7 +1014,7 @@ async function load(force = false) {
     const show = (past) => {
       state.at = forecast.at;
       state.stale = forecast.stale;
-      state.view = build(resort, forecast.bands, past, localTime(resort.timezone), forecast.fog, state.spread, { ms: momentOf, here: hereAt }, state.station);
+      state.view = build(resort, forecast.bands, past, localTime(resort.timezone), forecast.fog, state.spread, { ms: momentOf, here: hereAt }, state.station, forecast.air);
       draw();
     };
     if (!state.view) show(null);

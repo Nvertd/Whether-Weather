@@ -4,7 +4,7 @@ Code: `js/temperature.js`. Numbers of a resort: `history` in `js/resorts.js`. Wh
 
 ## In short
 
-1. **Now and before:** the station's measured temperature, plus the forecast's own difference between the station's altitude and the chosen one.
+1. **Now and before:** at the station, its measured temperature. Going up, the forecast's own difference between the altitudes is added, and less of what only the valley's reading shows counts. From 1,224 m up that is a tenth.
 2. **Ahead:** the forecast, minus the error that it usually had in past winters under the same conditions. What the last reading shows beyond that fades out over 36 hours.
 
 ## Where the data comes from
@@ -49,9 +49,9 @@ The error is cold air that lies in the valley at night and that the models don't
     rest = reading − C(S)
     T(m) = C(m) + rest × keeps(hours since the reading) × reach(m)
 
-`reach` is 1 at the station and goes in a straight line to `reaches` at `endsAt` and above. `reaches` is 1 now, so the reading counts in full at every altitude.
+`reach` is 1 at the station and goes in a straight line to `reaches` at `endsAt` and above. `reaches` is 0.1.
 
-At the hour of a reading `keeps` is 1, so this is the same as: reading + C(m) − C(S). After that `keeps` is the share of the rest that was still there in past winters: 0.90 after 1 hour, 0.72 after 3, 0.49 after 6, 0.27 after 12 and 24, 0.08 after 36, then nothing.
+At the hour of a reading `keeps` is 1, so at the station `T` is the reading itself. After that `keeps` is the share of the rest that was still there in past winters: 0.90 after 1 hour, 0.72 after 3, 0.49 after 6, 0.27 after 12 and 24, 0.08 after 36, then nothing.
 
 **5. Two details**
 
@@ -63,8 +63,8 @@ At the hour of a reading `keeps` is 1, so this is the same as: reading + C(m) �
 25 December, 3:00, clear and calm. The station reads −8.0°. The forecast says −3.0° at 701 m and −4.5° at 1,400 m.
 
 - `E` = 3.7, so `C(701)` = −6.7° and `C(1,400)` = −4.5°.
-- Now at 1,400 m: −8.0 + (−4.5 + 6.7) = **−5.8°**.
-- Six hours later the rest (−1.3°) counts for half: −0.6° on top of that hour's corrected forecast.
+- `rest` = −8.0 + 6.7 = −1.3°. Now at 1,400 m: −4.5 − 1.3 × 0.1 = **−4.6°**.
+- Six hours later the rest counts for half: −0.6° at the station and −0.1° at 1,400 m, on top of that hour's corrected forecast.
 
 ## How well it works
 
@@ -90,12 +90,12 @@ By winter, the Japanese model's average miss went from 2.31 to 1.82° (2023/24),
 | | Average miss at Kusatsu | Bias |
 |---|---|---|
 | Reading + the forecast's plain difference | 2.34° | 1.9° too cold |
-| **Reading + the corrected difference (used now)** | **1.78°** | 0.6° too cold |
+| Reading + the corrected difference (version 71) | 1.78° | 0.6° too cold |
 | Forecast alone | 1.05° | 0.6° too cold |
 
-So on that slope, the forecast alone was closer than anything that starts from the valley. Only about a tenth of what the valley's reading adds (`rest`) showed up there. Starting from the reading at every altitude is the project owner's choice of 25 December 2026. With `reaches: 0.1` the upper altitudes would follow what Kusatsu shows.
+So on that slope, the forecast alone was closer than anything that starts from the valley. Only about a tenth of what the valley's reading adds (`rest`) showed up there. So `reaches` is 0.1. The project owner chose this on 25 December 2026, after version 71 had used 1. With 0.1, the average miss at Kusatsu is 1.02°.
 
-One check on Happo One itself: on 25 December 2026 at 15:36 the resort reported 1° at 1,400 m and 0° at 1,680 m. The rule above gives −3.2° and −4.1°, the forecast alone 1.9° and 0.0°, and `reaches: 0.1` 1.6° and 0.5°.
+One check on Happo One itself: on 25 December 2026 at 15:36 the resort reported 1° at 1,400 m and 0° at 1,680 m. The rule gives 1.6° and 0.5°, the forecast alone 1.9° and 0.0°, and `reaches: 1` gave −3.2° and −4.1°.
 
 **Steps between altitudes.** At 11 stations between 354 and 3,775 m, the difference from the pressure levels was as good as or better than 0.65° per 100 m at ten, for the Japanese model.
 

@@ -1,5 +1,5 @@
-// The air temperature at any altitude for each hour: the station's reading, moved by the forecast's own difference between
-// altitudes, and ahead of now the forecast, corrected by how far off it was in past winters. No DOM and no network here.
+// The air temperature at any altitude for each hour: the forecast, corrected by how far off it was in past winters and by the
+// station's reading. At the station that is the reading itself, and higher up less of it counts. No DOM and no network here.
 // The rules, their numbers and the tests behind them: docs/temperature.md. The numbers of a resort: `history` in js/resorts.js.
 import { LEVELS } from "./api.js";
 
@@ -29,6 +29,9 @@ export function usualError(history, { fine, hour, month, cloud, wind }) {
   const sky = cloud == null ? 1 : cloud < history.cloud[0] ? 0 : cloud < history.cloud[1] ? 1 : 2;
   return history.first[part][sky * 2 + (wind >= history.wind ? 1 : 0)];
 }
+
+/** How much of what the station's reading adds counts at an altitude: all of it at the station, `reaches` from `endsAt` up. */
+export const reachAt = ({ station, history }, m) => history.reaches + (1 - history.reaches) * Math.max(0, Math.min(1, (history.endsAt - m) / (history.endsAt - station.m)));
 
 /**
  * Null when the resort has no `history` or the forecast by model is missing. Otherwise a list with one entry per hour of `times`
@@ -65,6 +68,6 @@ export function temperatures(resort, air, times, readings = null, newest = null)
     }
     if (read?.temp != null) { last = { i, rest: read.temp - here, rh: read.rh }; fresh = true; }
     const keep = last ? along(history.keeps, i - last.i) : 0, rest = last ? last.rest * keep : 0;
-    return { forecast: hour.forecast, at: (m) => hour.corrected(m) + rest * (history.reaches + (1 - history.reaches) * nearFrom(m)), read: fresh, keep, rh: last?.rh ?? null };
+    return { forecast: hour.forecast, at: (m) => hour.corrected(m) + rest * reachAt(resort, m), read: fresh, keep, rh: last?.rh ?? null };
   });
 }

@@ -57,7 +57,7 @@ The release also writes `sw.js` from `tools/sw.js`, a service worker that keeps 
 
 All times are the device's, and a tap on one shows the resort's with its zone (`js/zones.js`). Only the daily snow and rain totals follow the resort's clock, from 18:00 to 18:00.
 
-Before now, precipitation and wind speed show only what the station recorded, and temperature is its reading moved to the chosen altitude by the forecast's own difference ([docs/temperature.md](docs/temperature.md)). A missing reading stays empty and is never filled from the model. What the station never measures (feels like, fog, visibility, gusts, snow line, clouds at night) shows the past forecast for the chosen altitude, and the info note beside the title says which is which. The station measures the amount of water, so rain, slush or snow is worked out from its temperature and humidity. There is no public hourly station on the mountain itself, and the resort's snow report can't be read by a page in the browser.
+Before now, precipitation and wind speed show only what the station recorded, and temperature is worked out for the chosen altitude from its reading and the forecast ([docs/temperature.md](docs/temperature.md)). A missing reading stays empty and is never filled from the model. What the station never measures (feels like, fog, visibility, gusts, snow line, clouds at night) shows the past forecast for the chosen altitude, and the info note beside the title says which is which. The station measures the amount of water, so rain, slush or snow is worked out from its temperature and humidity. There is no public hourly station on the mountain itself, and the resort's snow report can't be read by a page in the browser.
 
 ## The 3D model
 

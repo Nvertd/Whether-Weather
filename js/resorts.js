@@ -54,7 +54,7 @@ export const RESORTS = [
       cells: { jma_msm: 1294, gfs_global: 1441 }, // altitude of the grid cell in each model
       months: [11, 12, 1, 2, 3, 4], // the months that were measured
       endsAt: 1224, // from this altitude up the forecast has no such error: seen at Kusatsu, a station on a slope
-      reaches: 1, // how much of the station's surprise counts from `endsAt` up: 1 is all of it. Kusatsu's readings say 0.1
+      reaches: 0.1, // how much of what the station's reading adds counts from `endsAt` up, from Kusatsu's readings. 1 would be all of it
       cloud: [20, 80], wind: 3, // %, and m/s: where the columns of `first` part
       // °C too warm (or too cold, with a minus), for 0 to 2 h, 3 to 5 h, and so on. While the Japanese model lasts (about 3 days):
       // clear and calm, clear and windy, partly cloudy and calm, partly cloudy and windy, overcast and calm, overcast and windy.
