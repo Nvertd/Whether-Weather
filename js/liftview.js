@@ -22,8 +22,8 @@ const dot = (status) => `<i class="ldot${status === "UNKNOWN" ? " open" : ""}" s
 const plain = (text) => String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 const kind = (l) => `${l.type === "carpet" ? "Magic carpet" : `${l.seats}-person ${l.type === "gondola" ? "gondola" : l.grip === "detachable" ? "fast chair" : "chair"}`}`;
-/** The same as a picture: a cabin or a chair, and how many people sit in it. */
-const seats = (l) => `<span class="seats" role="img" aria-label="${kind(l)}">${icon({ gondola: "gondola", carpet: "carpet" }[l.type] ?? "lift")}<span>${icon("person").repeat(l.seats ?? 0)}</span></span>`;
+/** The same as a picture: a cabin or a chair, and how many people sit in it, from four on as a number. */
+const seats = (l) => `<span class="seats" role="img" aria-label="${kind(l)}">${icon({ gondola: "gondola", carpet: "carpet" }[l.type] ?? "lift")}<span>${l.seats >= 4 ? `<b>${l.seats}×</b>${icon("person")}` : icon("person").repeat(l.seats ?? 0)}</span></span>`;
 const long = (l) => `${l.length_source === "estimate" ? "about " : ""}${metres(l.length_m)}`;
 const ride = (l) => `${l.ride_source === "estimate" ? "about " : ""}${l.ride_min} min`;
 /** A remark, with the times in it as the page shows them. */

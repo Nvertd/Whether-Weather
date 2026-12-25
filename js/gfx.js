@@ -7,12 +7,12 @@ const svg = (w, h, inside, cls = "") => `<svg class="gfx ${cls}" viewBox="0 0 ${
 /** An invisible area that shows a note on hover. */
 const hit = (x, y, w, h, tip) => `<rect class="hit" x="${n1(x)}" y="${y}" width="${n1(w)}" height="${h}" data-tip="${tip}"/>`;
 
-/** A ring filled to a percentage. */
+/** A ring filled to a percentage. It is as large as its box allows, with a margin around it. */
 export function ring(percent) {
   const r = 34, all = 2 * Math.PI * r;
-  return svg(90, 90, `<circle cx="45" cy="45" r="${r}" class="track"/>
+  return `<div class="ringbox">${svg(90, 90, `<circle cx="45" cy="45" r="${r}" class="track"/>
     <circle cx="45" cy="45" r="${r}" class="fill" stroke-dasharray="${n1((all * (percent ?? 0)) / 100)} ${n1(all)}" transform="rotate(-90 45 45)"/>
-    <text x="45" y="52.500" class="num">${percent == null ? "–" : `${Math.round(percent)}%`}</text>`, "round");
+    <text x="45" y="52.500" class="num">${percent == null ? "–" : `${Math.round(percent)}%`}</text>`, "round")}</div>`;
 }
 
 /** The moon as it looks from the north at a phase from 0 (new) over 0.5 (full) to 1. */
