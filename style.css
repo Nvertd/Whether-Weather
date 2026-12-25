@@ -136,7 +136,7 @@ button.mark { cursor: pointer; } button.mark:hover i { scale: 1.12; } button.mar
   #search[hidden] { display: none; } body:has(#search:not([hidden])) { max-width: 2200px; }
 }
 .found > ul { margin: 20px 0 0; } .found ul ul { margin: 0; border-top: 1px solid var(--line); } .found ul ul .place { padding-left: 42px; } .found ul ul[hidden] { display: none; }
-.found .notice { margin-top: 20px; }
+.found .notice { margin-top: 20px; } .searchbox { scroll-margin-top: max(8px, env(safe-area-inset-top)); } .typing .found { min-height: 100vh; }
 .found mark { background: color-mix(in srgb, var(--focus) 30%, transparent); color: inherit; border-radius: 3px; }
 .found h2 { margin: 20px 0 8px; font-size: 1rem; } .found h2 + ul { margin-top: 0; }
 .row { display: flex; } .row .place { flex: 1; min-width: 0; padding-right: 4px; } .pin { flex: none; width: 52px; display: grid; place-items: center; color: var(--muted); } .pin:hover { color: var(--ink); } .pin:focus-visible { outline-offset: -3px; }
@@ -354,7 +354,7 @@ button.place:hover { background: var(--raise); } button.place:focus-visible { ou
 .barroom :is(#page, #search) { position: fixed; inset: 0 0 auto; height: 100dvh; padding: 0 12px max(8px, env(safe-area-inset-bottom)); overflow: hidden auto; overscroll-behavior: none; overflow-anchor: none; scrollbar-width: none; } .barroom #search { padding-top: 24px; }
 .barup :is(#page, #search) { overflow: hidden; overscroll-behavior: auto; } /* then a swipe moves the document, and the pane goes along */
 html { overflow-anchor: none; } .top { margin-top: var(--high, 0px); } footer { margin-bottom: var(--low, 0px); } /* js/app.js holds the table in place itself */
-.days { margin-top: 8px; isolation: isolate; overflow-x: clip; } .dayrow { position: relative; background: var(--surface); border-top: 1px solid var(--line); } .dayrow:first-child { border: 0; border-radius: 18px 18px 0 0; } .days > :nth-last-child(1 of :not([hidden])) { border-radius: 0 0 18px 18px; } .dayrow:first-child .day { border-radius: 18px 18px 0 0; }
+.days { margin-top: 8px; isolation: isolate; overflow-x: clip; } .days:has(> .hours:not([hidden])) .dayrow { will-change: transform; } .dayrow { position: relative; background: var(--surface); border-top: 1px solid var(--line); } .dayrow:first-child { border: 0; border-radius: 18px 18px 0 0; } .days > :nth-last-child(1 of :not([hidden])) { border-radius: 0 0 18px 18px; } .dayrow:first-child .day { border-radius: 18px 18px 0 0; }
 .days > .hours { z-index: 1; background: var(--surface); }
 .day { width: 100%; display: grid; grid-template-columns: 104px 128px 40px minmax(120px, 1fr) minmax(180px, 1.15fr) 98px 20px; align-items: center; gap: 12px; min-height: 44px; padding: 3px 20px; transition: background .15s; }
 .day:hover { background: var(--raise); }

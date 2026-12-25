@@ -816,9 +816,9 @@ function showTab(name) {
 const phone = matchMedia("(max-width: 520px)"), calm = matchMedia("(prefers-reduced-motion: reduce)");
 
 /* ---- Sliding through the days ----
-   One table holds all days and stands under the row of the open one. When it is slid past the end of a day, the rows change their side:
-   the table itself is never touched, so that it keeps its place on the screen. After a finger they wait until the table has come to rest,
-   because iPhones end the momentum when the page around a sliding table changes. */
+   One table holds all days and stands under the row of the open one. When it is slid past the end of a day, the rows pass behind it to the
+   other side, one after the other. While it slides they are only shifted, and nothing on the page is moved or scrolled, because iPhones end
+   the table's momentum when that happens. Once it rests, the rows get their new places for good, which looks the same (`settleRows`). */
 const openIndex = () => state.view.bands[state.band].days.findIndex((d) => d.day === state.open);
 const headOf = (el) => el.querySelector("thead tr:last-child th").offsetWidth;
 /** Where each day starts, as how far the table is scrolled when the day is at the left edge. */
@@ -870,43 +870,100 @@ function sortRows(table, n) {
   rows.forEach((row, i) => row.querySelector(".day").setAttribute("aria-expanded", i === n));
   if (focus?.closest?.(".dayrow") && document.activeElement !== focus) focus.focus({ preventScroll: true });
 }
+/** The day at the left edge of the table. */
+function dayAtEdge(el) {
+  const starts = startsOf(el), was = openIndex();
+  const n = Math.max(0, starts.findLastIndex((x) => x <= el.scrollLeft + 12));
+  return n < was && el.scrollLeft > starts[was] - 30 ? was : n; // no flicker right at the border
+}
 /** Opens the day that has come to the left edge of the table, while the table stays where it is. */
 function followDay(el) {
-  if (el.id !== "hours") return;
+  if (el.id !== "hours" || el.hidden) return;
   settleSoon();
-  clearTimeout(resting);
-  if (swiped) resting = setTimeout(() => { if (touching) followDay(el); else if (el.isConnected && !el.hidden) changeDay(el); }, 150); else changeDay(el);
-}
-function changeDay(el) {
-  const starts = startsOf(el), was = openIndex(), edge = el.scrollLeft + 12;
-  let n = starts.findLastIndex((x) => x <= edge);
-  if (n < 0) n = 0;
-  if (n < was && el.scrollLeft > starts[was] - 30) n = was; // no flicker right at the border
-  if (n === was) return;
-  const is = el.getBoundingClientRect().top, y = Math.abs(is - tableTop) < 1 ? tableTop : is, rows = [...document.querySelectorAll(".dayrow")];
-  tableTop = y; // scrolling rounds to whole pixels, which would add up over many days
-  glide(movers(), () => {
+  const n = dayAtEdge(el);
+  if (n !== openIndex()) {
+    if (crossing?.el !== el) crossing = startCrossing(el);
     state.open = state.view.bands[state.band].days[n].day;
-    setSlack("--high", 0); setSlack("--low", 0);
-    sortRows(el, n);
-    hold(el, y, true);
-  }, rows.slice(Math.min(n, was) + 1, Math.max(n, was) + 1));
+    crossing.to = n;
+    crossing.rows.forEach((row, i) => row.querySelector(".day").setAttribute("aria-expanded", i === n));
+    if (!crossing.frame) { crossing.time = performance.now(); crossing.frame = requestAnimationFrame(cross); }
+  }
+  if (crossing) restSoon();
 }
-let tableTop = NaN, settling, resting, touching = false, swiped = false; // `swiped`: a finger moved the table last, not a mouse or a key
+/* `at` is how far the rows are, as the number of the open day: 2.5 when the third row is half way to the other side. */
+let crossing = null, resting;
+function startCrossing(el) {
+  for (const a of document.getAnimations()) if (a.id === "glide") a.finish();
+  const rows = [...document.querySelectorAll(".dayrow")], tops = rows.map((row) => row.getBoundingClientRect().top), box = el.getBoundingClientRect();
+  const base = rows.filter((row) => row.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).length - 1;
+  const heights = rows.map((row, i) => (i === base ? box.top : tops[i + 1] ?? row.getBoundingClientRect().bottom) - tops[i]);
+  const others = movers().map((node) => {
+    const top = node.getBoundingClientRect().top, held = getComputedStyle(node).position === "sticky", first = Boolean(node.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);
+    if (!held) return { node, first, row: rows.indexOf(node) };
+    node.style.position = "relative";
+    const free = node.getBoundingClientRect().top; // where it would be if it didn't stick
+    node.style.position = "";
+    return { node, first, row: -1, top, free, sticks: parseFloat(getComputedStyle(node).top) || 0 };
+  });
+  return { el, rows, base, heights, others, tall: (tops[base + 1] ?? box.bottom) - box.top, y: box.top, at: base, to: base, speed: 0, time: 0, frame: 0 };
+}
+const PACE = 0.27; // seconds: a single row takes about four times this. The rows are the faster, the more of them are behind the table
+function cross(time) {
+  const c = crossing;
+  if (!c) return;
+  c.frame = 0;
+  if (!c.el.isConnected || c.el.hidden) { crossing = null; return; }
+  const passed = Math.min(0.05, Math.max(0.001, (time - c.time) / 1000)), far = c.at - c.to;
+  c.time = time;
+  if (calm.matches) c.at = c.to;
+  else { // a spring that never swings over
+    const k = 2 / PACE, x = k * passed, fade = 1 / (1 + x + 0.48 * x * x + 0.235 * x ** 3), push = (c.speed + k * far) * passed;
+    c.speed = (c.speed - k * push) * fade;
+    c.at = c.to + (far + push) * fade;
+    if (Math.abs(c.at - c.to) < 0.004 && Math.abs(c.speed) < 0.05) { c.at = c.to; c.speed = 0; }
+  }
+  // A row first goes behind the table, with those on its side closing up, and then comes out on the other side, where the others make room. So there is never a gap.
+  const up = c.at > c.base, part = (i) => Math.min(1, Math.max(0, up ? c.at - i + 1 : i - c.at)); // how far row i is on its way, from 0 to 1
+  const total = (share) => c.heights.reduce((sum, height, i) => sum + (up ? i > c.base : i <= c.base) * height * share(part(i)), 0) * (up ? -1 : 1);
+  const leaves = total((p) => Math.min(1, 2 * p)), comes = total((p) => Math.max(0, 2 * p - 1)), over = up ? comes : leaves, under = up ? leaves : comes; // the shift over and under the table
+  for (const { node, row, first, top, free, sticks } of c.others) {
+    let by = first ? over : under;
+    if (row >= 0 && first !== up && part(row) >= 0.5) by = up ? over - c.tall : under + c.tall;
+    if (top != null) by = Math.max(sticks, free + by) - top;
+    node.style.translate = by ? `0 ${by.toFixed(2)}px` : "";
+  }
+  if (c.at !== c.to) c.frame = requestAnimationFrame(cross);
+}
+function restSoon() {
+  clearTimeout(resting);
+  resting = setTimeout(() => { if (touching || crossing?.frame) restSoon(); else settleRows(); }, 150);
+}
+/** Gives the shifted rows their places on the page. */
+function settleRows() {
+  const c = crossing;
+  if (!c) return;
+  crossing = null;
+  cancelAnimationFrame(c.frame);
+  clearTimeout(resting);
+  for (const { node } of c.others) node.style.translate = "";
+  if (!c.el.isConnected || c.el.hidden) return;
+  const is = c.el.getBoundingClientRect().top, y = Math.abs(is - tableTop) < 1 ? tableTop : is;
+  tableTop = y; // scrolling rounds to whole pixels, which would add up over many days
+  setSlack("--high", 0); setSlack("--low", 0);
+  sortRows(c.el, openIndex());
+  hold(c.el, y, true);
+}
+document.addEventListener("scroll", (e) => { if (crossing && e.target !== crossing.el) restSoon(); }, { capture: true, passive: true }); // the page is being scrolled
+let tableTop = NaN, settling, touching = false;
 /** Takes the added room away once the hand is off the table. */
 function settleSoon() {
   clearTimeout(settling);
   settling = setTimeout(() => {
-    if (touching) return settleSoon();
+    if (touching || crossing) return settleSoon();
     if (slack["--high"] || slack["--low"]) glide([...movers(), ...($("hours") ? [$("hours")] : [])], () => { setSlack("--high", 0); setSlack("--low", 0); });
   }, 700);
 }
-document.addEventListener("touchstart", (e) => {
-  touching = true;
-  swiped = Boolean(e.target.closest?.("#hours"));
-  if (swiped) for (const a of document.getAnimations()) if (a.id === "glide") a.finish(); // nothing around the table may still move while it slides
-}, { capture: true, passive: true });
-for (const type of ["wheel", "keydown"]) document.addEventListener(type, () => { swiped = false; }, { capture: true, passive: true });
+document.addEventListener("touchstart", () => { touching = true; }, { capture: true, passive: true });
 for (const type of ["touchend", "touchcancel"]) document.addEventListener(type, (e) => { touching = e.touches.length > 0; }, { capture: true, passive: true });
 /** Scrolls the page so that `el` is around the middle of the room under the altitude bar, with `least` px free above it. */
 function center(el, least = 0) {
@@ -915,6 +972,7 @@ function center(el, least = 0) {
 }
 /** A tap on a day opens it, or closes it when it is open. The table comes to the middle of the screen, with days above and below it, and a closed day too. */
 function toggleDay(day) {
+  settleRows();
   const table = $("hours"), row = document.querySelector(`[data-day="${day}"]`).closest(".dayrow");
   hand = null;
   glide(movers(), () => {
@@ -932,7 +990,7 @@ function toggleDay(day) {
   }, [], 550);
   if (!table.hidden && !calm.matches) table.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 550 });
 }
-addEventListener("resize", () => { const el = $("hours"); if (el && !el.hidden) { fitTail(el); goTo(el, openIndex()); } });
+addEventListener("resize", () => { settleRows(); const el = $("hours"); if (el && !el.hidden) { fitTail(el); goTo(el, openIndex()); } });
 function drawTheme() {
   const light = document.documentElement.dataset.theme === "light";
   $("theme").innerHTML = icon(light ? "moon" : "sun");

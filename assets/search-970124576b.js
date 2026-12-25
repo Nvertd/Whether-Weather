@@ -17,7 +17,7 @@ export function startSearch(box, choose) {
   let map = null; // comes the first time that the page opens, because its coasts are a large file
   const getMap = async () => {
     try {
-      const { startMap } = await import("./worldmap-7ac8e6418e.js");
+      const { startMap } = await import("./worldmap-654704341b.js");
       map ??= startMap(box.querySelector(".worldmap"), all);
       list();
     } catch (error) { console.warn(error); } // the list works without it
@@ -62,7 +62,20 @@ export function startSearch(box, choose) {
     pane().scrollTop += same.getBoundingClientRect().y - y;
     same.focus({ preventScroll: true });
   }
-  input.addEventListener("input", list);
+  const fine = matchMedia("(hover: hover) and (pointer: fine)"), wideEnough = matchMedia("(min-width: 900px)");
+  /** On a phone the search box goes to the top of the screen, so that the map and the results have the room above the keyboard. */
+  function toTop() {
+    if (fine.matches || wideEnough.matches) return;
+    box.classList.add("typing"); // makes room under a short list
+    const label = input.parentElement, by = label.getBoundingClientRect().top - parseFloat(getComputedStyle(label).scrollMarginTop);
+    if (Math.abs(by) > 1) pane().scrollTop += by;
+  }
+  input.addEventListener("focus", () => {
+    toTop();
+    visualViewport?.addEventListener("resize", () => { if (document.activeElement === input) toTop(); }, { once: true }); // the keyboard has come up
+  });
+  input.addEventListener("blur", () => { if (!input.value) box.classList.remove("typing"); });
+  input.addEventListener("input", () => { list(); toTop(); });
   input.addEventListener("keydown", (e) => {
     if (e.key === "Enter") found.querySelector("[data-resort]")?.click();
   });
@@ -80,5 +93,5 @@ export function startSearch(box, choose) {
     if (pick) choose(pick.dataset.resort); else if (e.target.closest("[data-back]")) choose();
   });
   addEventListener("keydown", (e) => { if (e.key === "Escape" && !box.hidden) choose(); });
-  return { /** `back`: there is a resort to go back to. */ open(back) { box.querySelector("[data-back]").hidden = !back; input.value = ""; pins = readPins(); list(); if (matchMedia("(hover: hover) and (pointer: fine)").matches) input.focus({ preventScroll: true }); /* on a phone the keyboard would cover the map */ if (!map) getMap(); } };
+  return { /** `back`: there is a resort to go back to. */ open(back) { box.querySelector("[data-back]").hidden = !back; input.value = ""; box.classList.remove("typing"); pins = readPins(); list(); if (fine.matches) input.focus({ preventScroll: true }); /* on a phone the keyboard would cover the map */ if (!map) getMap(); } };
 }
