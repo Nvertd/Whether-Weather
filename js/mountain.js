@@ -155,10 +155,10 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
     return { group, skin, size: 0.85 };
   })();
 
-  /* The lines from the labels to their spots: flat strips that face the viewer, as far away as the spot and a bit nearer at the label. */
+  /* The lines from the labels to their spots: flat strips that face the viewer, as far away as the spot and much nearer at the label. */
   const LIFT = 150; // drawn this much nearer, so that trees and bumps at a spot don't cut its line
   const strips = new T.Mesh(new T.BufferGeometry(), new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: T.DoubleSide }));
-  const LEAN = 600; // how much nearer the label's end is, so that the slope in front of a spot in view doesn't cut its line
+  const LEAN = 3500; // how much nearer the label's end is, so that no slope between the two cuts the line to a spot in view, however the mountain is turned
   strips.frustumCulled = false;
   scene.add(strips);
   const paint = { pin: new T.Color(), rim: new T.Color(), white: new T.Color("#fff") };

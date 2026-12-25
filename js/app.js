@@ -204,6 +204,11 @@ function sayWhen(ms, words) {
 }
 /** The button at the top of the screen, while the Now tab shows a later time. */
 function showBack() { $("back").classList.toggle("on", Boolean(state.hour) && state.tab === "now" && !lifts.open); }
+/** On phones that button starts over the upper right corner of the slider's box, above the credits, and stays at the top of the screen once the page is scrolled past it (.backbar in style.css). */
+function placeBack() {
+  const slider = mountain.querySelector(".time").getBoundingClientRect(), OVER = 37; // room for the credits and their info button
+  if (slider.height) document.querySelector(".backbar").style.setProperty("--backat", `${Math.round(slider.top - $("app").getBoundingClientRect().top - $("back").offsetHeight - OVER)}px`);
+}
 $("back").addEventListener("click", () => { showHour(0); $("time").focus({ preventScroll: true }); });
 /** Fills the slider under the 3D view. */
 function fillTime(ahead) {
@@ -265,6 +270,7 @@ mountain.innerHTML = `<div class="title"><h2 class="sr">The mountain</h2>${info(
     <div class="slide"><input type="range" id="time" min="0" step="1" value="0" aria-label="Hour"><div class="ticks" aria-hidden="true"></div></div>
     <div class="segment spans" role="group" aria-label="Time span of the slider">${Object.entries(SPANS).map(([hours, name]) => `<button data-span="${hours}">${name}</button>`).join("")}</div>
   </div>`;
+new ResizeObserver(placeBack).observe(mountain);
 let moving = false; // a drag sends more changes than the screen can draw
 mountain.querySelector("#time").addEventListener("input", () => {
   if (moving) return;
@@ -470,10 +476,10 @@ function groundPart(band) {
     const points = hours.filter((h) => h.time.slice(11, 13) === hours[at].time.slice(11, 13) && h.depth != null)
       .map((h) => {
         const day = h.time.slice(0, 10), here = h === hours[at];
-        return { v: depthIn(h.depth), here, day, label: here ? (isNow ? "Now" : fmt(day, { weekday: "short", day: "numeric" })) : fmt(day, { weekday: "short" }) === "Mon" && Math.abs(Date.parse(day) - Date.parse(shownDay)) > 1.5 * 864e5 ? fmt(day, { day: "numeric", month: "short" }) : "",
+        return { v: depthIn(h.depth), here, day, label: here ? (isNow ? "Now" : fmt(day, { weekday: "short", day: "numeric" })) : fmt(day, { weekday: "short" }) === "Mon" && Math.abs(Date.parse(day) - Date.parse(shownDay)) > (phone.matches ? 3.5 : 1.5) * 864e5 ? fmt(day, { day: "numeric", month: "short" }) : "",
           tip: `${fmt(day, { weekday: "short", day: "numeric", month: "short" })}: about ${deep(h.depth)} ${unit("snow")}${h.time > now && !(here && isNow) ? " expected" : ""}` };
       });
-    chart = `<figure><figcaption>Depth, past week and next two</figcaption>${depthChart(points, points.findIndex((p) => p.day === today), points.findIndex((p) => p.here))}</figure>`;
+    chart = `<figure><figcaption>Depth, past week and next two</figcaption>${depthChart(points, points.findIndex((p) => p.day === today), points.findIndex((p) => p.here), phone.matches ? Math.max(200, innerWidth - 136) : 520)}</figure>`;
   }
   return `<section class="ground" aria-label="Snow on the ground">
     <h2>Snow in the ${isNow ? "last 24 hours" : "24 hours before"}</h2>
@@ -483,9 +489,9 @@ function groundPart(band) {
       ${s.surface ? `<div><h3>${s.surface.label}</h3><p class="muted">${s.surface.why.replace("#", snowAmount(s.surface.cm ?? 0))}${s.surface.thin ? ` Less than ${snowAmount(20)} of natural snow lies on the ground.` : ""}</p></div>`
         : "<p class=\"muted\">The season’s past weather didn’t load, so there is no depth estimate. Refresh to try again.</p>"}
     </div>
-    <h3>Snow over the past</h3>
-    <dl class="fell">${fell}</dl>
-    ${chart}
+    <div class="snowpast"><div><h3>${phone.matches ? "Past snow" : "Snow over the past"}</h3>
+    <dl class="fell">${fell}</dl></div>
+    ${chart}</div>
     ${rainPart(band, at)}
   </section>`;
 }
@@ -1152,7 +1158,7 @@ document.addEventListener("keydown", (event) => {
   closeNotes();
   openSpans(false);
 });
-phone.addEventListener("change", () => { openMenu(false); openSpans(false); });
+phone.addEventListener("change", () => { openMenu(false); openSpans(false); if (state.view && document.querySelector(".ground")) refreshNow(); });
 openSpans(false);
 $("app").addEventListener("click", (event) => {
   if (event.target.closest("#again")) return load(true);
