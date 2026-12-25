@@ -14,7 +14,7 @@ import { keepFiles } from "./saving.js";
 import { tempColor, windColor, tempInk, windInk, UV } from "./scales.js";
 import { CHOICES, units, setUnit, unit, deg, metres, roughly, roughNumber, far, farNumber, farUnit, windNumber, snowAmount, rainAmount, snowNumber, rainNumber, depthIn, deep, clock, hourName } from "./units.js";
 import { moonEvents, moonHeight, moonPhase, sunAt, sunPath } from "./moon.js";
-import { loadLifts, factsOf, sourceOf } from "./lifts.js";
+import { loadLifts, unknownLifts, sourceOf } from "./lifts.js";
 import { liftPanel, liftCard, liftTag, liftTimes, showing, LIFT_COLORS } from "./liftview.js";
 import { wheelSideways } from "./wheel.js";
 import { ring, skyCircle, moonFace, phaseName, rainBars, typeBar, typeNumber, typeUnit, fallWords, depthChart } from "./gfx.js";
@@ -313,7 +313,7 @@ function unfold(open) {
 let model = null; // the running 3D view
 
 /* ---- Lift status ---- */
-const lifts = { open: false, data: null, error: null, busy: false, picked: null };
+const lifts = { open: false, data: null, others: new Map(), error: null, busy: false, picked: null };
 const liftBox = document.createElement("section");
 liftBox.className = "lifts";
 liftBox.setAttribute("aria-label", "Lift status");
@@ -323,12 +323,16 @@ function momentWords(iso) {
   const ms = Date.parse(iso), time = hereAt(ms), day = time.slice(0, 10);
   return zoned(ms, `${day === localTime(undefined).slice(0, 10) ? "" : `${fmt(day, { weekday: "short", day: "numeric", month: "short" })}, `}${clock(time)}`);
 }
+const RUNS = new Set(["OPERATING", "CLOSING", "OPERATION_SLOWED"]);
 /** The lifts with their live status. Without a sync every status is unknown, and the lasting facts still show. */
 function liftList() {
-  const list = lifts.data?.lifts ?? factsOf(resort).map((l) => ({ ...l, status: "UNKNOWN", open: null, close: null, comment: "", updatedAt: null }));
-  const time = localTime(resort.timezone).slice(11);
-  return list.map((l) => showing(l, time));
+  const own = lifts.data?.lifts ?? unknownLifts(resort), had = new Set(own.map((l) => l.id)), near = neighbors();
+  const list = [...own.map((l) => (near.length ? { ...l, of: resort.name } : l)), ...near.flatMap((r) => (lifts.others.get(r.id) ?? unknownLifts(r)).filter((l) => !had.has(l.id)).map((l) => ({ ...l, of: r.name })))];
+  const now = localTime(resort.timezone);
+  return list.map((l) => showing(l, now, l.updatedAt && localTime(resort.timezone, new Date(l.updatedAt))));
 }
+/** The linked resorts whose lifts show too: those on the same mountain, while their areas are in color. */
+const neighbors = () => (resort.linked && visible.linked ? RESORTS.filter((r) => r.linked === resort.linked && r.id !== resort.id && r.lifts) : []);
 function drawLifts() {
   if (!resort.lifts) { liftBox.innerHTML = `<h2>Lift status</h2>${notHere("lift")}`; return; }
   const list = liftList(), focus = document.activeElement?.closest?.("[data-lift]"), where = focus?.closest(".lifts, .ltags, .liftcard");
@@ -340,7 +344,9 @@ function drawLifts() {
   tags.innerHTML = list.map(liftTag).join("");
   card.hidden = !chosen;
   if (chosen) card.innerHTML = liftCard(chosen, hourThere);
-  model?.setLifts(list.map((l, i) => ({ ...l, color: LIFT_COLORS[l.status], dashed: l.status === "UNKNOWN", tag: tags.children[i] })), lifts.picked);
+  // Two lifts can share a line in the model: one that runs is drawn last
+  const lines = list.map((l, i) => ({ ...l, color: LIFT_COLORS[l.status], dashed: l.status === "UNKNOWN", tag: tags.children[i] }));
+  model?.setLifts(lines.sort((a, b) => RUNS.has(a.status) - RUNS.has(b.status)), lifts.picked);
   if (where) (where.querySelector(`[data-lift="${focus.dataset.lift}"]`) ?? $("lifts")).focus({ preventScroll: true });
 }
 const KEEP = 15 * 60e3; // how long a status still counts when the lift map can't be reached
@@ -352,6 +358,7 @@ async function syncLifts() {
     lifts.error = error;
     if (lifts.data && Date.now() - Date.parse(lifts.data.syncedAt) > KEEP) lifts.data = null;
   }
+  await Promise.all(neighbors().map(async (r) => { lifts.others.set(r.id, await loadLifts(r).then((d) => d.lifts, () => null)); }));
   lifts.busy = false;
   drawLifts();
 }
@@ -372,7 +379,7 @@ function showLifts(open) {
   drawLifts();
   model?.openLifts(open);
 }
-const pickLift = (id) => { lifts.picked = id === lifts.picked ? null : id; drawLifts(); };
+const pickLift = (id) => { lifts.picked = String(id) === String(lifts.picked) ? null : id; drawLifts(); };
 mountain.querySelector(".scene").addEventListener("lift", (e) => pickLift(e.detail));
 setInterval(syncLifts, 61e3);
 document.addEventListener("visibilitychange", syncLifts);
@@ -1321,14 +1328,16 @@ $("app").addEventListener("click", (event) => {
   if (event.target.closest(".viewmenu")) return openMenu(!menuOpen());
   if (event.target.closest(".reset")) return model?.resetLifts();
   const lift = event.target.closest("[data-lift]");
-  if (lift) return pickLift(lift.dataset.lift ? +lift.dataset.lift : null);
+  if (lift) return pickLift(liftList().find((l) => String(l.id) === lift.dataset.lift)?.id ?? null);
   const choice = event.target.closest("[data-set]");
   if (choice) {
     const { set, value } = choice.dataset;
     visible[set] = value || !visible[set];
     save(`view:${set}`, value || (visible[set] ? "on" : "off"));
     drawSwitches();
-    return showParts();
+    showParts();
+    if (set === "linked") { drawLifts(); syncLifts(); }
+    return;
   }
   const names = event.target.closest(".hours :is([data-names], th[scope=row])");
   if (names) return toggleNames(names.closest(".hours"));

@@ -20,6 +20,15 @@ export default {
   pictures: { dark: "resorts/hasuike/dark.webp", light: "resorts/hasuike/light.webp" }, // of the shared mountain, with the areas of the others gray
   report: "https://www.shigakogen.gr.jp/ski-info-jpn.html",
   cams: "https://www.shigakogen.gr.jp/live/index.html",
+  // Lengths and ride times come with the status. A lift that is faster than 2.6 m/s lets go of the cable in the stations.
+  // The gondola joins Hasuike and Giant, so both have it.
+  lifts: {
+    source: "shigakogen", id: "hasuike",
+    list: [
+      { id: "7", name: "Hasuike", type: "chair", seats: 3, grip: "detachable", length: 421, ride: 2 },
+      { id: "12", name: "Yama-no-Eki Gondola", type: "gondola", seats: 8, grip: "detachable", length: 402, ride: 4 },
+    ],
+  },
   station: { source: "jma", id: "42121", name: "Kusatsu", word: "town", m: 1224 }, // the nearest with rain, snow, wind and temperature, on the other side of the ridge
   done: { pictures: 95 },
 };

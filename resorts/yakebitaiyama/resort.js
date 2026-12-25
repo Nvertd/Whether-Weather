@@ -20,6 +20,17 @@ export default {
   pictures: { dark: "resorts/yakebitaiyama/dark.webp", light: "resorts/yakebitaiyama/light.webp" }, // of the shared mountain, with the areas of the others gray
   report: "https://www.princehotels.co.jp/ski/shiga/winter/",
   cams: "https://www.shigakogen.gr.jp/live/index.html",
+  // Lengths and ride times come with the status. A lift that is faster than 2.6 m/s lets go of the cable in the stations.
+  lifts: {
+    source: "shigakogen", id: "yakebitaiyama",
+    list: [
+      { id: "36", name: "Gondola 1", type: "gondola", seats: 8, grip: "detachable", length: 1925, ride: 5 },
+      { id: "37", name: "Gondola 2", type: "gondola", seats: 6, grip: "detachable", length: 2121, ride: 7 },
+      { id: "39", name: "Yakebitai 2", type: "chair", seats: 4, grip: "detachable", length: 992, ride: 4 },
+      { id: "40", name: "Yakebitai 3", type: "chair", seats: 4, grip: "detachable", length: 1031, ride: 4 },
+      { id: "45", name: "Yakebitai 4", type: "chair", seats: 2, grip: "fixed", length: 956, ride: 7 },
+    ],
+  },
   station: { source: "jma", id: "42121", name: "Kusatsu", word: "town", m: 1224 }, // the nearest with rain, snow, wind and temperature, on the other side of the ridge
   done: { pictures: 95 },
 };

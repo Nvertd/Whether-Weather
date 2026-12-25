@@ -1,9 +1,11 @@
 // Finding resorts, and which of them belong together.
-import { AREAS } from "./resorts-2bb6882126.js";
+import { AREAS } from "./resorts-7b0dd5857f.js";
 
 /** Lower case, without accents, hyphens and spaces, so that "happoone" and "Happo-One" are the same. */
 const plain = (text) => text.normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 const wordsOf = (query) => query.split(/\s+/).map(plain).filter(Boolean);
+/** Puts the resorts that are linked with a found one right after it, also those that don't match themselves. */
+const together = (found, list) => [...new Set(found.flatMap((r) => (r.linked ? [r, ...found.filter((o) => o.linked === r.linked), ...list.filter((o) => o.linked === r.linked)] : [r])))];
 /** How well a text holds all the words. `how`: 2 when each one starts a word of it, 1 when it only holds them, 0 when it doesn't. `at`: how many letters stand before the match. */
 function fit(words, text) {
   const parts = text.split(/[^\p{L}\p{M}\p{N}]+/u).map(plain), all = parts.join("");
@@ -13,10 +15,10 @@ function fit(words, text) {
 }
 /** The resorts that hold every word of the query in their name, place, area or other names. The best come first: by the area's name,
     then where the words start a word (in the name, then elsewhere), then where they are only inside of one. Among those, the match that
-    is nearer to the front of the name comes first, also between the resorts of one area. Equal ones keep their order. */
+    is nearer to the front of the name comes first, also between the resorts of one area. Equal ones keep their order. Linked resorts always come together. */
 export function findResorts(query, list) {
   const words = wordsOf(query);
-  if (!words.length) return list;
+  if (!words.length) return together(list, list);
   const rank = (r) => {
     const area = r.area ? fit(words, r.area) : { how: 0 }, called = r.area && !area.how ? fit(words, `${r.area} ${AREAS[r.area] ?? ""}`) : { how: 0 };
     const name = fit(words, r.name), rest = fit(words, `${r.name} ${r.place} ${r.also ?? ""} ${r.area ?? ""} ${AREAS[r.area] ?? ""}`);
@@ -28,7 +30,7 @@ export function findResorts(query, list) {
     return name.how === 2 ? [4, name.at] : rest.how === 2 ? [5, part < 0 ? 9 : part] : name.how ? [6, name.at] : [7, part < 0 ? 9 : part];
   };
   const before = (a, b) => { const i = a.findIndex((v, n) => v !== b[n]); return i < 0 ? 0 : a[i] - b[i]; };
-  return list.map((r) => [rank(r), r]).filter(([n]) => n).sort((a, b) => before(a[0], b[0])).map(([, r]) => r);
+  return together(list.map((r) => [rank(r), r]).filter(([n]) => n).sort((a, b) => before(a[0], b[0])).map(([, r]) => r), list);
 }
 /** The texts with the letters that a query matches in <mark>. A word is only marked in the first text that holds it, at the start of a word if it can. */
 export function markMatches(query, ...texts) {

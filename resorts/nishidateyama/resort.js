@@ -21,6 +21,15 @@ export default {
   pictures: { dark: "resorts/nishidateyama/dark.webp", light: "resorts/nishidateyama/light.webp" }, // of the shared mountain, with the areas of the others gray
   report: "https://www.shigakogen.gr.jp/ski-info-jpn.html",
   cams: "https://www.shigakogen.gr.jp/live/index.html",
+  // Lengths and ride times come with the status. A lift that is faster than 2.6 m/s lets go of the cable in the stations.
+  lifts: {
+    source: "shigakogen", id: "nishitateyma",
+    list: [
+      { id: "17", name: "Nishidateyama Quad", type: "chair", seats: 4, grip: "detachable", length: 603, ride: 3 },
+      { id: "18", name: "Hoodie Quad", type: "chair", seats: 4, grip: "detachable", length: 787, ride: 3 },
+      { id: "19", name: "Nishidateyama 2", type: "chair", seats: 3, grip: "fixed", length: 237, ride: 2 },
+    ],
+  },
   station: { source: "jma", id: "42121", name: "Kusatsu", word: "town", m: 1224 }, // the nearest with rain, snow, wind and temperature, on the other side of the ridge
   done: { pictures: 95 },
 };

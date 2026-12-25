@@ -21,6 +21,17 @@ export default {
   pictures: { dark: "resorts/kumanoyu/dark.webp", light: "resorts/kumanoyu/light.webp" }, // of the shared mountain, with the areas of the others gray
   report: "https://www.kumanoyu.co.jp/lift/",
   cams: "https://www.kumanoyu.co.jp/lift/",
+  // Lengths and ride times come with the status. A lift that is faster than 2.6 m/s lets go of the cable in the stations.
+  lifts: {
+    source: "shigakogen", id: "kumanoyu",
+    list: [
+      { id: "60", name: "Kumanoyu 1", type: "chair", seats: 2, grip: "fixed", length: 329, ride: 3 },
+      { id: "61", name: "Kumanoyu 2A", type: "chair", seats: 2, grip: "fixed", length: 905, ride: 8 },
+      { id: "62", name: "Kumanoyu 2B", type: "chair", seats: 2, grip: "fixed", length: 905, ride: 8 },
+      { id: "64", name: "Kumanoyu 3", type: "chair", seats: 4, grip: "detachable", length: 910, ride: 4 },
+      { id: "65", name: "Kumanoyu 4", type: "chair", seats: 2, grip: "fixed", length: 704, ride: 6 },
+    ],
+  },
   station: { source: "jma", id: "42121", name: "Kusatsu", word: "town", m: 1224 }, // the nearest with rain, snow, wind and temperature, on the other side of the ridge
   done: { pictures: 95 },
 };

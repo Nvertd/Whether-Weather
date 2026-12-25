@@ -20,6 +20,13 @@ export default {
   pictures: { dark: "resorts/sun-valley/dark.webp", light: "resorts/sun-valley/light.webp" }, // of the shared mountain, with the areas of the others gray
   report: "https://www.shigakogen.gr.jp/ski-info-jpn.html",
   cams: "https://www.shigakogen.gr.jp/live/index.html",
+  // Lengths and ride times come with the status. A lift that is faster than 2.6 m/s lets go of the cable in the stations.
+  lifts: {
+    source: "shigakogen", id: "sunvalley",
+    list: [
+      { id: "1", name: "Hosaka Quad", type: "chair", seats: 4, grip: "detachable", length: 518, ride: 3 },
+    ],
+  },
   station: { source: "jma", id: "42121", name: "Kusatsu", word: "town", m: 1224 }, // the nearest with rain, snow, wind and temperature, on the other side of the ridge
   done: { pictures: 95 },
 };

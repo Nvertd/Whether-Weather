@@ -4,6 +4,7 @@
 import * as T from "./three-60d70deb82.js";
 import { windColor } from "./scales-c15625e41a.js";
 import { readModel } from "./pack-a146277cbe.js";
+import { LIFT_COLORS } from "./liftview-c6fa4524e7.js";
 
 const COLORS = {
   dark: { sky: "#e6eefb", ground: "#4a4d55" },
@@ -67,6 +68,18 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
   /* The snow line and the freezing level are drawn on the ground itself, in the shader. The cut sides of the model have none, and neither have slopes that face away from the first viewpoint, so that no line runs round the back. */
   const FRONT = new T.Vector3(1, 0, 0), AWAY = 0.32; // FRONT is where the first view looks from
   const lines = { uFront: { value: FRONT }, uSnow: { value: -1e6 }, uZero: { value: -1e6 }, uSnowColor: { value: new T.Color() }, uZeroColor: { value: new T.Color() } };
+  /* On a mountain that several linked resorts share, the parts of the others can turn gray. `own` tells for each cell of the model's grid whether it belongs to this resort. */
+  const { areas } = extras, others = { uOwn: { value: null }, uCells: { value: null }, uGray: { value: 0 }, uFaint: { value: [0, 0] } }; // uFaint: how much of its light the gray keeps, and how much it gets
+  if (areas) {
+    const own = new Uint8Array(areas.wide * areas.high), mine = areas.ids.indexOf(resort.id);
+    for (let i = 0, at = 0; i < areas.cells.length; i += 2) own.fill(areas.cells[i + 1] === mine ? 255 : 0, at, at += areas.cells[i]);
+    const map = new T.DataTexture(own, areas.wide, areas.high, T.RedFormat);
+    map.magFilter = map.minFilter = T.LinearFilter;
+    map.unpackAlignment = 1; // its rows can have any length
+    map.needsUpdate = true;
+    others.uOwn.value = map;
+    others.uCells.value = [areas.x, areas.z, areas.wide * areas.step, areas.high * areas.step];
+  }
   const drawn = new Set();
   const lifting = { uLifts: { value: 0 } }; // 1 in the lift view, which has no such lines
   for (const name of ["terrain", "base", "runs", "trees"]) {
@@ -74,13 +87,14 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
       if (!o.isMesh) return;
       if (drawn.has(o.material)) return;
       drawn.add(o.material);
-      o.material.customProgramCacheKey = () => name;
+      o.material.customProgramCacheKey = () => `${name}${areas ? " shared" : ""}`;
       o.material.onBeforeCompile = (s) => {
-        Object.assign(s.uniforms, lines, lifting);
+        Object.assign(s.uniforms, lines, lifting, areas && others);
         s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vSpot;")
           .replace("#include <begin_vertex>", "#include <begin_vertex>\nvSpot = (modelMatrix * vec4(position, 1.0)).xyz;");
-        s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vSpot; uniform vec3 uFront; uniform float uSnow, uZero; uniform vec3 uSnowColor, uZeroColor; uniform float uLifts;")
+        s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vSpot; uniform vec3 uFront; uniform float uSnow, uZero; uniform vec3 uSnowColor, uZeroColor; uniform float uLifts;${areas ? " uniform sampler2D uOwn; uniform vec4 uCells; uniform float uGray; uniform vec2 uFaint;" : ""}`)
           .replace("#include <opaque_fragment>", `#include <opaque_fragment>
+            ${areas ? "gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(dot(gl_FragColor.rgb, vec3(0.3, 0.59, 0.11)) * uFaint.x + uFaint.y), uGray * (1.0 - smoothstep(0.4, 0.6, texture2D(uOwn, (vSpot.xz - uCells.xy) / uCells.zw).r)));" : ""}
             vec3 bare = gl_FragColor.rgb;
             float px = max(fwidth(vSpot.y), 0.001);
             float a = abs(vSpot.y - uZero) / px, b = abs(vSpot.y - uSnow) / px;
@@ -251,7 +265,7 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
   };
   disc.path.frustumCulled = false;
   for (const o of Object.values(disc)) { o.visible = false; scene.add(o); }
-  const shown = { wind: true, labels: true, sun: false, lines: true };
+  const shown = { wind: true, labels: true, sun: false, lines: true, others: false };
   let sky = null;
   /* The lifts. Their view opens from 0 to 1: the weather goes, the mountain grows, and each lift gets the color of its status, from the bottom up. */
   let amount = 0, lifted = false, moving = 0;
@@ -285,6 +299,15 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
       parts.set(name, { skin, points: wayOf(node) });
     }
     return parts.get(name);
+  }
+  /** The lifts that have no live status: gray, and fainter in the parts of other resorts while those are gray. */
+  function paintLifts() {
+    for (const [name, { userData: { area } }] of nodes) {
+      const other = area && area !== resort.id;
+      if (resort.lifts && !other) continue;
+      partOf(name).skin?.color.set(LIFT_COLORS.UNKNOWN);
+      if (other && others.uGray.value) partOf(name).skin?.color.multiplyScalar(others.uFaint.value[0]).addScalar(others.uFaint.value[1]);
+    }
   }
   const ropes = new T.Mesh(new T.BufferGeometry(), new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }));
   ropes.frustumCulled = false;
@@ -777,7 +800,10 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
     camera.updateMatrixWorld(); // turning has moved it, and the places on the screen are worked out before the picture
     if (strips.visible) drawLines();
     drawRopes();
-    if (amount < 1) place2d(); else turnCompass();
+    if (amount < 1) place2d(); else {
+      turnCompass();
+      for (const { plate, dots } of Object.values(tags)) plate.visible = dots.visible = false; // without motion, place2d never sees them fade
+    }
     renderer.render(scene, camera);
     if (ropes.visible) placeNames();
   }
@@ -897,10 +923,12 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
       const next = () => { draw(); if (performance.now() < end) requestAnimationFrame(next); };
       next();
     },
-    /** Shows or hides the wind arrow, its label, the sun, and the snow and 0° lines: show({ labels: false }). */
+    /** Shows or hides the wind arrow, its label, the sun, and the snow and 0° lines, and turns the parts of linked resorts gray (`others`): show({ labels: false }). */
     show(change) {
       const { sun: had } = shown;
       Object.assign(shown, change);
+      others.uGray.value = shown.others ? 0 : 1;
+      paintLifts();
       arrow.group.visible = blowing && shown.wind && amount < 0.4;
       box.classList.toggle("nowind", !(shown.wind && shown.labels));
       showLines();
@@ -912,6 +940,8 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
     theme(name) {
       const c = COLORS[name];
       themed = name; tint();
+      others.uFaint.value = name === "light" ? [0.3, 0.36] : [0.12, 0.03];
+      paintLifts();
       const css = getComputedStyle(document.documentElement);
       paint.pin.set(css.getPropertyValue("--pin").trim()); paint.rim.set(css.getPropertyValue("--bg").trim());
       const color = css.getPropertyValue("--sun").trim();

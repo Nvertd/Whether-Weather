@@ -20,6 +20,21 @@ export default {
 
   pictures: { dark: "resorts/hakuba-norikura/dark.webp", light: "resorts/hakuba-norikura/light.webp" }, // of the shared mountain, with the areas of the others gray
   report: "https://www.hakunori.com/en/",
+  // Lengths: surfsnow.jp/guide/htm/r0010gc1.htm; it has none for Alps 11, so that one is measured on the map. The ones called high-speed let go of the cable.
+  lifts: {
+    source: "gelandemap", area: 226, page: "https://www.hakubavalley.com/en/weather_en/detail_norikura_en/",
+    list: [
+      { id: 679, name: "Alps 1", type: "chair", seats: 2, grip: "fixed", length: 720 },
+      { id: 690, name: "Alps 3", type: "chair", seats: 2, grip: "detachable", length: 1080 },
+      { id: 691, name: "Alps 4", type: "chair", seats: 2, grip: "fixed", length: 683 },
+      { id: 189, name: "Alps 5", type: "chair", seats: 2, grip: "detachable", length: 1126 },
+      { id: 190, name: "Alps 6", type: "chair", seats: 2, grip: "detachable", length: 780 },
+      { id: 192, name: "Alps 8", type: "chair", seats: 2, grip: "fixed", length: 524 },
+      { id: 193, name: "Alps 9", type: "chair", seats: 2, grip: "fixed", length: 721 },
+      { id: 194, name: "Alps 10", type: "chair", seats: 2, grip: "fixed", length: 449 },
+      { id: 3076, name: "Alps 11", type: "chair", seats: 2, grip: "fixed", length: 1192, measured: true },
+    ],
+  },
   station: { source: "jma", id: "48141", archive: "a0396", name: "Hakuba village", word: "village", m: 701 },
   done: { pictures: 95 },
 };

@@ -1,6 +1,7 @@
 // The change log, newest first: { version, date, text }. Small changes that nobody would miss are left out.
 // Every release adds its entry here (test/changes.test.js checks the order).
 export const CHANGES = [
+  [96, "2026-12-25", "Lift status for all of Hakuba Valley and Shiga Kogen, with hours, lengths and ride times. While linked areas are in color, their lifts show too. A lift that a resort still lists as running after its hours counts as finished"],
   [95, "2026-12-25", "On a shared mountain, the areas of the other resorts are gray until you turn on their colors. The button for it is a half filled mountain, at the top of the tools and always in sight"],
   [94, "2026-12-25", "Every resort of Hakuba Valley and Shiga Kogen has its 3D view and satellite picture. Linked resorts share one mountain: a button turns the areas of the others gray, and the search shows them together with a link between them"],
   [93, "2026-12-25", "3D view, satellite picture and mountain shape for four more resorts: Hakuba Goryu, Hakuba47, Hakuba Iwatake and Tsugaike"],

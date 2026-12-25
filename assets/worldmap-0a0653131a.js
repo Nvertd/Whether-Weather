@@ -1,8 +1,8 @@
 // The map on the resort page: a world without an edge that zooms smoothly. js/spread.js says where the marks stand at each zoom level.
 // When that changes, they glide to their new places. Thin lines tie the resorts of an open area to its name.
 import { SIZE, TOP, BOTTOM, LAND, BORDERS } from "./world-ac48c5b23e.js";
-import { icon } from "./icons-5f0a3edfa0.js";
-import { nameFor } from "./areas-ea619fd72a.js";
+import { icon } from "./icons-af728f6ca7.js";
+import { nameFor } from "./areas-5ebcf88ff6.js";
 import { bounds, layout, unitsOf } from "./spread-d0fa998131.js";
 import { startRelief } from "./relief-21d94c0503.js";
 

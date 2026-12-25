@@ -40,9 +40,9 @@ export const PARTS = [
   { name: "Pictures shown while the model loads", asked: 66, until: "an empty box", open: (r) => (!r.model ? null : !r.pictures ? ["`pictures`"] : [...files(r.pictures.dark, r.pictures.light), ...redo(r, "pictures", Math.max(66, r.done?.view ?? 0))]) },
   { name: "Lift status and facts", asked: 55, until: "“Unavailable for now”", open: (r) => {
     if (!r.lifts) return null;
-    const list = r.lifts.list, all = r.model && !files(r.model).length ? json(r.model).parts.filter((p) => p.extras?.bottom_m != null).map((p) => p.name) : null, named = list.flatMap((l) => l.parts ?? [l.name]);
+    const list = r.lifts.list, all = r.model && !files(r.model).length ? json(r.model).parts.filter((p) => p.extras?.bottom_m != null && (p.extras.area ?? r.id) === r.id).map((p) => p.name) : null, named = list.flatMap((l) => l.parts ?? [l.name]);
     return [...list.flatMap((l) => lacks(l, "id", "type", "seats", "grip", "length").map((key) => `${key} of ${l.name}`)),
-      ...(all ? [...named.filter((n) => !all.includes(n)).map((n) => `${n} in the model`), ...all.filter((n) => !named.includes(n)).map((n) => `${n} in the list of lifts`)] : [])];
+      ...(all ? [...named.filter((n) => !json(r.model).parts.some((p) => p.name === n)).map((n) => `${n} in the model`), ...all.filter((n) => !named.includes(n)).map((n) => `${n} in the list of lifts`)] : [])];
   } },
   { name: "Live cameras", asked: 57, until: "“Unavailable for now”", open: (r) => (!r.streams ? null : [...lacks(r, "cams"), ...(r.streams.every((c, i) => c.id && c.name && c.m >= (r.streams[i - 1]?.m ?? 0)) ? [] : ["`streams`: id, name and altitude, from the lowest to the highest"])]) },
   { name: "Satellite picture", asked: 34, until: "“Unavailable for now”", open: (r) => {

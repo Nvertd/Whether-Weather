@@ -31,6 +31,16 @@ export default {
   },
 
   report: "https://sanosaka.jp/",
+  // Lengths and how the cable holds the chairs: skiresort.com, except Pair 5, which is measured on the map (418 m; 370 m there).
+  lifts: {
+    source: "gelandemap", area: 231, page: "https://www.hakubavalley.com/en/weather_en/detail_sanosaka_en/",
+    list: [
+      { id: 675, name: "Quad 2", type: "chair", seats: 4, grip: "detachable", length: 980 },
+      { id: 676, name: "Quad 3", type: "chair", seats: 4, grip: "detachable", length: 875 },
+      { id: 677, name: "Pair 5", type: "chair", seats: 2, grip: "fixed", length: 418, measured: true },
+      { id: 678, name: "Pair 6", type: "chair", seats: 2, grip: "fixed", length: 516 },
+    ],
+  },
   station: { source: "jma", id: "48141", archive: "a0396", name: "Hakuba village", word: "village", m: 701 },
   done: { view: 94, pictures: 94 },
 };

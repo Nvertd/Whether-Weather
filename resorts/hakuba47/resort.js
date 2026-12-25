@@ -20,6 +20,17 @@ export default {
 
   pictures: { dark: "resorts/hakuba47/dark.webp", light: "resorts/hakuba47/light.webp" }, // of the shared mountain, with the areas of the others gray
   report: "https://www.hakuba47.co.jp/winter/en/",
+  // Lengths: surfsnow.jp/guide/htm/r0061gc1.htm. How the cable holds the chairs: skiresort.com.
+  lifts: {
+    source: "gelandemap", area: 252, page: "https://www.hakubavalley.com/en/weather_en/detail_hakuba47_en/",
+    list: [
+      { id: 3, name: "47 Line 8 Gondola", type: "gondola", seats: 8, grip: "detachable", length: 1456 },
+      { id: 4, name: "47 Line A/B", type: "chair", seats: 2, grip: "fixed", length: 595 },
+      { id: 5, name: "47 Line C", type: "chair", seats: 4, grip: "detachable", length: 1228 },
+      { id: 6, name: "47 Line D", type: "chair", seats: 2, grip: "fixed", length: 993 },
+      { id: 7, name: "47 Line E", type: "chair", seats: 2, grip: "detachable", length: 1036 },
+    ],
+  },
   station: { source: "jma", id: "48141", archive: "a0396", name: "Hakuba village", word: "village", m: 701 },
   done: { pictures: 95 },
 };

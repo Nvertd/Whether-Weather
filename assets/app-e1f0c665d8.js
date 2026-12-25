@@ -1,21 +1,21 @@
 import "./taps-22ce17e157.js"; // first, so that it sees a click before the others
 import { pane } from "./pane-46d902dbb2.js";
-import { RESORTS } from "./resorts-2bb6882126.js";
+import { RESORTS } from "./resorts-7b0dd5857f.js";
 import { loadForecast, loadSeason, loadSpread, loadRecorded, addDays } from "./api-dfaa6cbcac.js";
-import { CHANGES } from "./changes-60a61da0bb.js";
+import { CHANGES } from "./changes-15655f0e79.js";
 import { localTime, momentOf as momentIn, offsetName, sameClock, zoneCode } from "./zones-0a0b4f3398.js";
 import { build, recordedHour, snowAt, amounts, mainType, parts, allParts, steps, DAY_ENDS } from "./model-b0ceb1bd77.js";
 import { reachAt } from "./temperature-cd81f47c1e.js";
-import { icon, sky, notHere } from "./icons-5f0a3edfa0.js";
-import { startSearch } from "./search-8c3d0f3e70.js";
+import { icon, sky, notHere } from "./icons-af728f6ca7.js";
+import { startSearch } from "./search-5829cfce1d.js";
 import { load as loadPacked } from "./pack-a146277cbe.js";
 import { about } from "./about-b216331eec.js";
 import { keepFiles } from "./saving-ab4c956d64.js";
 import { tempColor, windColor, tempInk, windInk, UV } from "./scales-c15625e41a.js";
 import { CHOICES, units, setUnit, unit, deg, metres, roughly, roughNumber, far, farNumber, farUnit, windNumber, snowAmount, rainAmount, snowNumber, rainNumber, depthIn, deep, clock, hourName } from "./units-1275b4359a.js";
 import { moonEvents, moonHeight, moonPhase, sunAt, sunPath } from "./moon-492f299088.js";
-import { loadLifts, factsOf, sourceOf } from "./lifts-c7a5a354ff.js";
-import { liftPanel, liftCard, liftTag, liftTimes, showing, LIFT_COLORS } from "./liftview-76c2ab1cb7.js";
+import { loadLifts, unknownLifts, sourceOf } from "./lifts-d8b2ee32e1.js";
+import { liftPanel, liftCard, liftTag, liftTimes, showing, LIFT_COLORS } from "./liftview-c6fa4524e7.js";
 import { wheelSideways } from "./wheel-b3f22357da.js";
 import { ring, skyCircle, moonFace, phaseName, rainBars, typeBar, typeNumber, typeUnit, fallWords, depthChart } from "./gfx-8ea3602fc9.js";
 
@@ -278,6 +278,7 @@ mountain.innerHTML = `<div class="title"><h2 class="sr">The mountain</h2>${info(
     <div class="liftsync" role="status"></div><div class="ltags"></div><div class="liftcard" hidden></div>
     <button class="reset" aria-label="Reset the view" inert>${icon("reset")}Reset</button>
     <div class="views" hidden>
+      ${resort.linked ? `<button class="iconbtn linkbtn" role="switch" data-set="linked" data-value="" aria-label="Linked areas in color">${icon("halfpeak")}</button>` : ""}
       <button class="iconbtn viewmenu" aria-expanded="false" aria-controls="viewbody" aria-label="View options">${icon("tune")}</button><div class="viewbody" id="viewbody">
       ${options("wind", "Wind", "wind", "radio", [["wind", "all", "Arrow and label"], ["wind", "arrows", "Arrow only"], ["wind", "off", "Off"]])}
       <button class="iconbtn partbtn" role="switch" data-set="lines" data-value="" aria-label="0° and snow line">${icon("levels")}<span>0° and snow line</span></button>
@@ -312,7 +313,7 @@ function unfold(open) {
 let model = null; // the running 3D view
 
 /* ---- Lift status ---- */
-const lifts = { open: false, data: null, error: null, busy: false, picked: null };
+const lifts = { open: false, data: null, others: new Map(), error: null, busy: false, picked: null };
 const liftBox = document.createElement("section");
 liftBox.className = "lifts";
 liftBox.setAttribute("aria-label", "Lift status");
@@ -322,12 +323,16 @@ function momentWords(iso) {
   const ms = Date.parse(iso), time = hereAt(ms), day = time.slice(0, 10);
   return zoned(ms, `${day === localTime(undefined).slice(0, 10) ? "" : `${fmt(day, { weekday: "short", day: "numeric", month: "short" })}, `}${clock(time)}`);
 }
+const RUNS = new Set(["OPERATING", "CLOSING", "OPERATION_SLOWED"]);
 /** The lifts with their live status. Without a sync every status is unknown, and the lasting facts still show. */
 function liftList() {
-  const list = lifts.data?.lifts ?? factsOf(resort).map((l) => ({ ...l, status: "UNKNOWN", open: null, close: null, comment: "", updatedAt: null }));
-  const time = localTime(resort.timezone).slice(11);
-  return list.map((l) => showing(l, time));
+  const own = lifts.data?.lifts ?? unknownLifts(resort), had = new Set(own.map((l) => l.id)), near = neighbors();
+  const list = [...own.map((l) => (near.length ? { ...l, of: resort.name } : l)), ...near.flatMap((r) => (lifts.others.get(r.id) ?? unknownLifts(r)).filter((l) => !had.has(l.id)).map((l) => ({ ...l, of: r.name })))];
+  const now = localTime(resort.timezone);
+  return list.map((l) => showing(l, now, l.updatedAt && localTime(resort.timezone, new Date(l.updatedAt))));
 }
+/** The linked resorts whose lifts show too: those on the same mountain, while their areas are in color. */
+const neighbors = () => (resort.linked && visible.linked ? RESORTS.filter((r) => r.linked === resort.linked && r.id !== resort.id && r.lifts) : []);
 function drawLifts() {
   if (!resort.lifts) { liftBox.innerHTML = `<h2>Lift status</h2>${notHere("lift")}`; return; }
   const list = liftList(), focus = document.activeElement?.closest?.("[data-lift]"), where = focus?.closest(".lifts, .ltags, .liftcard");
@@ -339,7 +344,9 @@ function drawLifts() {
   tags.innerHTML = list.map(liftTag).join("");
   card.hidden = !chosen;
   if (chosen) card.innerHTML = liftCard(chosen, hourThere);
-  model?.setLifts(list.map((l, i) => ({ ...l, color: LIFT_COLORS[l.status], dashed: l.status === "UNKNOWN", tag: tags.children[i] })), lifts.picked);
+  // Two lifts can share a line in the model: one that runs is drawn last
+  const lines = list.map((l, i) => ({ ...l, color: LIFT_COLORS[l.status], dashed: l.status === "UNKNOWN", tag: tags.children[i] }));
+  model?.setLifts(lines.sort((a, b) => RUNS.has(a.status) - RUNS.has(b.status)), lifts.picked);
   if (where) (where.querySelector(`[data-lift="${focus.dataset.lift}"]`) ?? $("lifts")).focus({ preventScroll: true });
 }
 const KEEP = 15 * 60e3; // how long a status still counts when the lift map can't be reached
@@ -351,6 +358,7 @@ async function syncLifts() {
     lifts.error = error;
     if (lifts.data && Date.now() - Date.parse(lifts.data.syncedAt) > KEEP) lifts.data = null;
   }
+  await Promise.all(neighbors().map(async (r) => { lifts.others.set(r.id, await loadLifts(r).then((d) => d.lifts, () => null)); }));
   lifts.busy = false;
   drawLifts();
 }
@@ -371,17 +379,17 @@ function showLifts(open) {
   drawLifts();
   model?.openLifts(open);
 }
-const pickLift = (id) => { lifts.picked = id === lifts.picked ? null : id; drawLifts(); };
+const pickLift = (id) => { lifts.picked = String(id) === String(lifts.picked) ? null : id; drawLifts(); };
 mountain.querySelector(".scene").addEventListener("lift", (e) => pickLift(e.detail));
 setInterval(syncLifts, 61e3);
 document.addEventListener("visibilitychange", syncLifts);
 // What the person chose to see in it.
-const visible = { wind: ["arrows", "off"].find((v) => v === read("view:wind")) ?? "all", sun: (read("view:sun") ?? read("view:bodies")) === "on", lines: read("view:lines") !== "off" };
+const visible = { wind: ["arrows", "off"].find((v) => v === read("view:wind")) ?? "all", sun: (read("view:sun") ?? read("view:bodies")) === "on", lines: read("view:lines") !== "off", linked: read("view:linked") === "on" };
 function drawSwitches() {
   for (const b of mountain.querySelectorAll("[data-set]")) b.setAttribute("aria-checked", b.dataset.value ? visible[b.dataset.set] === b.dataset.value : visible[b.dataset.set]);
   mountain.querySelector('[data-options="wind"]').classList.toggle("on", visible.wind !== "off");
 }
-const showParts = () => model?.show({ wind: visible.wind !== "off", labels: visible.wind === "all", sun: visible.sun, lines: visible.lines });
+const showParts = () => model?.show({ wind: visible.wind !== "off", labels: visible.wind === "all", sun: visible.sun, lines: visible.lines, others: visible.linked });
 drawSwitches();
 
 /** The sun at the hour shown, and right now when that is now. */
@@ -459,7 +467,7 @@ async function startModel() {
     const file = loadPacked(resort.model); // at the same time as the program
     file.catch(() => {}); // startMountain tells
     import("./three-60d70deb82.js"); // mountain.js asks for it, but only once it is here itself
-    const { startMountain } = await import("./mountain-5d31c790a5.js");
+    const { startMountain } = await import("./mountain-b0afd2466c.js");
     await file.catch(() => {});
     await Promise.race([forecastShown, new Promise((go) => setTimeout(go, 4000))]); // building takes a slow phone a second, and the numbers come first
     return startMountain(scene, resort, file, { step: say, plain });
@@ -702,7 +710,7 @@ async function camsAhead() {
   if (navigator.connection?.saveData) return; // then only when they are asked for
   await Promise.all([forecastShown, modelDone]);
   try {
-    const { camsTab } = await import("./cams-ccef35dd8a.js");
+    const { camsTab } = await import("./cams-e4720139e6.js");
     cams ??= camsTab(resort, zoned);
     cams.ahead();
   } catch (error) { console.warn(error); } // opening the tab tries again
@@ -711,7 +719,7 @@ async function showCams() {
   if (cams) return cams.show($("app"));
   $("app").innerHTML = '<p class="notice">Loading the cameras…</p>';
   try {
-    const { camsTab } = await import("./cams-ccef35dd8a.js");
+    const { camsTab } = await import("./cams-e4720139e6.js");
     cams ??= camsTab(resort, zoned);
   } catch { $("app").innerHTML = '<p class="notice bad">The cameras didn’t load. Reload the page to try again.</p>'; return; }
   if (state.tab === "cams" && !state.searching) cams.show($("app"));
@@ -1295,7 +1303,7 @@ function openSpans(open) {
 }
 const menuOpen = () => mountain.querySelector(".views").classList.contains("open");
 document.addEventListener("click", (event) => {
-  if (menuOpen()) { if (event.target.closest(".views")) return; openMenu(false); }
+  if (menuOpen()) { if (event.target.closest(".viewbody, .viewmenu")) return; openMenu(false); }
   closeNotes(event.target.closest(".info"));
   if (!event.target.closest(".spans")) openSpans(false);
 });
@@ -1320,14 +1328,16 @@ $("app").addEventListener("click", (event) => {
   if (event.target.closest(".viewmenu")) return openMenu(!menuOpen());
   if (event.target.closest(".reset")) return model?.resetLifts();
   const lift = event.target.closest("[data-lift]");
-  if (lift) return pickLift(lift.dataset.lift ? +lift.dataset.lift : null);
+  if (lift) return pickLift(liftList().find((l) => String(l.id) === lift.dataset.lift)?.id ?? null);
   const choice = event.target.closest("[data-set]");
   if (choice) {
     const { set, value } = choice.dataset;
     visible[set] = value || !visible[set];
     save(`view:${set}`, value || (visible[set] ? "on" : "off"));
     drawSwitches();
-    return showParts();
+    showParts();
+    if (set === "linked") { drawLifts(); syncLifts(); }
+    return;
   }
   const names = event.target.closest(".hours :is([data-names], th[scope=row])");
   if (names) return toggleNames(names.closest(".hours"));

@@ -30,6 +30,17 @@ export default {
   },
 
   report: "https://jiigatake.com/gelande/",
+  // Lengths: surfsnow.jp/guide/htm/r0857gc1.htm; the escalator is measured on the map. Left out: a small tow for children, without any published facts.
+  lifts: {
+    source: "gelandemap", area: 234, page: "https://www.hakubavalley.com/en/weather_en/detail_jiigatake_en/",
+    list: [
+      { id: 670, name: "Pair 1", type: "chair", seats: 2, grip: "fixed", length: 541 },
+      { id: 671, name: "Pair 2", type: "chair", seats: 2, grip: "fixed", length: 851 },
+      { id: 672, name: "Pair 3", type: "chair", seats: 2, grip: "fixed", length: 669 },
+      { id: 673, name: "Pair 4", type: "chair", seats: 2, grip: "fixed", length: 544 },
+      { id: 4237, name: "Snow escalator", type: "carpet", seats: 1, grip: "fixed", length: 37, measured: true, parts: [] },
+    ],
+  },
   station: { source: "jma", id: "48191", name: "Omachi", word: "city", m: 783 },
   done: { view: 94, pictures: 94 },
 };

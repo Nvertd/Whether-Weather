@@ -20,6 +20,14 @@ export default {
   pictures: { dark: "resorts/terakoya/dark.webp", light: "resorts/terakoya/light.webp" }, // of the shared mountain, with the areas of the others gray
   report: "https://www.shigakogen.gr.jp/ski-info-jpn.html",
   cams: "https://www.shigakogen.gr.jp/live/index.html",
+  // Lengths and ride times come with the status. A lift that is faster than 2.6 m/s lets go of the cable in the stations.
+  lifts: {
+    source: "shigakogen", id: "terakoya",
+    list: [
+      { id: "33", name: "Terakoya Quad", type: "chair", seats: 4, grip: "detachable", length: 725, ride: 3 },
+      { id: "34", name: "Terakoya 1", type: "chair", seats: 2, grip: "fixed", length: 394, ride: 4 },
+    ],
+  },
   station: { source: "jma", id: "42121", name: "Kusatsu", word: "town", m: 1224 }, // the nearest with rain, snow, wind and temperature, on the other side of the ridge
   done: { pictures: 95 },
 };

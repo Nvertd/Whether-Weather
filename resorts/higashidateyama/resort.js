@@ -20,6 +20,13 @@ export default {
   pictures: { dark: "resorts/higashidateyama/dark.webp", light: "resorts/higashidateyama/light.webp" }, // of the shared mountain, with the areas of the others gray
   report: "https://www.shigakogen.gr.jp/ski-info-jpn.html",
   cams: "https://www.shigakogen.gr.jp/live/index.html",
+  // Lengths and ride times come with the status. A lift that is faster than 2.6 m/s lets go of the cable in the stations.
+  lifts: {
+    source: "shigakogen", id: "higashitateyama",
+    list: [
+      { id: "16", name: "Higashidateyama Gondola", type: "gondola", seats: 4, grip: "detachable", length: 1384, ride: 6 },
+    ],
+  },
   station: { source: "jma", id: "42121", name: "Kusatsu", word: "town", m: 1224 }, // the nearest with rain, snow, wind and temperature, on the other side of the ridge
   done: { pictures: 95 },
 };

@@ -22,6 +22,19 @@ export default {
   pictures: { dark: "resorts/yokoteyama/dark.webp", light: "resorts/yokoteyama/light.webp" }, // of the shared mountain, with the areas of the others gray
   report: "https://yokoteyama2307.com/",
   cams: "https://yokoteyama2307.com/live_camera/",
+  // Lengths and ride times come with the status. A lift that is faster than 2.6 m/s lets go of the cable in the stations.
+  lifts: {
+    source: "shigakogen", id: "yokoteyama-shibutoge",
+    list: [
+      { id: "67", name: "Sky Lift 1 (A)", type: "chair", seats: 2, grip: "fixed", length: 1122, ride: 9, parts: ["Sky Lift 1"] },
+      { id: "68", name: "Sky Lift 1 (B)", type: "chair", seats: 2, grip: "fixed", length: 1122, ride: 9, parts: ["Sky Lift 1"] },
+      { id: "69", name: "Sky Lift 2", type: "chair", seats: 3, grip: "detachable", length: 1103, ride: 5 },
+      { id: "70", name: "Sky Lift 3", type: "chair", seats: 2, grip: "fixed", length: 409, ride: 3 },
+      { id: "71", name: "Yokoteyama 4", type: "chair", seats: 2, grip: "fixed", length: 359, ride: 3 },
+      { id: "72", name: "Yokoteyama 5", type: "chair", seats: 1, grip: "fixed", length: 391, ride: 4 },
+      { id: "73", name: "Yokoteyama 6", type: "chair", seats: 1, grip: "fixed", length: 616, ride: 6 },
+    ],
+  },
   station: { source: "jma", id: "42121", name: "Kusatsu", word: "town", m: 1224 }, // the nearest with rain, snow, wind and temperature, on the other side of the ridge
   done: { pictures: 95 },
 };

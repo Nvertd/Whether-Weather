@@ -31,6 +31,17 @@ export default {
 
   report: "https://www.kashimayari.net/snow/",
   cams: "https://www.kashimayari.net/snow/fields/#cams",
+  // Lengths and how the cable holds the chairs: skiresort.com, which numbers the lifts in another way. They agree with the map to within 7%.
+  lifts: {
+    source: "gelandemap", area: 232, page: "https://www.hakubavalley.com/en/weather_en/detail_kashimayari_en/",
+    list: [
+      { id: 276, name: "Quad 1", type: "chair", seats: 4, grip: "fixed", length: 940 },
+      { id: 277, name: "Pair 2", type: "chair", seats: 2, grip: "fixed", length: 350 },
+      { id: 279, name: "Pair 5", type: "chair", seats: 2, grip: "fixed", length: 600 },
+      { id: 280, name: "Quad 6", type: "chair", seats: 4, grip: "fixed", length: 960 },
+      { id: 281, name: "Pair 7", type: "chair", seats: 2, grip: "fixed", length: 280 },
+    ],
+  },
   station: { source: "jma", id: "48191", name: "Omachi", word: "city", m: 783 },
   done: { view: 94, pictures: 94 },
 };

@@ -7,11 +7,16 @@ export const address = ({ area }) => `https://gelandemap.com/api/public/external
 export const EVERY = 60e3; // ms: the feed itself is renewed once a minute
 export const CREDIT = "gelandemap, with yukiyama’s data";
 
-const COMMENTS = { "営業期間外": "Closed for this part of the season" };
+const COMMENTS = {
+  "営業期間外": "Closed for this part of the season", "今季営業終了　Season Closed": "Closed for the season", "Opening Delayed": "Opening delayed", "本日クローズ": "Closed today",
+  "ゴンドラが運休の際に運行いたします": "Runs when the gondola doesn’t", "輸送用リフト": "For getting up and down the mountain", "初級者向けコース": "Beginner runs",
+  "アルプス第2営業": "Of lifts 2 and 4, lift 2 runs", "アルプス第4営業": "Of lifts 2 and 4, lift 4 runs",
+  "白馬三山が望める絶景のオープンバーンです。": "Open slope with a view of the three Hakuba peaks", "全長約1,000ｍのレーシングコース": "Racing course of about 1,000 m",
+};
 /** The resort's remark in English where it has a known form, otherwise as written. */
 export function remark(text) {
-  const last = /^上り最終(\d{1,2}:\d{2})$/.exec(text), runs = /^コース閉鎖(\d{1,2}:\d{2})$/.exec(text);
-  return last ? `Last ride up ${last[1]}` : runs ? `Runs close ${runs[1]}` : COMMENTS[text] ?? text;
+  const last = /^※?上り最終(\d{1,2})[:：](\d{2})$/.exec(text.normalize("NFKC")), ready = /^\(定刻(\d{1,2}:\d{2})\)準備ができ次第、運行いたします$/.exec(text), runs = /^コース閉鎖(\d{1,2}:\d{2})$/.exec(text);
+  return last ? `Last ride up ${last[1]}:${last[2]}` : ready ? `Starts at ${ready[1]} or when it is ready` : runs ? `Runs close ${runs[1]}` : COMMENTS[text] ?? text;
 }
 const hour = (text) => (/^\d{1,2}:\d{2}$/.test(text ?? "") ? text.padStart(5, "0") : null);
 
@@ -28,9 +33,12 @@ export function read(feed) {
     of(id) {
       const now = feed.lifts[id];
       if (!now) return null;
+      // A remark can stand since last season, so an old one tells from when it is
+      const said = remark(now.comment ?? ""), days = (Date.parse(feed.fetchedAt) - Date.parse(now.updateDate)) / 864e5;
+      const since = /^(Closed|Opening)/.test(said) && days > 60 ? ` (as of ${new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric" }).format(new Date(now.updateDate))})` : "";
       const open = hour(now.startTime), close = hour(now.endTime);
       return {
-        status: now.status, comment: remark(now.comment ?? ""), name_ja: now.name ?? null, updatedAt: now.updateDate ?? null,
+        status: now.status, comment: said + since, name_ja: now.name ?? null, updatedAt: now.updateDate ?? null,
         // Out of season the feed can keep one leftover hour, which says nothing
         open: close ? open : null, close: open ? close : null,
       };

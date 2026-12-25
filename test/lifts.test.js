@@ -55,9 +55,35 @@ test("the site is asked once a minute, and a failure is passed on", async (t) =>
 });
 test("a running lift is closing in the last half hour before its closing time, and only then", async () => {
   const { showing, LIFT_COLORS } = await import("../js/liftview.js");
-  const l = { status: "OPERATING", close: "16:00" };
-  assert.deepEqual(["15:29", "15:30", "16:00", "16:01"].map((t) => showing(l, t).status), ["OPERATING", "CLOSING", "CLOSING", "OPERATING"]);
-  assert.equal(showing({ ...l, status: "SUSPENDED" }, "15:45").status, "SUSPENDED");
-  assert.equal(showing({ ...l, close: null }, "15:45").status, "OPERATING");
+  const l = { status: "OPERATING", open: "08:30", close: "16:00" }, at = (time, changed, lift = l) => showing(lift, `2026-12-25T${time}`, changed).status;
+  assert.deepEqual(["08:30", "15:29", "15:30", "16:00"].map((t) => at(t)), ["OPERATING", "OPERATING", "CLOSING", "CLOSING"]);
+  assert.equal(at("15:45", null, { ...l, status: "SUSPENDED" }), "SUSPENDED");
+  assert.equal(at("23:00", null, { ...l, open: null, close: null }), "OPERATING");
+  // Left as running overnight, unless it was set since
+  assert.deepEqual([at("16:01"), at("23:00", "2026-12-24T11:48"), at("08:29", "2026-12-24T11:48")], ["TODAY_CLOSED", "TODAY_CLOSED", "STANDBY"]);
+  assert.deepEqual([at("16:20", "2026-12-25T16:10"), at("08:10", "2026-12-25T07:50")], ["OPERATING", "OPERATING"]);
   for (const status of Object.keys(STATUS)) assert.match(LIFT_COLORS[status], /^#/);
+});
+
+test("Shiga Kogen's own statuses, and a lift that they leave out", () => {
+  const lift = (id, status, open = "08:30", close = "16:00") => ({ id, status, name: { ja: "x" }, biztime: { open, close } });
+  const feed = [{ rid: "15", lift: [lift("47", 1), lift("48", 2), lift("49", 3), lift("50", 5), lift("51", 9, "00:00", "00:00")] }];
+  const { lifts } = readLifts(RESORTS.find((r) => r.id === "okushiga-kogen"), feed, "");
+  assert.deepEqual(lifts.map((l) => l.status), ["OPERATING", "SUSPENDED", "STANDBY", "OPERATION_TEMPORARILY_SUSPENDED", "UNKNOWN", "SUSPENDED"]);
+  assert.deepEqual([lifts[0].close, lifts[4].close, lifts[0].ride_source], ["16:00", null, "published"]);
+  assert.match(lifts[5].comment, /doesn’t run this winter/);
+  assert.throws(() => readLifts(RESORTS.find((r) => r.id === "okushiga-kogen"), [], ""));
+});
+test("one entry for two lifts, and several for one lift", () => {
+  const now = (status) => ({ status, comment: "", startTime: "08:15", endTime: "16:30", updateDate: "2026-12-24T08:37:00Z" });
+  const { lifts } = readLifts(RESORTS.find((r) => r.id === "hakuba-goryu"), { enabled: true, fetchedAt: "2026-12-25T00:00:00Z", lifts: { 558: now("OPERATING"), 554: now("TODAY_CLOSED"), 840: now("OPERATING"), 839: now("SUSPENDED") } }, "");
+  const of = (name) => lifts.find((l) => l.name === name).status;
+  assert.deepEqual(["Alps 2", "Alps 4", "Toomi Sky Four", "Cosmo Four"].map(of), ["OPERATING", "OPERATING", "OPERATING", "UNKNOWN"]);
+});
+test("remarks in English", () => {
+  assert.equal(remark("※上り最終15：00"), "Last ride up 15:00");
+  assert.equal(remark("(定刻8:10)準備ができ次第、運行いたします"), "Starts at 8:10 or when it is ready");
+});
+test("each lift of a resort has its own id", () => {
+  for (const r of RESORTS) assert.equal(new Set(r.lifts.list.map((l) => l.id)).size, r.lifts.list.length, r.id);
 });

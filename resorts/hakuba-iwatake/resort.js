@@ -31,6 +31,23 @@ export default {
 
   report: "https://iwatake-mountain-resort.com/",
   cams: "https://iwatake.panomax.com/",
+  // Lengths: surfsnow.jp/guide/htm/r0143gc1.htm, and skiresort.com for 3-sen North and Paradise, with how the cable holds the chairs. The gondola of 2024: steep.jp/en/mountains/101574.
+  // Paradise is on the resort's list but not on the map.
+  lifts: {
+    source: "gelandemap", area: 228, page: "https://www.hakubavalley.com/en/weather_en/detail_iwatake_en/",
+    list: [
+      { id: 17, name: "Noah Gondola", type: "gondola", seats: 10, grip: "detachable", length: 2205, ride: 7 },
+      { id: 405, name: "3-sen North", type: "chair", seats: 2, grip: "fixed", length: 684 },
+      { id: 406, name: "4-sen East", type: "chair", seats: 2, grip: "fixed", length: 315 },
+      { id: 681, name: "5-sen South", type: "chair", seats: 4, grip: "detachable", length: 725 },
+      { id: 680, name: "View 2", type: "chair", seats: 2, grip: "fixed", length: 752 },
+      { id: 685, name: "Sawa Lift", type: "chair", seats: 2, grip: "fixed", length: 843 },
+      { id: 687, name: "Kamo 1", type: "chair", seats: 2, grip: "fixed", length: 903 },
+      { id: 688, name: "Rai Pair", type: "chair", seats: 2, grip: "fixed", length: 397 },
+      { id: 689, name: "Chuo Express", type: "chair", seats: 2, grip: "detachable", length: 1652 },
+      { id: 686, name: "Paradise Triple", type: "chair", seats: 3, grip: "fixed", length: 677, parts: [] },
+    ],
+  },
   station: { source: "jma", id: "48141", archive: "a0396", name: "Hakuba village", word: "village", m: 701 },
   done: { view: 93, pictures: 93 },
 };

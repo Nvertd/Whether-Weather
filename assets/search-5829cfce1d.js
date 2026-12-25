@@ -1,8 +1,8 @@
 // The page that finds a resort. It covers the rest of the page while it is open.
-import { RESORTS } from "./resorts-2bb6882126.js";
-import { SOON } from "./soon-d41db62308.js";
-import { areaOf, findResorts, markMatches, oneArea, shared } from "./areas-ea619fd72a.js";
-import { icon } from "./icons-5f0a3edfa0.js";
+import { RESORTS } from "./resorts-7b0dd5857f.js";
+import { SOON } from "./soon-1b7aabac0b.js";
+import { areaOf, findResorts, markMatches, oneArea, shared } from "./areas-5ebcf88ff6.js";
+import { icon } from "./icons-af728f6ca7.js";
 import { pane } from "./pane-46d902dbb2.js";
 
 const KEY = "weather:pins"; // the names of the pinned resorts, first pinned first
@@ -17,7 +17,7 @@ export function startSearch(box, choose) {
   let map = null; // comes the first time that the page opens, because its coasts are a large file
   const getMap = async () => {
     try {
-      const { startMap } = await import("./worldmap-62ce2173d0.js");
+      const { startMap } = await import("./worldmap-0a0653131a.js");
       map ??= startMap(box.querySelector(".worldmap"), all);
       list();
     } catch (error) { console.warn(error); } // the list works without it
@@ -26,12 +26,13 @@ export function startSearch(box, choose) {
   const all = [...RESORTS, ...SOON];
   const names = (name, place, more = "") => { const [a, b] = markMatches(input.value, name, place); return `<span><b>${a}</b><small>${b}${more}</small></span>`; };
   let pins = readPins();
-  const entry = (r) => `<li class="row">${r.id ? `<button class="place" data-resort="${r.id}">${names(r.name, r.place)}${icon("chevron", "go")}</button>` : `<div class="place soon">${names(r.name, r.place)}<em>Not available yet</em></div>`}
+  /** A resort's row. `next` is the row below it: a link joins the two when one can ski between them. */
+  const entry = (r, _, next) => `<li class="row">${r.linked && r.linked === next?.linked ? `<i class="link" title="Linked: you can ski between them">${icon("link")}<span class="sr">Linked with ${next.name}</span></i>` : ""}${r.id ? `<button class="place" data-resort="${r.id}">${names(r.name, r.place)}${icon("chevron", "go")}</button>` : `<div class="place soon">${names(r.name, r.place)}<em>Not available yet</em></div>`}
     <button class="pin" data-pin="${r.name}" aria-pressed="${pins.includes(r.name)}" aria-label="Pin ${r.name}">${icon("pin")}</button></li>`;
   let open; // the names of the areas that are unfolded
   /** An area with its resorts under it. It folds and unfolds. */
   const areaEntry = (name, members, n) => `<li><button class="place area" data-area="${name}" aria-expanded="${open.has(name)}" aria-controls="area${n}">${names(name, shared(areaOf(members[0], all).map((r) => r.place)), `, ${areaOf(members[0], all).length} resorts`)}${icon("chevron", "chev")}</button>
-    <ul id="area${n}" ${open.has(name) ? "" : "hidden"}>${members.map(entry).join("")}</ul></li>`;
+    <ul id="area${n}" ${open.has(name) ? "" : "hidden"}>${members.map((r, i) => entry(r, i, members[i + 1])).join("")}</ul></li>`;
   const asking = () => Boolean(input.value.trim());
   function list() {
     const hits = findResorts(input.value, all), asked = asking();
@@ -49,7 +50,7 @@ export function startSearch(box, choose) {
       done.add(r.area);
       return areaEntry(r.area, hits.filter((o) => o.area === r.area), n);
     });
-    found.innerHTML = (pinned.length ? `<h2>Pinned</h2><ul class="card pinned">${pinned.map(entry).join("")}</ul><h2>All resorts</h2>` : "") + (hits.length ? `<ul class="card">${items.join("")}</ul>` : '<p class="notice">No resort matches your search.</p>');
+    found.innerHTML = (pinned.length ? `<h2>Pinned</h2><ul class="card pinned">${pinned.map((r) => entry(r)).join("")}</ul><h2>All resorts</h2>` : "") + (hits.length ? `<ul class="card">${items.join("")}</ul>` : '<p class="notice">No resort matches your search.</p>');
   }
   /** Pins a resort or takes the pin out. The row under the finger stays where it is. */
   function pin(button) {

@@ -20,6 +20,19 @@ export default {
 
   pictures: { dark: "resorts/okushiga-kogen/dark.webp", light: "resorts/okushiga-kogen/light.webp" }, // of the shared mountain, with the areas of the others gray
   report: "https://okushigakogenresort.com/winter",
+  // Lengths and ride times come with the status. A lift that is faster than 2.6 m/s lets go of the cable in the stations.
+  // Lift 6 isn't in that list. okushigakogenresort.com/winter/ski says that it does not run; its length is measured on the map.
+  lifts: {
+    source: "shigakogen", id: "okushigakogen",
+    list: [
+      { id: "47", name: "Okushiga Gondola", type: "gondola", seats: 8, grip: "detachable", length: 1917, ride: 6 },
+      { id: "48", name: "Okushiga 1", type: "chair", seats: 2, grip: "fixed", length: 824, ride: 9 },
+      { id: "49", name: "Okushiga 2", type: "chair", seats: 2, grip: "detachable", length: 1555, ride: 6 },
+      { id: "50", name: "Okushiga 3", type: "chair", seats: 2, grip: "detachable", length: 527, ride: 2 },
+      { id: "51", name: "Okushiga 4", type: "chair", seats: 2, grip: "fixed", length: 376, ride: 3 },
+      { id: "6", name: "Okushiga 6", type: "chair", seats: 2, grip: "fixed", length: 645, measured: true, without: { status: "SUSPENDED", comment: "The resort says that it doesn’t run this winter" } },
+    ],
+  },
   station: { source: "jma", id: "42121", name: "Kusatsu", word: "town", m: 1224 }, // the nearest with rain, snow, wind and temperature, on the other side of the ridge
   done: { pictures: 95 },
 };

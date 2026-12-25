@@ -1,8 +1,9 @@
 // The lifts of a resort: facts that never change, and their live status. The facts are in the resort's own file, and what reads the
 // status is a source like js/sources/gelandemap.js. Every source gives the same: page, address, EVERY, CREDIT and read. Times are ISO, UTC; opening and closing are the resort's.
 import * as gelandemap from "./sources/gelandemap.js";
+import * as shigakogen from "./sources/shigakogen.js";
 
-const SOURCES = { gelandemap };
+const SOURCES = { gelandemap, shigakogen };
 
 export const STATUS = {
   OPERATING: "Running",
@@ -24,39 +25,46 @@ export const factsOf = ({ lifts }) => lifts.list.map(({ id, name, type, seats, g
   ride_source: ride ? "published" : "estimate",
 }));
 /** Where the status comes from, for the words under the list. */
-export const sourceOf = ({ lifts }) => ({ page: SOURCES[lifts.source].page(lifts), credit: SOURCES[lifts.source].CREDIT });
+export const sourceOf = ({ lifts }) => ({ page: lifts.page ?? SOURCES[lifts.source].page(lifts), credit: SOURCES[lifts.source].CREDIT });
+
+// Which one counts where a source has several entries for one lift, for example one for the day and one for the evening
+const FIRST = ["OPERATING", "OPERATION_SLOWED", "OPERATION_TEMPORARILY_SUSPENDED", "STANDBY", "TODAY_CLOSED", "SUSPENDED"];
+const rank = (live) => (FIRST.indexOf(live.status) + FIRST.length + 1) % (FIRST.length + 1);
+
+/** The lifts before the source has answered: every status is unknown. */
+export const unknownLifts = (resort) => factsOf(resort).map((l) => ({ ...l, status: "UNKNOWN", name_ja: null, comment: "", updatedAt: null, open: null, close: null }));
 
 /** Turns the answer of the source into what the page shows. */
 export function readLifts(resort, answer, syncedAt) {
-  const facts = factsOf(resort), now = SOURCES[resort.lifts.source].read(answer);
-  if (!now || !facts.some(({ id }) => now.of(id))) throw new Error("The lift page has no status to read");
+  const now = SOURCES[resort.lifts.source].read(answer), live = resort.lifts.list.map(({ id, entries = [id] }) => entries.map((n) => now?.of(n)).filter(Boolean).sort((a, b) => rank(a) - rank(b))[0]);
+  if (!live.some(Boolean)) throw new Error("The lift page has no status to read");
   const { of, ...about } = now;
   return {
     syncedAt, ...about,
-    lifts: facts.map((lift) => {
-      const live = of(lift.id), status = Object.hasOwn(STATUS, live?.status ?? "") ? live.status : "UNKNOWN";
-      return { ...lift, name_ja: null, comment: "", updatedAt: null, open: null, close: null, ...live, status };
+    lifts: unknownLifts(resort).map((lift, i) => {
+      const said = live[i] ?? resort.lifts.list[i].without; // what the resort says about a lift that the source leaves out
+      return { ...lift, ...said, status: Object.hasOwn(STATUS, said?.status ?? "") ? said.status : "UNKNOWN" };
     }),
   };
 }
 
-let answer = null, tried = -Infinity;
+const answers = new Map(); // address: { tried, answer }, because linked resorts can share a source
 /**
  * The lifts now. Asks the source at most as often as it is renewed, however often this is called: until then every call gets
  * the same answer, also when that is a failure. Rejects when the source can't be reached or its data can't be read.
  */
-export function loadLifts(resort) {
-  const { address, EVERY } = SOURCES[resort.lifts.source];
-  if (answer && Date.now() - tried < EVERY) return answer;
-  tried = Date.now();
+export async function loadLifts(resort) {
+  const { address, EVERY } = SOURCES[resort.lifts.source], from = address(resort.lifts);
+  if (!(Date.now() - answers.get(from)?.tried < EVERY)) answers.set(from, { tried: Date.now(), answer: ask(from) });
+  const { feed, syncedAt } = await answers.get(from).answer;
+  return readLifts(resort, feed, syncedAt);
+}
+async function ask(from) {
   let timer;
   const late = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("The lift page took too long")), 20e3); });
-  const get = fetch(address(resort.lifts)).then((res) => {
+  const get = fetch(from).then(async (res) => {
     if (!res.ok) throw new Error(`The lift page answered ${res.status}`);
-    return res.json();
+    return { feed: await res.json(), syncedAt: new Date().toISOString() };
   });
-  answer = Promise.race([get, late])
-    .then((feed) => readLifts(resort, feed, new Date().toISOString()))
-    .finally(() => clearTimeout(timer));
-  return answer;
+  try { return await Promise.race([get, late]); } finally { clearTimeout(timer); }
 }

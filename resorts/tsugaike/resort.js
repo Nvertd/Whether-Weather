@@ -33,6 +33,29 @@ export default {
 
   report: "https://www.tsugaike.gr.jp/snow/slopes/",
   cams: "https://www.tsugaike.gr.jp/snow/livecamera/",
+  // Lengths: surfsnow.jp/guide/htm/r0144gc1.htm, for the gondola 4,120 m in all, divided at Shirakaba station as on the map. How the cable holds the chairs: skiresort.com.
+  // Left out: the ropeway to the nature park, and lifts in the feed that the resort no longer lists (Skyliner 1 and 4, Romance 11, Han-no-ki 2).
+  lifts: {
+    source: "gelandemap", area: 227, page: "https://www.hakubavalley.com/en/weather_en/detail_tsugaike_en/",
+    list: [
+      { id: 1213, name: "Eve Gondola, lower part", type: "gondola", seats: 6, grip: "detachable", length: 1070, measured: true, parts: ["Eve Gondola"] },
+      { id: 148, name: "Eve Gondola, upper part", type: "gondola", seats: 6, grip: "detachable", length: 3050, measured: true, parts: ["Eve Gondola"] },
+      { id: 318, name: "Tsuga 2", type: "chair", seats: 2, grip: "fixed", length: 627 },
+      { id: 319, name: "Tsuga 1", type: "chair", seats: 2, grip: "fixed", length: 520, parts: [] },
+      { id: 275, name: "Han-no-ki Express", type: "chair", seats: 2, grip: "detachable", length: 790 },
+      { id: 317, name: "T3", type: "chair", seats: 4, grip: "detachable", length: 1602 },
+      { id: 316, name: "Han-no-ki 1", type: "chair", seats: 4, grip: "detachable", length: 1150 },
+      { id: 315, name: "Shirakaba Quad", type: "chair", seats: 4, grip: "detachable", length: 1201 },
+      { id: 333, name: "Maruyama 1", type: "chair", seats: 4, grip: "detachable", length: 727 },
+      { id: 323, name: "Champion Quad", type: "chair", seats: 4, grip: "detachable", length: 954 },
+      { id: 322, name: "Tsugaike 1", type: "chair", seats: 2, grip: "fixed", length: 436, parts: [] },
+      { id: 314, name: "Karamatsu Express", type: "chair", seats: 2, grip: "detachable", length: 1200 },
+      { id: 321, name: "Central Triple", type: "chair", seats: 3, grip: "detachable", length: 1147 },
+      { id: 330, name: "Skyliner 2", type: "chair", seats: 4, grip: "detachable", length: 876 },
+      { id: 331, name: "Skyliner 3", type: "chair", seats: 4, grip: "detachable", length: 909 },
+      { id: 334, name: "Romance Lift", type: "chair", seats: 2, grip: "fixed", length: 128, parts: [] },
+    ],
+  },
   station: { source: "jma", id: "48141", archive: "a0396", name: "Hakuba village", word: "village", m: 701 },
   done: { view: 93, pictures: 93 },
 };

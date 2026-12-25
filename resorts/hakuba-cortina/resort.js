@@ -20,6 +20,18 @@ export default {
 
   pictures: { dark: "resorts/hakuba-cortina/dark.webp", light: "resorts/hakuba-cortina/light.webp" }, // of the shared mountain, with the areas of the others gray
   report: "https://www.hgp.co.jp/cortina/ski/",
+  // Lengths: surfsnow.jp/guide/htm/r0033gc1.htm. How the cable holds the chairs: skiresort.com.
+  lifts: {
+    source: "gelandemap", area: 251, page: "https://www.hakubavalley.com/en/weather_en/detail_cortina_en/",
+    list: [
+      { id: 117, name: "Cortina 1", type: "chair", seats: 2, grip: "fixed", length: 513 },
+      { id: 118, name: "Cortina 2", type: "chair", seats: 4, grip: "detachable", length: 1093 },
+      { id: 119, name: "Cortina 3", type: "chair", seats: 4, grip: "detachable", length: 800 },
+      { id: 120, name: "Cortina 4", type: "chair", seats: 2, grip: "fixed", length: 698 },
+      { id: 121, name: "Cortina 5", type: "chair", seats: 2, grip: "fixed", length: 651 },
+      { id: 122, name: "Cortina 6", type: "chair", seats: 2, grip: "fixed", length: 724 },
+    ],
+  },
   station: { source: "jma", id: "48141", archive: "a0396", name: "Hakuba village", word: "village", m: 701 },
   done: { pictures: 95 },
 };
