@@ -5,7 +5,6 @@ export const CHOICES = {
   snow: { name: "Snow", options: { cm: "cm", in: "in" } },
   rain: { name: "Rain", options: { mm: "mm", in: "in" } },
   height: { name: "Altitude and distance", options: { m: "m", ft: "ft" } },
-  pressure: { name: "Pressure", options: { hpa: "hPa", inhg: "inHg", mmhg: "mmHg" } },
   clock: { name: "Time", options: { h24: "24-hour", h12: "12-hour" } },
 };
 const KEY = "weather:units";
@@ -54,11 +53,6 @@ export const deep = (cm) => {
   const v = depthIn(cm);
   return cm < 1 ? "0" : String(units.snow === "cm" && v >= 20 ? Math.round(v / 5) * 5 : Math.max(1, Math.round(v)));
 };
-
-export function pressure(hpa) {
-  if (hpa == null) return dash;
-  return units.pressure === "inhg" ? `${(hpa * 0.02953).toFixed(2)} inHg` : units.pressure === "mmhg" ? `${Math.round(hpa * 0.750062)} mmHg` : `${Math.round(hpa)} hPa`;
-}
 
 const twelve = (h) => `${h % 12 || 12}`;
 /** "2026-12-24T17:05" or "17:05" as a time of day. */

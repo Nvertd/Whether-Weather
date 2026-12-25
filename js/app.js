@@ -6,11 +6,11 @@ import { startSearch } from "./search.js";
 import { load as loadPacked } from "./pack.js";
 import { keepFiles } from "./saving.js";
 import { tempColor, windColor, tempInk, windInk, UV } from "./scales.js";
-import { CHOICES, units, setUnit, unit, deg, metres, roughly, roughNumber, far, windNumber, snowAmount, rainAmount, snowNumber, rainNumber, depthIn, deep, pressure, clock, hourName } from "./units.js";
+import { CHOICES, units, setUnit, unit, deg, metres, roughly, roughNumber, far, windNumber, snowAmount, rainAmount, snowNumber, rainNumber, depthIn, deep, clock, hourName } from "./units.js";
 import { moonEvents, moonHeight, moonPhase, sunAt, sunPath } from "./moon.js";
 import { loadLifts, LIFTS, LIFT_PAGE } from "./lifts.js";
 import { liftPanel, liftCard, liftTag, liftTimes, showing, LIFT_COLORS } from "./liftview.js";
-import { ring, skyCircle, moonFace, phaseName, chanceBars, trend, depthChart } from "./gfx.js";
+import { ring, skyCircle, moonFace, phaseName, chanceBars, depthChart } from "./gfx.js";
 
 const resort = RESORTS[0];
 const LOOK_BACK = 4; // hours before now that the hourly view opens on
@@ -59,7 +59,6 @@ const NOTES = {
   get "Freezing level"() { return `The altitude where the air near the ground is ${deg(0)}, worked out from the temperatures at the altitudes shown. It is not the temperature of the soil or the snow. Above it the air is below freezing, and snow can melt below it.`; },
   get Visibility() { return `How far you can see, as one value for the whole resort. It is forecast separately from the fog chance, so the two can disagree. Falling snow and rain shorten it too. Under ${far(200)} you can’t make out the next marker pole.`; },
   "UV index": "How fast the sun burns skin. Snow reflects much of it, so slopes get more than this number.",
-  "Pressure": "Air pressure at sea level. Falling often means bad weather is coming, rising that it clears.",
   "Estimated": "Worked out from this season’s snowfall, warmth and rain at this altitude. Natural snow only.",
 };
 const SURFACES = {
@@ -105,6 +104,14 @@ function sunAndMoon(now, real) {
   };
 }
 
+const tile = (cls, name, picture, text) => `<div class="tile ${cls}"><h3>${name}</h3>${picture}<p>${text}</p></div>`;
+/** The chance of rain or snow from the shown hour on. It goes under the snow. */
+function chancePart(band, at) {
+  const next = band.hours.slice(at, Math.min(lastIndex() + 1, at + 12)), h = next[0];
+  const span = next.length === 12 ? "next 12 hours" : next.length > 1 ? `last ${next.length} hours of the forecast` : "last hour of the forecast";
+  return tile("", `${hint("Chance", NOTES.Chance)} of rain or snow, ${span}`, KEY + chanceBars(next), `${h.chance ?? dash}% ${at === state.view.nowIndex ? "now" : `at ${clock(h.time)}`}, up to ${Math.max(0, ...next.map((x) => x.chance ?? 0))}%`);
+}
+
 function nowPart(n) {
   const { bands, nowIndex, now, sun, today } = state.view, at = shownIndex(), isNow = at === nowIndex;
   const band = bands[n], h = band.hours[at], day = h.time.slice(0, 10), sunny = sun[day];
@@ -115,20 +122,13 @@ function nowPart(n) {
   const viewAt = h.visibility == null ? -1 : views.findIndex(([limit]) => h.visibility < limit);
   const steps = (list, at, color) => `<div class="steps">${list.map((_, i) => `<i class="${i === at ? "at" : ""}"${color ? ` style="--v:${color(i)}"` : ""}></i>`).join("")}</div>`;
 
-  const end = lastIndex() + 1, next = band.hours.slice(at, Math.min(end, at + 12));
-  const span = (hours, full) => (hours < full ? (hours > 1 ? `last ${hours} hours of the forecast` : "last hour of the forecast") : `next ${full} hours`);
-  const air = band.hours.slice(at, Math.min(end, at + 37)).map((x) => ({ v: x.pressure, tip: `${clock(x.time)}: ${pressure(x.pressure)}` }));
-  const later = band.hours[at + 6]?.pressure, change = later - h.pressure;
   const circle = sunny && (isNow ? sunAndMoon(now, Date.now()) : sunAndMoon(h.time, momentOf(h.time)));
-  const tile = (cls, name, picture, text) => `<div class="tile ${cls}"><h3>${name}</h3>${picture}<p>${text}</p></div>`;
 
   return `<section class="tilesec" aria-label="More for this hour">
     <p class="muted">${isNow ? "Now" : timeWords(h.time)} at ${metres(band.m)}, ${band.name} (${band.lift})</p>
     <div class="tiles">
-      ${tile("wide", `${hint("Chance", NOTES.Chance)} of rain or snow, ${span(next.length, 12)}`, KEY + chanceBars(next), `${h.chance ?? dash}% ${isNow ? "now" : `at ${clock(h.time)}`}, up to ${Math.max(0, ...next.map((x) => x.chance ?? 0))}%`)}
       ${tile("sunmoon", "Sun and moon", sunny ? circle.picture : "", sunny ? circle.text : dash)}
       ${tile("", `${icon("cloud")}Cloud cover`, ring(h.cloud), h.cloud == null ? dash : h.cloud < 20 ? "Clear" : h.cloud < 60 ? "Some cloud" : h.cloud < 90 ? "Mostly cloudy" : "Overcast")}
-      ${tile("wide", `${hint("Pressure")}, ${span(air.length - 1, 36)}`, h.pressure == null ? "" : trend(air, 0), h.pressure == null ? dash : `${pressure(h.pressure)}, ${later == null ? "the forecast ends here" : change > 1 ? "rising" : change < -1 ? "falling" : "steady"}`)}
       ${tile("", `${icon("water")}Humidity`, ring(h.rh), `${hint("Dew point")} ${deg(h.dew)}`)}
       <div class="tile pair">
         <div><h3>${hint("Visibility")}</h3>${steps(views, viewAt)}<p>${h.visibility == null ? dash : `${far(h.visibility)}, ${views[viewAt][1].toLowerCase()}`}</p></div>
@@ -459,6 +459,7 @@ function groundPart(band) {
     <h3>Snow over the past</h3>
     <dl class="fell">${fell}</dl>
     ${chart}
+    ${chancePart(band, at)}
   </section>`;
 }
 

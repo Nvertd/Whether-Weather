@@ -59,17 +59,6 @@ export function chanceBars(hours) {
     ${[[100, 10], [50, 45], [0, 80]].map(([v, y]) => `<text x="${left - 5}" y="${y}" class="tiny end">${v}%</text>`).join("")}${bars}`);
 }
 
-/** A line over time with a dot at `now`. Points are { v, tip }. */
-export function trend(points, now) {
-  const W = 320, H = 64, values = points.map((p) => p.v).filter((v) => v != null);
-  if (values.length < 2) return "";
-  const mid = (Math.min(...values) + Math.max(...values)) / 2, half = Math.max(4, (Math.max(...values) - Math.min(...values)) / 2);
-  const step = W / points.length, x = (i) => (i + 0.5) * step, y = (v) => 32 - ((v - mid) / half) * 24;
-  const line = points.map((p, i) => (p.v == null ? "" : `${i ? "L" : "M"}${n1(x(i))} ${n1(y(p.v))}`)).join("");
-  return svg(W, H, `<path d="M${n1(x(now))} 0V${H}" class="grid"/><path d="${line}" class="line"/><circle cx="${n1(x(now))}" cy="${n1(y(points[now].v))}" r="4.500" class="here"/>
-    ${points.map((p, i) => hit(i * step, 0, step, H, p.tip)).join("")}`);
-}
-
 /** Snow depth over days, solid up to `now` and dashed after it, with a dot at `here`. Points are { v, tip, label }. */
 export function depthChart(points, now, here = now) {
   const W = 520, H = 128, left = 40, high = Math.max(10, ...points.map((p) => p.v ?? 0));

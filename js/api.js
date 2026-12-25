@@ -5,7 +5,7 @@ const HOURLY = [
   "temperature_2m", "relative_humidity_2m", "dew_point_2m", "apparent_temperature",
   "precipitation", "precipitation_probability", "weather_code", "cloud_cover", "visibility",
   "wind_speed_10m", "wind_gusts_10m", "wind_direction_10m", "uv_index",
-  "pressure_msl", "is_day",
+  "is_day",
 ];
 export const PAST_DAYS = 7;
 export const FORECAST_DAYS = 14;

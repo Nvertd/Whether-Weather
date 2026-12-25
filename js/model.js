@@ -21,7 +21,7 @@ function readHours(raw, metres) {
       dew: at("dew_point_2m"), feels: at("apparent_temperature"), chance: at("precipitation_probability"),
       code: at("weather_code"), cloud: at("cloud_cover"), visibility: at("visibility"),
       wind: at("wind_speed_10m"), gust: at("wind_gusts_10m"), dir: at("wind_direction_10m"),
-      uv: at("uv_index"), pressure: at("pressure_msl"), day: at("is_day") !== 0,
+      uv: at("uv_index"), day: at("is_day") !== 0,
     };
   });
 }
