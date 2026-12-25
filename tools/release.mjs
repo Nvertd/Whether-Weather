@@ -20,7 +20,7 @@ function add(path) {
   let body = readFileSync(join(root, path));
   const kind = extname(path), here = posix.dirname(path);
   if (kind === ".js" && path !== "vendor/three.js") {
-    body = String(body).replace(/(from |import\()"(\.[^"]+)"/g, (_, word, to) => `${word}"./${add(posix.join(here, to))}"`)
+    body = String(body).replace(/(from |import\(|import )"(\.[^"]+)"/g, (_, word, to) => `${word}"./${add(posix.join(here, to))}"`)
       .replace(/"(models\/[^"]+)"/g, (_, to) => `"assets/${add(to)}"`); // the page asks for these, so they start from its place
   } else if (kind === ".css") body = String(body).replace(/url\((?!"data:)([^)]+)\)/g, (_, to) => `url(${add(posix.join(here, to))})`);
   const name = `${basename(path, kind)}-${createHash("sha256").update(body).digest("hex").slice(0, 10)}${kind}`;

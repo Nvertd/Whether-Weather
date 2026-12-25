@@ -1,6 +1,10 @@
 // The change log, newest first: { version, date, text }. Small changes that nobody would miss are left out.
 // Every release adds its entry here (test/changes.test.js checks the order).
 export const CHANGES = [
+  [58, "2026-12-25", "Buttons on iPhones answer right after scrolling, and a lighter settings window"],
+  [57, "2026-12-25", "Cameras play by themselves, satellite pictures load ahead, and each bar has one number"],
+  [56, "2026-12-25", "Shorter seat counts in the lift list, and circles that fill their box"],
+  [55, "2026-12-25", "One number for each hour in the rain or snow box"],
   [54, "2026-12-25", "Settings menu with this change log, and opened days in the middle of the screen"],
   [53, "2026-12-25", "All times in your device’s time. A tap shows the resort’s"],
   [52, "2026-12-25", "Slide an open day’s table to go on to the next day"],

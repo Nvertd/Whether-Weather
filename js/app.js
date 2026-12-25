@@ -1,3 +1,4 @@
+import "./taps.js"; // first, so that it sees a click before the others
 import { RESORTS } from "./resorts.js";
 import { loadForecast, loadSeason, loadSpread, loadRecorded, addDays } from "./api.js";
 import { CHANGES } from "./changes.js";
@@ -994,8 +995,7 @@ function changeList() {
 const SHEETS = {
   menu: ["Settings", () => `<div class="options">
       <button class="btn option" data-sheet="units">${icon("sliders")}<span>Units</span>${icon("chevron", "more")}</button>
-      <button class="btn option" data-sheet="changes">${icon("history")}<span>Change log</span>${icon("chevron", "more")}</button>
-    </div><p class="build">Version ${version}</p>`],
+    </div><p class="build">Version ${version}<button class="iconbtn" data-sheet="changes" aria-label="Change log">${icon("history")}</button></p>`],
   units: ["Units", () => `<div id="units">${unitList()}</div>`],
   changes: ["Change log", changeList],
 };
@@ -1005,7 +1005,7 @@ function openSheet(name, from) {
   sheet.innerHTML = `<div><h2 id="sheet">${name === "menu" ? "" : `<button class="iconbtn back" data-sheet="menu" aria-label="Back to settings">${icon("chevron")}</button>`}${title}</h2>${inside()}<div class="row"><button class="btn primary" data-close>Close</button></div></div>`;
   if (!sheet.open) sheet.showModal();
   sheet.scrollTop = 0;
-  (from ? sheet.querySelector(`.options [data-sheet="${from}"]`) : sheet).focus({ preventScroll: true });
+  (from ? sheet.querySelector(`[data-sheet="${from}"]`) : sheet).focus({ preventScroll: true });
 }
 $("settings").addEventListener("click", () => openSheet("menu"));
 sheet.addEventListener("click", (event) => {
