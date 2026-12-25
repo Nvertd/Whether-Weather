@@ -1,6 +1,6 @@
 // Small graphics as SVG strings. Every one also has its value in words next to it.
 import { clock, hourName, rainAmount, rainNumber, snowAmount, snowNumber, unit, units } from "./units-1275b4359a.js";
-import { amounts, mainType, parts } from "./model-96aa981dc1.js";
+import { amounts, mainType, parts } from "./model-cd1c5edead.js";
 
 const n1 = (v) => +v.toFixed(1);
 const svg = (w, h, inside, cls = "") => `<svg class="gfx ${cls}" viewBox="0 0 ${w} ${h}" aria-hidden="true">${inside}</svg>`;
@@ -39,12 +39,12 @@ export function skyCircle(daylight, sun, moon, icons) {
   const body = (b, cls, icon) => {
     if (!b) return "";
     const [bx, by] = spot(b.up ? half * (2 * b.part - 1) : half + 2 * (Math.PI - half) * b.part);
-    return `<g class="${cls}${b.up ? "" : " under"}"${b.tip ? ` data-tip="${b.tip}" data-moon="${b.phase}"` : ""} transform="translate(${n1(bx)} ${n1(by)})"><circle r="12"/>${b.tip ? '<circle r="20" class="touch"/>' : ""}${icon.replace("<svg", '<svg x="-9" y="-9" width="18" height="18"')}</g>`;
+    return `<g class="${cls}${b.up ? "" : " under"}" transform="translate(${n1(bx)} ${n1(by)})"><circle r="12"/>${icon.replace("<svg", '<svg x="-9" y="-9" width="18" height="18"')}</g>`;
   };
   return svg(150, 124, `<path d="M${n1(2 * cx - x)} ${n1(y)}A${r} ${r} 0 ${big} 1 ${n1(x)} ${n1(y)}z" class="dayside"/>
     <path d="M${n1(2 * cx - x)} ${n1(y)}A${r} ${r} 0 ${big} 1 ${n1(x)} ${n1(y)}" class="dayarc"/>
     <path d="M${n1(x)} ${n1(y)}A${r} ${r} 0 ${1 - big} 1 ${n1(2 * cx - x)} ${n1(y)}" class="dash"/>
-    <path d="M6 ${n1(y)}H144" class="axis"/>${body(moon, "moon", icons.moon)}${body(sun, "sun", icons.sun)}`, "sky");
+    <path d="M6 ${n1(y)}H144" class="axis"/>${body(moon, "moon", icons.moon)}${body(sun, "sun", icons.sun)}${moon?.tip ? `<circle cx="${cx}" cy="${cy}" r="62" class="hit" data-tip="${moon.tip}" data-moon="${moon.phase}"/>` : ""}`, "sky"); // a tap anywhere on it shows the moon
 }
 
 /** The next hours: a bar for what falls, colored by type, with the amount of its main type on top. Under it the chance, and under a line the hour. */
@@ -82,16 +82,16 @@ export function typeBar(p, of = p.snow + p.mix + p.rain, gone = { snow: 0, mix: 
 }
 
 /** Snow depth over days, solid up to `now` and dashed after it, with a dot at `here`. Points are { v, tip, label }. `W` is about how wide the drawing shows, so that its words keep their size. */
-export function depthChart(points, now, here = now, W = 520) {
-  const H = 128, left = 40, high = Math.max(10, ...points.map((p) => p.v ?? 0));
+export function depthChart(points, now, here = now, W = 520, H = 128) {
+  const low = H - 24, left = 40, high = Math.max(10, ...points.map((p) => p.v ?? 0));
   const round = high > 100 ? 50 : high > 40 ? 20 : 10, top = Math.ceil(high / round) * round;
-  const step = (W - left) / points.length, x = (i) => left + (i + 0.5) * step, y = (v) => 104 - (v / top) * 92;
+  const step = (W - left) / points.length, x = (i) => left + (i + 0.5) * step, y = (v) => low - (v / top) * (low - 12);
   const path = (list, first) => list.map((p, i) => `${i ? "L" : "M"}${n1(x(i + first))} ${n1(y(p.v ?? 0))}`).join("");
   const past = points.slice(0, now + 1), next = points.slice(now);
   return svg(W, H, `<path d="M${left} ${y(top)}H${W}M${left} ${y(top / 2)}H${W}" class="grid"/>
     <text x="${left - 6}" y="${y(top) + 4}" class="tiny end">${top} ${unit("snow")}</text><text x="${left - 6}" y="${y(top / 2) + 4}" class="tiny end">${top / 2}</text>
-    <path d="${path(points, 0)}L${n1(x(points.length - 1))} 104L${n1(x(0))} 104z" class="area"/>
-    <path d="M${left} 104H${W}" class="axis"/><path d="${path(past, 0)}" class="line"/><path d="${path(next, now)}" class="line later"/>
-    <path d="M${n1(x(here))} 8V104" class="grid"/><circle cx="${n1(x(here))}" cy="${n1(y(points[here].v ?? 0))}" r="4.500" class="here"/>
-    ${points.map((p, i) => `${p.label && (i === here || x(i) < W - 12) ? `<text x="${n1(x(i))}" y="122" class="tiny">${p.label}</text>` : ""}${hit(x(i) - step / 2, 0, step, H, p.tip)}`).join("")}`);
+    <path d="${path(points, 0)}L${n1(x(points.length - 1))} ${low}L${n1(x(0))} ${low}z" class="area"/>
+    <path d="M${left} ${low}H${W}" class="axis"/><path d="${path(past, 0)}" class="line"/><path d="${path(next, now)}" class="line later"/>
+    <path d="M${n1(x(here))} 8V${low}" class="grid"/><circle cx="${n1(x(here))}" cy="${n1(y(points[here].v ?? 0))}" r="4.500" class="here"/>
+    ${points.map((p, i) => `${p.label && (i === here || x(i) < W - 12) ? `<text x="${n1(x(i))}" y="${H - 6}" class="tiny">${p.label}</text>` : ""}${hit(x(i) - step / 2, 0, step, H, p.tip)}`).join("")}`);
 }
