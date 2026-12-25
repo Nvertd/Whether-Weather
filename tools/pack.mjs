@@ -1,12 +1,12 @@
-// Makes the small files that the page loads from the full ones:
-//   node tools/pack.mjs models/source/happo-one.glb models/source/happo-one-ground.json models
-// js/pack.js reads them.
+// Makes the small file that the page loads from the full one:
+//   node tools/pack.mjs models/source/happo-one.glb models
+// js/pack.js reads it.
 import { readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 
 const SCALE = 4; // steps in a metre, so a corner moves by 0.13 m at most
-const TURNS = 16, UNIT = 0.5; // directions a tree can face in half a circle, and metres in a step of the ground's height
-const [glb, ground, out] = process.argv.slice(2);
+const TURNS = 16; // directions a tree can face in half a circle
+const [glb, out] = process.argv.slice(2);
 
 /* The mountain */
 const file = readFileSync(glb), long = file.readUInt32LE(12), gltf = JSON.parse(file.subarray(20, 20 + long).toString()), body = file.subarray(28 + long);
@@ -62,11 +62,3 @@ const parts = gltf.nodes.filter((n) => n.mesh != null).map(({ name, mesh, extras
     ...(name === "trees" ? { trees: forest(position) } : inOrder(position, values(indices))) };
 });
 writeFileSync(join(out, basename(glb).replace(/glb$/, "json")), JSON.stringify({ about: "Made by tools/pack.mjs, read by js/pack.js", asset, scale: SCALE, parts }));
-
-/* The ground around it */
-const { grids, units, ...rest } = JSON.parse(readFileSync(ground));
-const packed = grids.map(({ data, ...grid }) => {
-  const h = new Uint16Array(Uint8Array.from(Buffer.from(data, "base64")).buffer), { nx } = grid, at = (i) => Math.round(h[i] / 10 / UNIT);
-  return { ...grid, unit: UNIT, data: Array.from(h, (_, i) => at(i) - (i % nx ? at(i - 1) : 0) - (i >= nx ? at(i - nx) : 0) + (i % nx && i >= nx ? at(i - nx - 1) : 0)) };
-});
-writeFileSync(join(out, basename(ground)), JSON.stringify({ ...rest, units: "x east, z south, in metres from the origin; heights are true altitudes, packed by tools/pack.mjs", grids: packed }));

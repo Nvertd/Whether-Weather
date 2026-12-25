@@ -32,10 +32,12 @@ The release also writes `sw.js` from `tools/sw.js`, a service worker that keeps 
 | `js/search.js` | The page that finds a resort. `SOON` in `js/resorts.js` lists the ones without data |
 | `js/worldmap.js` | The map on that page. `js/world.js` is its data, made by `tools/world.mjs` from [Natural Earth](https://www.naturalearthdata.com/) (public domain) |
 | `js/units.js` | The chosen units and all numbers as words |
-| `js/moon.js` | Moonrise and moonset |
+| `js/moon.js` | Moonrise and moonset, and where the sun is |
 | `js/scales.js` | Temperature and wind colors |
+| `js/cams.js` | The Cams tab: live cameras in YouTube’s player, and the replay of the last 6 hours |
+| `js/satellite.js` | The newest Sentinel-2 picture, read from the public GeoTIFF files |
 | `js/mountain.js` | The 3D mountain: labels, wind, snow line, freezing level |
-| `models/happo-one.json`, `models/happo-one-ground.json` | The mountain model and the ground for its shadows, packed small by `tools/pack.mjs` from the full files in `models/source/` and read by `js/pack.js` |
+| `models/happo-one.json` | The mountain model, packed small by `tools/pack.mjs` from the full file in `models/source/` and read by `js/pack.js` |
 | `models/happo-one.webp` | A picture of the model without weather, shown until the 3D view is ready. Make a new one when the model or its first view changes |
 | `vendor/three.js` | The parts of three.js 0.188 that `mountain.js` uses, bundled with esbuild |
 | `js/gfx.js` | Small graphics |
@@ -52,7 +54,7 @@ Before now, temperature, precipitation and ground wind show only what the statio
 
 ## The 3D model
 
-x is east, z is south, and y is altitude in metres times `asset.extras.vertical_scale`. To change it, replace the files in `models/source/` and run `node tools/pack.mjs models/source/happo-one.glb models/source/happo-one-ground.json models`. The nodes `terrain`, `base` and `runs` carry the snow line and the freezing level. Labels point at the `at` coordinates of each altitude in `js/resorts.js`. Without WebGL the same labels show as a list.
+x is east, z is south, and y is altitude in metres times `asset.extras.vertical_scale`. To change it, replace the file in `models/source/` and run `node tools/pack.mjs models/source/happo-one.glb models`. The nodes `terrain`, `base` and `runs` carry the snow line and the freezing level. Labels point at the `at` coordinates of each altitude in `js/resorts.js`. Without WebGL the same labels show as a list.
 
 The credits in the model's `asset.copyright` (Copernicus, OpenStreetMap, ESA WorldCover) must stay visible. The short form stays visible in the corner of the 3D view, and the full text is behind the info icon next to it.
 
@@ -64,10 +66,12 @@ The credits in the model's `asset.copyright` (Copernicus, OpenStreetMap, ESA Wor
   - At three valley and lake stations that measure visibility (Oku-Nikko, Karuizawa, Lake Kawaguchi) it was no better than the average at giving the chance of less than 1 km.
   - The test used the first hours of each model run, not forecasts made days ahead, and no station on Happo One.
 - **Visibility:** one value for the grid cell, so it is the same at every altitude and can disagree with the fog chance. It is only in the hourly table.
-- **Sun, moon and shadows:** `js/moon.js` gives their directions (within 0.02° for the sun and 0.3° for the moon of PyEphem, December 2026 to May 2027). `js/shade.js` compares them with the skyline of `models/happo-one-ground.json`, true heights from Copernicus DEM up to 75 km away, for a spot every 30 m. `js/mountain.js` lays the result over the model as a small picture. Clouds and the shadows of trees are left out.
-- **When 3D can't start:** `startModel()` in `js/app.js` tries again with less (no smooth edges, no shadows). If that fails too, the altitudes become a list with the reason above it.
+- **Sun:** `js/moon.js` gives its direction (within 0.02° of PyEphem, December 2026 to May 2027). The 3D view draws it and its way over the sky on a dome that is not to scale.
+- **When 3D can't start:** `startModel()` in `js/app.js` tries again with less (no smooth edges). If that fails too, the altitudes become a list with the reason above it.
 - **Web page:** GitHub Pages can serve this folder as it is. It is the same as the file for download.
 - **Lift status:** `js/lifts.js` reads the public feed of the lift map that the resort's own lift page links to (gelandemap.com, with yukiyama's data), at most once a minute and only while the Now tab is in view. Without an answer every lift reads "Status unknown"; a synced status counts for at most 15 minutes after the feed stops answering. Lengths are published ones except Kokusai 1, and ride times are estimates except the gondola's. `js/liftview.js` holds the words and colors, and `openLifts()` in `js/mountain.js` the opening and closing.
+- **Cameras:** `streams` in `js/resorts.js` holds the ids of the resort's own YouTube streams, taken from its camera page. YouTube's terms don't allow taking frames out of a stream or storing them, so the replay moves YouTube's own player through the stream in steps of 5 minutes. Nothing is asked from YouTube before a camera is started. YouTube doesn't play in a page opened from a file.
+- **Satellite picture:** `js/satellite.js` asks [Earth Search](https://element84.com/earth-search/) for the newest Sentinel-2 pictures of the map square in `space` (`js/resorts.js`) and reads the resort's part of the red, green and blue files with range requests: about 1.4 MB at 20 m, and 5 MB more at 10 m on wide screens. A new map square needs its corner in `CORNER`.
 - **Time slider:** `showHour()` in `js/app.js` sets one hour, and everything on the Now tab reads that hour from the same `hours` list as the Forecast tab.
 - **Rain or snow:** the wet-bulb temperature at each altitude gives the snow share of each hour's precipitation (Wang et al. 2019, half and half at +0.8 °C). Above 85% counts as snow, below 15% as rain, and the rest as a mix.
 - **New snow depth:** density depends on temperature (Hedstrom and Pomeroy 1998), so colder snow is deeper for the same water.

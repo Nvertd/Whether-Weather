@@ -1,4 +1,4 @@
-// Reads the packed mountain and ground files that tools/pack.mjs writes. They hold small whole numbers, mostly the
+// Reads the packed mountain that tools/pack.mjs writes. It holds small whole numbers, mostly the
 // step from one value to the next, because those shrink far more on their way through the network than plain coordinates.
 
 /** A packed file, from its place or from a data address. */
@@ -49,13 +49,4 @@ export function readModel({ asset, scale, parts }) {
     for (let i = 0; i < x.length; i++) position.set([x[i] / scale, y[i] / scale, z[i] / scale], i * 3);
     return { ...part, position, index: corners(tri) };
   }) };
-}
-/** One grid of heights in metres, from what each differs from the plane through its three neighbors. */
-export function readGrid({ nx, nz, unit, data }) {
-  const h = new Float32Array(nx * nz);
-  for (let i = 0; i < h.length; i++) {
-    const west = i % nx ? h[i - 1] : 0, north = i >= nx ? h[i - nx] : 0, corner = i % nx && i >= nx ? h[i - nx - 1] : 0;
-    h[i] = data[i] * unit + west + north - corner;
-  }
-  return h;
 }

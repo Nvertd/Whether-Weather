@@ -1,5 +1,35 @@
 [
  {
+  "version": "32",
+  "files": [
+   "api-5d78f5d1f5.js",
+   "app-30c00d5c0e.js",
+   "cams-008af9393b.js",
+   "gfx-74d017fbe7.js",
+   "happo-one-a0a8c9aad8.json",
+   "happo-one-bb1762c911.webp",
+   "icons-8a8e2c91c9.js",
+   "lifts-79c71b9d5a.js",
+   "liftview-978a46129b.js",
+   "model-ca7f9724e7.js",
+   "moon-492f299088.js",
+   "mountain-4c7e94450b.js",
+   "pack-a146277cbe.js",
+   "physics-0e52766f37.js",
+   "red-hat-display-f7a7830b81.woff2",
+   "resorts-f809f32866.js",
+   "satellite-b61ebd5616.js",
+   "saving-ab4c956d64.js",
+   "scales-3eaec5557d.js",
+   "search-5821d067cd.js",
+   "style-507630ff8b.css",
+   "three-60d70deb82.js",
+   "units-ac0e581982.js",
+   "world-ac48c5b23e.js",
+   "worldmap-617f9f1e87.js"
+  ]
+ },
+ {
   "version": "31",
   "files": [
    "api-5d78f5d1f5.js",
@@ -86,35 +116,6 @@
    "units-ac0e581982.js",
    "world-ac48c5b23e.js",
    "worldmap-51acf06b77.js"
-  ]
- },
- {
-  "version": "28",
-  "files": [
-   "api-5d78f5d1f5.js",
-   "app-7894090b44.js",
-   "gfx-74d017fbe7.js",
-   "happo-one-8f3721917a.webp",
-   "happo-one-a0a8c9aad8.json",
-   "happo-one-ground-ae01eb59f9.json",
-   "icons-8a82de98c6.js",
-   "lifts-79c71b9d5a.js",
-   "liftview-089db23fb9.js",
-   "model-ca7f9724e7.js",
-   "moon-706c8c5558.js",
-   "mountain-16aca3f466.js",
-   "pack-73bf8e10e1.js",
-   "physics-0e52766f37.js",
-   "red-hat-display-f7a7830b81.woff2",
-   "resorts-269a42d623.js",
-   "scales-176a09b7ea.js",
-   "search-c4b6aa95a5.js",
-   "shade-8194453130.js",
-   "style-c662c00fe7.css",
-   "three-60d70deb82.js",
-   "units-ac0e581982.js",
-   "world-ac48c5b23e.js",
-   "worldmap-4057f0f817.js"
   ]
  }
 ]

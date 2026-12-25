@@ -22,7 +22,6 @@ const ART = {
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.1"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.12-1.3l2-1.55-2-3.46-2.35.95a7 7 0 0 0-2.25-1.3L13.900 3h-3.800l-.38 2.340a7 7 0 0 0-2.250 1.300l-2.350-.950-2 3.460 2 1.550a7 7 0 0 0 0 2.600l-2 1.550 2 3.460 2.350-.950a7 7 0 0 0 2.250 1.300L10.100 21h3.800l.380-2.340a7 7 0 0 0 2.250-1.300l2.350.950 2-3.460-2-1.550A7 7 0 0 0 19 12z"/>',
   wind: '<path d="M3 9h11a2.8 2.8 0 1 0-2.700-3.600M3 13.500h15a2.800 2.800 0 1 1-2.700 3.600M3 18h7"/>',
-  sunmoon: '<circle cx="8.500" cy="9" r="3"/><path d="M8.500 2.500v1.200M2 9h1.200M3.900 4.400l.9.9M13.100 4.400l-.9.9M4.800 12.700l-.9.9"/><path d="M21.500 17a5.500 5.500 0 0 1-7-6.500 5.500 5.500 0 1 0 7 6.500z"/>',
   plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>',
   home: '<path d="M3 19L10 6l4 7 2-3 5 9z"/>',
   // A cabin with windows and a door, a chair from the side, and a moving carpet with a rider. No cables, so that they differ at a small size.
@@ -44,6 +43,7 @@ const ART = {
   peak: '<path d="M2.500 20L9.500 6l4 7.500 2-3L21.500 20z"/><path class="s" d="M6.500 12.500l3 2 3-2.500"/>',
   gust: '<path d="M2.500 9h9.500a2.800 2.800 0 1 0-2.700-3.600M2.500 15h12.500a2.800 2.800 0 1 1-2.700 3.600M17 6l4.500 4M17.500 11l4 3.500"/>',
   flag: '<path d="M5.500 21.500V3M5.500 4l14 3.500-14 4.500"/>',
+  play: '<circle cx="12" cy="12" r="9.500"/><path class="f" d="M10 8l6.500 4-6.500 4z"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
   chevron: '<path d="M6 9l6 6 6-6"/>',
   arrow: '<path d="M12 20V4M6 10l6-6 6 6"/>',

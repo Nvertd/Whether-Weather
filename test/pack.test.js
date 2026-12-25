@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { readModel, readGrid } from "../js/pack.js";
+import { readModel } from "../js/pack.js";
 
 const file = (name) => fs.readFileSync(new URL(`../models/${name}`, import.meta.url));
 const glb = file("source/happo-one.glb"), long = glb.readUInt32LE(12), gltf = JSON.parse(glb.subarray(20, 20 + long).toString());
@@ -34,12 +34,4 @@ test("the packed mountain has the source's parts, triangles and shape", () => {
     const [a, b] = [facing(was), facing(is)], size = Math.hypot(...a);
     assert.ok(Math.hypot(...a.map((v, k) => v - b[k])) < Math.max(size * 0.03, 3000), `${part.name} faces ${a}, became ${b}`);
   }
-});
-test("the packed ground is within 0.25 m of the source", () => {
-  const was = JSON.parse(file("source/happo-one-ground.json")).grids;
-  JSON.parse(file("happo-one-ground.json")).grids.forEach((grid, n) => {
-    const h = readGrid(grid), full = new Uint16Array(Uint8Array.from(Buffer.from(was[n].data, "base64")).buffer);
-    assert.equal(h.length, full.length);
-    assert.ok(h.every((v, i) => Math.abs(v - full[i] / 10) <= 0.2501));
-  });
 });

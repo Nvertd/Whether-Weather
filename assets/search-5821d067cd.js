@@ -1,7 +1,6 @@
 // The page that finds a resort. It covers the rest of the page while it is open.
-import { RESORTS, SOON } from "./resorts-269a42d623.js";
-import { icon } from "./icons-8a82de98c6.js";
-import { startMap } from "./worldmap-4057f0f817.js";
+import { RESORTS, SOON } from "./resorts-f809f32866.js";
+import { icon } from "./icons-8a8e2c91c9.js";
 
 /** Lower case, without accents, hyphens and spaces, so that "happoone" and "Happo-One" are the same. */
 const plain = (text) => text.normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
@@ -17,7 +16,14 @@ export function startSearch(box, choose) {
     <label class="searchbox">${icon("search")}<span class="sr">Search resorts</span><input type="search" placeholder="Search by name or place" autocomplete="off" spellcheck="false" enterkeyhint="search"></label>
     <div class="worldmap" role="group" aria-label="Map of the resorts"></div>
     <div class="found" aria-live="polite"></div>`;
-  const map = startMap(box.querySelector(".worldmap"), [...RESORTS, ...SOON]);
+  let map = null; // comes the first time that the page opens, because its coasts are a large file
+  const getMap = async () => {
+    try {
+      const { startMap } = await import("./worldmap-617f9f1e87.js");
+      map ??= startMap(box.querySelector(".worldmap"), [...RESORTS, ...SOON]);
+      list();
+    } catch (error) { console.warn(error); } // the list works without it
+  };
   const input = box.querySelector("input"), found = box.querySelector(".found");
   const names = (r) => `<span><b>${r.name}</b><small>${r.place}</small></span>`;
   function list() {
@@ -25,7 +31,7 @@ export function startSearch(box, choose) {
     found.innerHTML = (open.length ? `<h2>Available</h2><ul class="card">${open.map((r) => `<li><button class="place" data-resort="${r.id}">${names(r)}${icon("chevron", "go")}</button></li>`).join("")}</ul>` : "")
       + (soon.length ? `<h2>More resorts</h2><ul class="card">${soon.map((r) => `<li class="place soon">${names(r)}<em>Not available yet</em></li>`).join("")}</ul>` : "")
       || '<p class="notice">No resort matches your search.</p>';
-    map.show([...open, ...soon], Boolean(input.value.trim()));
+    map?.show([...open, ...soon], Boolean(input.value.trim()));
   }
   input.addEventListener("input", list);
   input.addEventListener("keydown", (e) => {
@@ -36,5 +42,5 @@ export function startSearch(box, choose) {
     if (pick) choose(pick.dataset.resort); else if (e.target.closest("[data-back]")) choose();
   });
   addEventListener("keydown", (e) => { if (e.key === "Escape" && !box.hidden) choose(); });
-  return { open() { input.value = ""; list(); input.focus({ preventScroll: true }); } };
+  return { open() { input.value = ""; list(); input.focus({ preventScroll: true }); if (!map) getMap(); } };
 }

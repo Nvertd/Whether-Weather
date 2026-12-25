@@ -29,32 +29,26 @@ export function moonHeight(ms, place) {
   const { height, parallax } = moonCentre(ms, place);
   return height - (0.7275 * parallax - 0.5667); // parallax lowers the moon, refraction and its radius lift it
 }
-/** Where the middle of the moon is seen: { height, azimuth } in degrees, with azimuth 0 in the north and 90 in the east. */
-export function moonAt(ms, place) {
-  const { height, azimuth, parallax } = moonCentre(ms, place), seen = height - parallax * cos(height);
-  return { height: seen + lift(seen), azimuth };
-}
-
 /** The sun's place along its yearly path, in degrees. */
 function sunLongitude(days) {
   const g = 357.528 + 0.9856003 * days;
   return 280.46 + 0.9856474 * days + 1.915 * sin(g) + 0.02 * sin(2 * g);
 }
-/** Where the middle of the sun is seen, like moonAt. */
+/** Where the middle of the sun is seen: { height, azimuth } in degrees, with azimuth 0 in the north and 90 in the east. */
 export function sunAt(ms, place) {
   const days = daysOf(ms), long = sunLongitude(days), tilt = 23.439 - 0.0000004 * days;
   const { height, azimuth } = overhead([cos(long), sin(long) * cos(tilt), sin(long) * sin(tilt)], days, place);
   return { height: height + lift(height), azimuth };
 }
-/** The way over the sky that `bodyAt` is on at this moment, or its next one: a list of places, 10 minutes apart. */
-export function passage(bodyAt, ms, place) {
-  const step = 10 * 60e3, up = (t) => bodyAt(t, place).height > 0;
+/** The way over the sky that the sun is on at this moment, or its next one: a list of places, 10 minutes apart. */
+export function sunPath(ms, place) {
+  const step = 10 * 60e3, up = (t) => sunAt(t, place).height > 0;
   let from = ms;
   const last = ms + 36 * 36e5;
   if (up(ms)) while (up(from - step) && ms - from < 864e5) from -= step;
   else while (!up(from) && from < last) from += step;
   const path = [];
-  for (let t = from; up(t) && t < from + 864e5; t += step) path.push(bodyAt(t, place));
+  for (let t = from; up(t) && t < from + 864e5; t += step) path.push(sunAt(t, place));
   return path;
 }
 

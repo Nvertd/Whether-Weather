@@ -17,7 +17,6 @@ export const RESORTS = [
     seasonEnd: "06-30",
     main: 1400, // the lift station at the top of the main run: the page opens on it
     model: "models/happo-one.json", // 3D mountain, packed: x east, z south, y altitude times the scale in its extras
-    ground: "models/happo-one-ground.json", // true heights far around the resort, for the shadows on the model
     bands: [
       { m: 760, name: "Happo", lift: "gondola base", at: [36.70183, 137.83702] },
       { m: 1210, name: "Kitaone Kogen", lift: "Kitaone quad", at: [36.71002, 137.81955] },
@@ -30,7 +29,17 @@ export const RESORTS = [
     lifts: true, // js/lifts.js reads the live status of this resort
     exposed: { m: 1680, at: [36.69916, 137.80547], name: "Kurobishi lift" },
     report: "https://www.happo-one.jp/en/", // the resort's own snow report
-    cams: "https://www.happo-one.jp/en/gelande/livecamera",
+    cams: "https://www.happo-one.jp/en/gelande/livecamera/",
+    // The resort's live streams on YouTube, top first, as embedded on its camera page. A stream that the resort starts anew gets a new id.
+    streams: [
+      { id: "21HCv58C99o", name: "Alpen Quad", m: 1678 },
+      { id: "9ej1bDX8Kd8", name: "Usagidaira", m: 1391 },
+      { id: "8xqRaPJX_N4", name: "Panorama", m: 1198 },
+      { id: "hMY3VnL4Pyk", name: "Gondola", m: 770 },
+      { id: "BHo4tHKIDow", name: "Car Park 3", m: 737 },
+    ],
+    // The part of the satellite picture to show: its map square, the middle, and the size in meters.
+    space: { square: "54STF", at: [36.7025, 137.817], wide: 6000, high: 4500 },
     // A Japan Meteorological Agency station: temperature, wind, precipitation and snow depth.
     station: { id: "48141", name: "Hakuba village", m: 701 },
   },

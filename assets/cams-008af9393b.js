@@ -1,0 +1,203 @@
+// The Cams tab: the resort's live cameras and the newest satellite picture. Loaded when the tab is first opened.
+// The cameras are the resort's own YouTube streams, shown in YouTube's own player. YouTube's terms don't allow taking
+// frames out of a stream or keeping them, so the last hours are played by moving the player itself through the stream.
+import { icon } from "./icons-8a8e2c91c9.js";
+import { newest, spot } from "./satellite-b61ebd5616.js";
+
+const BACK = 6 * 3600, STEP = 300; // seconds: how far back the replay starts, and how far it moves each time
+const LONGEST = 2500; // ms to wait for a picture before moving on
+const WEB = "https://nvertd.github.io/Whether-Weather/#cams";
+const online = location.protocol.startsWith("http"); // YouTube refuses pages that are opened from a file
+
+let ready;
+/** YouTube's player script. Nothing is asked from YouTube before the first camera is started. */
+const youtube = () => ready ??= new Promise((done, fail) => {
+  window.onYouTubeIframeAPIReady = () => done(window.YT);
+  const script = Object.assign(document.createElement("script"), { src: "https://www.youtube.com/iframe_api" });
+  script.onerror = () => { ready = null; script.remove(); fail(new Error("YouTube didn’t answer")); };
+  document.head.append(script);
+});
+
+/** "5 h 20 min ago", in steps of the replay. */
+export const ago = (seconds) => {
+  const min = Math.round(seconds / 60), h = Math.floor(min / 60);
+  return min < 1 ? "Live" : `${[h && `${h} h`, min % 60 && `${min % 60} min`].filter(Boolean).join(" ")} ago`;
+};
+
+export function camsTab(resort) {
+  const root = Object.assign(document.createElement("section"), { className: "cams" });
+  root.setAttribute("aria-label", "Cameras and satellite");
+  const clock = (date, more) => new Intl.DateTimeFormat("en-GB", { timeZone: resort.timezone, hour: "2-digit", minute: "2-digit", ...more }).format(date);
+  let cam = resort.streams?.[0], player = null, run = 0, back = 0;
+
+  root.innerHTML = `${cam ? `<article class="live">
+    <h2>Live cameras</h2>
+    <div class="segment camlist" role="group" aria-label="Camera">${resort.streams.map((c, i) => `<button data-cam="${i}" aria-pressed="${!i}">${c.name}<small>${c.m.toLocaleString("en-US")} m</small></button>`).join("")}</div>
+    <div class="stage"></div>
+    <div class="replay">
+      <div class="camgo"><button data-go="live">Live</button><button data-go="back">Last 6 hours</button><output></output></div>
+      <input type="range" min="${-BACK}" max="0" step="${STEP}" value="0" aria-label="Time in the last 6 hours">
+    </div>
+    <p class="muted">The resort’s own streams on YouTube. <a href="${resort.cams}">All cameras on the resort’s page</a></p>
+  </article>` : ""}${resort.space ? `<article class="space">
+    <h2>From space</h2>
+    <div class="shot"><canvas role="img" aria-label="Satellite picture of the resort"></canvas><div class="pins" hidden>${resort.bands.filter((b) => !b.folded).map((b) => {
+      const [x, y] = spot(resort.space, b.at);
+      return `<span${x < 0.4 ? ' class="west"' : ""} style="left:${(x * 100).toFixed(1)}%;top:${(y * 100).toFixed(1)}%">${b.m.toLocaleString("en-US")} m</span>`;
+    }).join("")}</div><div class="empty"></div></div>
+    <p class="taken"></p>
+    <p class="muted">The newest picture from Sentinel-2. A new one comes every 2 to 5 days, and clouds often hide the mountain. Contains modified Copernicus Sentinel data ${new Date().getFullYear()}.</p>
+  </article>` : ""}`;
+  const $ = (find) => root.querySelector(find);
+  const stage = $(".stage"), slider = $(".replay input"), out = $(".replay output");
+
+  /* ---- Cameras ---- */
+  const seconds = () => { const end = player?.getDuration?.(); return end > 60 ? end : 0; };
+  function mark(mode) {
+    for (const b of root.querySelectorAll("[data-go]")) b.setAttribute("aria-pressed", b.dataset.go === mode);
+  }
+  function tell() {
+    slider.value = -back;
+    slider.style.setProperty("--w", `${100 - back / BACK * 100}%`);
+    const words = back ? `${clock(Date.now() - back * 1000)}, ${ago(back)}` : "Live";
+    slider.setAttribute("aria-valuetext", words);
+    out.textContent = player ? words : "";
+  }
+  function poster(words = "") {
+    run++;
+    try { player?.destroy(); } catch { /* its frame is gone already */ }
+    player = null;
+    back = 0;
+    slider.disabled = true;
+    const link = `https://www.youtube.com/watch?v=${cam.id}`;
+    stage.innerHTML = online
+      ? `<button class="empty start">${icon("play", "big")}<b>${words ? "Try again" : `Play ${cam.name}`}</b><span>${words}</span></button>`
+      : `<div class="empty">${icon("camera", "big")}<b>Cameras need the web page</b><span>YouTube doesn’t play inside a file that is opened from the computer. <a href="${WEB}">Open the web page</a> or <a href="${link}">watch ${cam.name} on YouTube</a>.</span></div>`;
+    for (const b of root.querySelectorAll("[data-go]")) b.disabled = !online;
+    mark("");
+    tell();
+  }
+  /** Moves the player and waits until it shows the new place. */
+  function jump(to) {
+    return new Promise((done) => {
+      const timer = setTimeout(done, LONGEST);
+      player.moved = () => { clearTimeout(timer); done(); };
+      player.seekTo(to, true);
+      player.playVideo();
+    });
+  }
+  async function start() {
+    if (player) return true;
+    const mine = ++run;
+    stage.innerHTML = '<div class="empty"><b>Starting the camera…</b></div>';
+    try {
+      const YT = await youtube();
+      if (mine !== run) return false;
+      stage.innerHTML = "<div></div>";
+      return await new Promise((done) => {
+        const late = setTimeout(() => { if (mine === run) poster("The camera didn’t start."); done(false); }, 20e3);
+        const ended = (words) => { clearTimeout(late); if (mine === run || player === made) poster(words); done(false); };
+        const made = player = new YT.Player(stage.firstChild, {
+          host: "https://www.youtube-nocookie.com", videoId: cam.id, width: "100%", height: "100%",
+          playerVars: { autoplay: 1, mute: 1, playsinline: 1, rel: 0 },
+          events: {
+            onReady: () => { made.getIframe().title = `Live camera: ${cam.name}`; made.mute(); made.playVideo(); },
+            onStateChange: ({ data }) => {
+              if (data !== YT.PlayerState.PLAYING) return;
+              clearTimeout(late);
+              slider.disabled = false;
+              tell();
+              made.moved?.();
+              done(made === player);
+            },
+            onError: () => ended("This stream is not running. The resort may have started a new one: see its own page below."),
+          },
+        });
+      });
+    } catch (error) {
+      if (mine === run) poster(`${error.message}.`);
+      return false;
+    }
+  }
+  async function live() {
+    if (player) { run++; back = 0; mark("live"); tell(); player.seekTo(seconds(), true); player.playVideo(); } else if (await start()) { mark("live"); tell(); }
+  }
+  /** Shows the stream from `from` seconds ago to now, one picture every 5 minutes, as fast as YouTube brings them. */
+  async function replay(from) {
+    if (!await start()) return;
+    const mine = ++run;
+    mark("back");
+    const end = seconds();
+    if (!end) { out.textContent = "This stream can’t go back"; mark("live"); return; }
+    for (back = Math.min(from, Math.floor(end / STEP) * STEP); back > 0; back -= STEP) {
+      tell();
+      await jump(seconds() - back);
+      if (mine !== run || !root.isConnected) return;
+    }
+    live();
+  }
+  if (cam) {
+    poster();
+    root.addEventListener("click", (event) => {
+      const button = event.target.closest("button");
+      if (!button) return;
+      if (button.dataset.cam) {
+        const was = Boolean(player);
+        cam = resort.streams[button.dataset.cam];
+        for (const b of root.querySelectorAll("[data-cam]")) b.setAttribute("aria-pressed", b === button);
+        poster();
+        if (was) live();
+      } else if (button.dataset.go === "back") replay(BACK);
+      else if (button.dataset.go === "live" || button.matches(".start")) live();
+      else if (button.matches(".again")) look();
+    });
+    // Dragging picks a time. The stream plays on from there.
+    slider.addEventListener("input", () => {
+      if (!player) return;
+      run++;
+      back = Math.min(-slider.value, Math.floor(seconds() / STEP) * STEP);
+      if (!back) return live();
+      mark("");
+      tell();
+      player.seekTo(seconds() - back, true);
+      player.playVideo();
+    });
+  }
+
+  /* ---- Satellite ---- */
+  let looked = 0, looking = false;
+  async function look() {
+    if (!resort.space || looking || Date.now() - looked < 3 * 3600e3) return;
+    looking = true;
+    const canvas = $("canvas"), empty = $(".shot .empty");
+    if (!looked) empty.innerHTML = `${icon("satellite", "big")}<b>Loading the picture…</b>`;
+    try {
+      const show = async (fine) => {
+        const got = await newest(canvas, resort.space, fine);
+        if (!got) throw new Error("the newest pictures miss the resort");
+        empty.hidden = true;
+        $(".pins").hidden = false;
+        const taken = new Date(got.taken), days = Math.round((Date.parse(new Date().toLocaleDateString("en-CA", { timeZone: resort.timezone })) - Date.parse(taken.toLocaleDateString("en-CA", { timeZone: resort.timezone }))) / 864e5);
+        $(".taken").innerHTML = `<b>${clock(taken, { weekday: "short", day: "numeric", month: "short" })} ${resort.clock}</b>, ${days < 1 ? "today" : days === 1 ? "yesterday" : `${days} days ago`}. Clouds over ${Math.round(got.clouds)}% of the 110 km around.`;
+      };
+      await show(false);
+      looked = Date.now();
+      if (matchMedia("(min-width: 700px)").matches && !navigator.connection?.saveData) await show(true).catch(() => {}); // 4 MB more, for big screens
+    } catch (error) {
+      if (!looked) empty.innerHTML = `${icon("satellite", "big")}<b>The picture didn’t load</b><span>${error instanceof TypeError ? "The picture store can’t be reached from here." : ""}</span><button class="again">Try again</button>`;
+      console.warn("Satellite picture:", error);
+    }
+    looking = false;
+  }
+
+  return {
+    /** Puts the tab on the page. A camera that was running when the tab was left has lost its frame and starts anew. */
+    show(place) {
+      if (root.parentNode !== place || place.childNodes.length > 1) {
+        if (player) poster();
+        place.replaceChildren(root);
+      }
+      look();
+    },
+  };
+}
