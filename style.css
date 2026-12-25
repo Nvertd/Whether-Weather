@@ -36,7 +36,7 @@ h2 { font-size: 1.375rem; font-weight: 800; letter-spacing: -.015em; line-height
 .top { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 24px 0; }
 .top p { font-size: .9375rem; }
 .tools { display: flex; align-items: center; gap: 4px; }
-.tools p { text-align: right; margin-right: 8px; }
+#refresh { display: flex; align-items: center; gap: 6px; width: auto; padding: 0 10px; font-size: .875rem; white-space: nowrap; font-variant-numeric: tabular-nums; } #refresh i { font-style: normal; } /* when the weather was updated, and the button for it */
 .iconbtn { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 10px; color: var(--muted); flex: none; }
 .iconbtn:hover { color: var(--ink); background: var(--surface); }
 .busy .icon { animation: turn 1s linear infinite; }
@@ -397,7 +397,7 @@ footer p { max-width: 68ch; margin-bottom: 12px; }
 @media (max-width: 520px) {
   body { padding: 0 12px 32px; }
   .top { padding: 3px 0 3px 4px; gap: 4px; } .top h1 { font-size: 1.3125rem; line-height: 1.15; } .top p { font-size: .6875rem; line-height: 1.25; } .top #resort { min-height: 0; } .reach { display: none; }
-  h1 button { position: relative; } h1 button::after { content: ""; position: absolute; inset: -4px -6px -16px -8px; } .tools { gap: 0; } .tools p { width: min-content; min-width: 54px; margin: 0 4px 0 0; } .tools .iconbtn { height: 40px; width: 42px; }
+  h1 button { position: relative; } h1 button::after { content: ""; position: absolute; inset: -4px -6px -16px -8px; } .tools { gap: 0; } .tools .iconbtn { height: 40px; width: 38px; } .tools #refresh { width: auto; gap: 4px; padding: 0 6px; font-size: .75rem; }
   .tabs.segment { --pad: 2px; max-width: none; margin-bottom: 5px; border-radius: 9px; } .tabs.segment button { min-height: 30px; overflow: visible; } .tabs.segment .liftbtn { gap: 4px; } .liftbtn .icon { width: 17px; height: 17px; } .liftbtn[aria-pressed="true"] .x { width: 14px; height: 14px; } .tabs.segment button::after { content: ""; position: absolute; inset: -7px 0; } /* taller to the finger than to the eye */
   .title { padding-left: 4px; } .title h2 { font-size: 1.125rem; } .title .iconbtn { height: 32px; width: 36px; }
   .band .known { display: none !important; } [aria-pressed="true"].band small:has(+ .known) { display: block; }
@@ -447,5 +447,5 @@ footer p { max-width: 68ch; margin-bottom: 12px; }
   .later { margin-top: 18px; padding-top: 10px; font-size: .8125rem; }
 }
 @media (max-width: 520px) { .cams .camlist button { font-size: .75rem; } .cams .camlist small { font-size: .6875rem; } }
-@media (max-width: 360px) { h1 { font-size: 1.5rem; } .unit { grid-template-columns: 82px minmax(0, 1fr); gap: 8px; } .unit .segment { grid-auto-columns: minmax(auto, 1fr); } .unit .segment button { padding: 0 2px; font-size: .8125rem; } }
+@media (max-width: 360px) { h1 { font-size: 1.5rem; } #refresh i { display: none; } .unit { grid-template-columns: 82px minmax(0, 1fr); gap: 8px; } .unit .segment { grid-auto-columns: minmax(auto, 1fr); } .unit .segment button { padding: 0 2px; font-size: .8125rem; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }

@@ -1,15 +1,15 @@
-import { RESORTS } from "./resorts-6ad4a0884b.js";
+import { RESORTS } from "./resorts-eb49f47b33.js";
 import { loadForecast, loadSeason, loadSpread, loadRecorded, localTime, addDays } from "./api-5d78f5d1f5.js";
 import { build, recordedHour, snowAt } from "./model-ca7f9724e7.js";
-import { icon, sky } from "./icons-ee28282a32.js";
-import { startSearch } from "./search-ac10172324.js";
+import { icon, sky } from "./icons-9f43e7ba7b.js";
+import { startSearch } from "./search-87bc7511bf.js";
 import { load as loadPacked } from "./pack-a146277cbe.js";
 import { keepFiles } from "./saving-ab4c956d64.js";
 import { tempColor, windColor, tempInk, windInk, UV } from "./scales-3eaec5557d.js";
 import { CHOICES, units, setUnit, unit, deg, metres, roughly, roughNumber, far, windNumber, snowAmount, rainAmount, snowNumber, rainNumber, depthIn, deep, pressure, clock, hourName } from "./units-ac0e581982.js";
 import { moonEvents, moonHeight, moonPhase, sunAt, sunPath } from "./moon-492f299088.js";
 import { loadLifts, LIFTS, LIFT_PAGE } from "./lifts-79c71b9d5a.js";
-import { liftPanel, liftCard, liftTag, liftTimes, showing, LIFT_COLORS } from "./liftview-e8fd45344c.js";
+import { liftPanel, liftCard, liftTag, liftTimes, showing, LIFT_COLORS } from "./liftview-23909bc47c.js";
 import { ring, skyCircle, moonFace, phaseName, chanceBars, trend, depthChart } from "./gfx-fa5ed6f450.js";
 
 const resort = RESORTS[0];
@@ -125,7 +125,7 @@ function nowPart(n) {
   return `<section class="tilesec" aria-label="More for this hour">
     <p class="muted">${isNow ? "Now" : timeWords(h.time)} at ${metres(band.m)}, ${band.name} (${band.lift})</p>
     <div class="tiles">
-      ${tile("wide", `${hint("Chance", NOTES.Chance)} of rain or snow, ${span(next.length, 12)}`, chanceBars(next), `${h.chance ?? dash}% ${isNow ? "now" : `at ${clock(h.time)}`}, up to ${Math.max(0, ...next.map((x) => x.chance ?? 0))}%`)}
+      ${tile("wide", `${hint("Chance", NOTES.Chance)} of rain or snow, ${span(next.length, 12)}`, KEY + chanceBars(next), `${h.chance ?? dash}% ${isNow ? "now" : `at ${clock(h.time)}`}, up to ${Math.max(0, ...next.map((x) => x.chance ?? 0))}%`)}
       ${tile("sunmoon", "Sun and moon", sunny ? circle.picture : "", sunny ? circle.text : dash)}
       ${tile("", `${icon("cloud")}Cloud cover`, ring(h.cloud), h.cloud == null ? dash : h.cloud < 20 ? "Clear" : h.cloud < 60 ? "Some cloud" : h.cloud < 90 ? "Mostly cloudy" : "Overcast")}
       ${tile("wide", `${hint("Pressure")}, ${span(air.length - 1, 36)}`, h.pressure == null ? "" : trend(air, 0), h.pressure == null ? dash : `${pressure(h.pressure)}, ${later == null ? "the forecast ends here" : change > 1 ? "rising" : change < -1 ? "falling" : "steady"}`)}
@@ -220,9 +220,6 @@ mountain.innerHTML = `<div class="title"><h2 class="sr">The mountain</h2>${info(
     <div class="liftsync" role="status"></div><div class="ltags"></div><div class="liftcard" hidden></div>
     <div class="views" hidden>
       <button class="iconbtn viewmenu" aria-expanded="false" aria-controls="viewbody" aria-label="View options">${icon("tune")}</button><div class="viewbody" id="viewbody">
-      <button class="iconbtn" data-look="1.25" aria-label="Closer">${icon("plus")}</button>
-      <button class="iconbtn" data-look="0.8" aria-label="Farther">${icon("minus")}</button>
-      <button class="iconbtn" data-look="home" aria-label="First view">${icon("home")}</button>
       ${options("wind", "Wind", "wind", "radio", [["wind", "all", "Arrows and labels"], ["wind", "arrows", "Arrows only"], ["wind", "off", "Off"]])}
       <button class="iconbtn partbtn" role="switch" data-set="lines" data-value="" aria-label="0° and snow line">${icon("levels")}<span>0° and snow line</span></button>
       <button class="iconbtn partbtn" role="switch" data-set="sun" data-value="" aria-label="Sun and its path">${icon("sun")}<span>Sun and its path</span></button>
@@ -399,7 +396,7 @@ async function startModel() {
     const file = loadPacked(resort.model); // at the same time as the program
     file.catch(() => {}); // startMountain tells
     import("./three-60d70deb82.js"); // mountain.js asks for it, but only once it is here itself
-    const { startMountain } = await import("./mountain-2d679556c2.js");
+    const { startMountain } = await import("./mountain-4cac0084dd.js");
     await file.catch(() => {});
     await Promise.race([forecastShown, new Promise((go) => setTimeout(go, 4000))]); // building takes a slow phone a second, and the numbers come first
     return startMountain(scene, resort, file, { step: say, plain });
@@ -422,6 +419,7 @@ async function startModel() {
     fillMountain();
     drawLifts();
     if (lifts.open) model.openLifts(true);
+    scene.view3d = model; // for tune.html, which sets the first view and the arrows by hand
   } catch (error) { // the labels become a list, with the reason above it
     console.warn(error);
     model = null;
@@ -458,7 +456,7 @@ function groundPart(band) {
       ${s.surface ? `<div><h3>${surfaceName(s.surface)}</h3><p class="muted">${s.surface.why.replace("#", snowAmount(Math.round(s.surface.cm ?? 0)))}</p></div>`
         : "<p class=\"muted\">The season’s past weather didn’t load, so there is no depth estimate. Refresh to try again.</p>"}
     </div>
-    <h3>Snow over a longer time</h3>
+    <h3>Snow over the past</h3>
     <dl class="fell">${fell}</dl>
     ${chart}
   </section>`;
@@ -622,7 +620,7 @@ async function showCams() {
   if (cams) return cams.show($("app"));
   $("app").innerHTML = '<p class="notice">Loading the cameras…</p>';
   try {
-    const { camsTab } = await import("./cams-cd2746a8bd.js");
+    const { camsTab } = await import("./cams-46b3ebabb1.js");
     cams ??= camsTab(resort);
   } catch { $("app").innerHTML = '<p class="notice bad">The cameras didn’t load. Reload the page to try again.</p>'; return; }
   if (state.tab === "cams" && !state.searching) cams.show($("app"));
@@ -664,7 +662,9 @@ function draw() {
   }
   if (find) document.querySelector(find)?.focus({ preventScroll: true });
   $("place").innerHTML = `${resort.place}<span class="reach">, ${metres(resort.bands[0].m)} to ${metres(resort.bands.at(-1).m)}</span>`;
-  $("updated").textContent = `Updated ${clock(localTime(resort.timezone, new Date(state.at)))} ${resort.clock}`;
+  const updated = clock(localTime(undefined, new Date(state.at))); // on the device's own clock, unlike the hours of the forecast
+  $("refresh").querySelector("span").innerHTML = `<i>Updated </i>${updated}`;
+  $("refresh").setAttribute("aria-label", `Updated ${updated}, refresh`);
 }
 /* The names of the rows start open. They fold to their icons when the person scrolls the table sideways, and the arrow in the corner opens and closes them. The columns stay where they are, so nothing moves under the finger: the names only uncover what was behind them. */
 let hand = null; // the table that the person touched last, because the page scrolls the tables too
@@ -808,7 +808,7 @@ async function load(force = false) {
 
 $("resort").innerHTML = `${resort.name}${icon("chevron")}`;
 $("resort").setAttribute("aria-label", `${resort.name}, choose another resort`);
-$("refresh").innerHTML = icon("refresh");
+$("refresh").innerHTML = `<span></span>${icon("refresh")}`;
 drawTheme();
 $("settings").firstElementChild.innerHTML = icon("gear");
 function drawSettings() {
@@ -928,8 +928,6 @@ $("app").addEventListener("click", (event) => {
   const step = event.target.closest("[data-step]");
   if (step) return showHour(shownIndex() - state.view.nowIndex + +step.dataset.step);
   if (event.target.closest("[data-tonow]")) { showHour(0); return $("time").focus({ preventScroll: true }); }
-  const look = event.target.closest("[data-look]");
-  if (look) return model.look(look.dataset.look === "home" ? "home" : +look.dataset.look);
   const band = event.target.closest("[data-band]"), day = event.target.closest("[data-day]");
   if (band) {
     state.band = +band.dataset.band;

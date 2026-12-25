@@ -662,7 +662,9 @@ function draw() {
   }
   if (find) document.querySelector(find)?.focus({ preventScroll: true });
   $("place").innerHTML = `${resort.place}<span class="reach">, ${metres(resort.bands[0].m)} to ${metres(resort.bands.at(-1).m)}</span>`;
-  $("updated").textContent = `Updated ${clock(localTime(resort.timezone, new Date(state.at)))} ${resort.clock}`;
+  const updated = clock(localTime(undefined, new Date(state.at))); // on the device's own clock, unlike the hours of the forecast
+  $("refresh").querySelector("span").innerHTML = `<i>Updated </i>${updated}`;
+  $("refresh").setAttribute("aria-label", `Updated ${updated}, refresh`);
 }
 /* The names of the rows start open. They fold to their icons when the person scrolls the table sideways, and the arrow in the corner opens and closes them. The columns stay where they are, so nothing moves under the finger: the names only uncover what was behind them. */
 let hand = null; // the table that the person touched last, because the page scrolls the tables too
@@ -806,7 +808,7 @@ async function load(force = false) {
 
 $("resort").innerHTML = `${resort.name}${icon("chevron")}`;
 $("resort").setAttribute("aria-label", `${resort.name}, choose another resort`);
-$("refresh").innerHTML = icon("refresh");
+$("refresh").innerHTML = `<span></span>${icon("refresh")}`;
 drawTheme();
 $("settings").firstElementChild.innerHTML = icon("gear");
 function drawSettings() {
