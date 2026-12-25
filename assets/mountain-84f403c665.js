@@ -2,7 +2,7 @@
 // The lines to the labels are drawn in the scene, so that the mountain covers what is behind it.
 // The labels are plain buttons. Without WebGL or the model they show as a list.
 import * as T from "./three-60d70deb82.js";
-import { windColor } from "./scales-176a09b7ea.js";
+import { windColor } from "./scales-3eaec5557d.js";
 import { readGround } from "./shade-8194453130.js";
 import { load, readModel } from "./pack-73bf8e10e1.js";
 
@@ -10,6 +10,7 @@ const COLORS = {
   dark: { sky: "#e6eefb", ground: "#4a4d55", freezing: "#6f86ff" },
   light: { sky: "#ffffff", ground: "#aab3c4", freezing: "#2f59d9" },
 };
+const FOREST = { terrain: "#033319", trees: "#011208" }; // the ground between the runs, and the trees on it
 const OPENING = 1000; // ms that the lift view takes to open or close
 const MAP_VIEW = [0.91, 0.62, -0.42]; // where the resort's trail map is drawn from, fitted to five stations on its 2022-23 edition
 
@@ -43,7 +44,9 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
     const shape = new T.BufferGeometry();
     shape.setAttribute("position", new T.BufferAttribute(position, 3));
     shape.setIndex(new T.BufferAttribute(index, 1));
-    const mesh = new T.Mesh(shape, new T.MeshStandardMaterial({ color: new T.Color(...color), roughness: 0.95, metalness: 0, side: double ? T.DoubleSide : T.FrontSide, flatShading: true }));
+    const side = double ? T.DoubleSide : T.FrontSide;
+    const mesh = new T.Mesh(shape, FOREST[name] ? new T.MeshLambertMaterial({ color: FOREST[name], side, flatShading: true }) // without the gloss, which would turn so dark a green gray
+      : new T.MeshStandardMaterial({ color: new T.Color(...color), roughness: 0.95, metalness: 0, side, flatShading: true }));
     mesh.name = name;
     mesh.userData = facts ?? {};
     model.add(mesh);
@@ -54,7 +57,7 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
 
   /* The snow line and the freezing level are drawn on the ground itself, in the shader. */
   const lines = { uSnow: { value: -1e6 }, uZero: { value: -1e6 }, uZeroColor: { value: new T.Color() } };
-  // The snow line is dark with a white rim, so that it shows on snow and rock, and all white on the dark sides.
+  // The snow line is dark with a white rim on the runs, and all white on the dark forest and the sides.
   const drawn = new Set();
   /* Sun and shade lie over the model as a small picture, seen from straight above. It changes with the time and not with the view, so turning stays quick. */
   const CELL = 30; // metres for each dot of it
@@ -64,7 +67,7 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
       if (!o.isMesh) return;
       if (drawn.has(o.material)) return;
       drawn.add(o.material);
-      o.material.customProgramCacheKey = () => (name === "trees" ? "trees" : "ground"); // no lines on the trees
+      o.material.customProgramCacheKey = () => name;
       o.material.onBeforeCompile = (s) => {
         Object.assign(s.uniforms, lines, shade);
         s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vSpot;")
@@ -75,11 +78,11 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
             vec3 bare = gl_FragColor.rgb;
             float px = max(fwidth(vSpot.y), 0.001);
             float a = abs(vSpot.y - uZero) / px, b = abs(vSpot.y - uSnow) / px;
-            ${name === "trees" ? "a = b = 99.0;" : ""}
+            ${name === "trees" ? "a = b = 99.0; // no lines on the trees" : ""}
             if (fract((vSpot.x + vSpot.z) / 150.0) > 0.68) b = 99.0; // dashes, so it isn't taken for a run
             gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.0), 0.9 * (1.0 - smoothstep(3.0, 4.5, min(a, b))));
             gl_FragColor.rgb = mix(gl_FragColor.rgb, uZeroColor, 1.0 - smoothstep(1.3, 2.3, a));
-            gl_FragColor.rgb = mix(gl_FragColor.rgb, diffuse.g < 0.03 ? vec3(1.0) : vec3(0.012, 0.014, 0.02), 1.0 - smoothstep(1.3, 2.3, b));
+            gl_FragColor.rgb = mix(gl_FragColor.rgb, ${name === "runs" ? "vec3(0.012, 0.014, 0.02)" : "vec3(1.0)"}, 1.0 - smoothstep(1.3, 2.3, b));
             gl_FragColor.rgb = mix(gl_FragColor.rgb, bare, uLifts);`);
       };
     });
@@ -308,7 +311,7 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
   ropes.visible = false;
   scene.add(ropes);
   // A small house at both ends of each lift, as large on the screen from near and from far.
-  const HOUSE = 11, ENDS = 64; // its width in pixels, and how many there can be
+  const HOUSE = 7, ENDS = 64; // its width in pixels, and how many there can be
   const houses = [[new T.CylinderGeometry(0.71, 0.71, 0.8, 4), 0.4], [new T.ConeGeometry(0.92, 0.55, 4), 1.05]].map(([shape, lift]) => {
     const mesh = new T.InstancedMesh(shape.rotateY(Math.PI / 4).translate(0, lift, 0), new T.MeshLambertMaterial(), ENDS);
     mesh.frustumCulled = false;
@@ -368,8 +371,8 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
     const w = box.clientWidth, h = box.clientHeight, rect = (el) => ({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight });
     const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
     const taken = [".views", ".credits", ".liftcard", ".liftsync"].map((s) => box.querySelector(s)).filter((el) => el?.offsetParent).map(rect);
-    const title = box.parentElement.querySelector(".title"), button = box.parentElement.querySelector(".liftbtn");
-    for (const el of [title, button]) if (el) taken.push({ x: 0, y: 0, w: 0, h: 0, ...rect(el) });
+    const title = box.parentElement.querySelector(".title");
+    if (title) taken.push(rect(title));
     const ropesAt = cables.flatMap((c) => c.parts.flatMap((part) => part.seen ?? []));
     const spots = [0.5, 0.3, 0.7, 0.15, 0.88].flatMap((f) => [[f, 1], [f, -1]]);
     for (const c of [...cables].sort((a, b) => (b.id === picked) - (a.id === picked) || b.long - a.long)) {
@@ -432,7 +435,15 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
 
   const controls = new T.OrbitControls(camera, canvas);
   Object.assign(controls, { enableZoom: false, enablePan: false, enableDamping: false, minPolarAngle: 0.5, maxPolarAngle: 1.45, rotateSpeed: 0.6 });
-  canvas.style.touchAction = "pan-y"; // a finger moving up or down still scrolls the page
+  /* A finger on the 3D view only turns the mountain and never scrolls the page (style.css sets the rest of the box). When it starts on a label, the drag is handed on to the canvas once it moves, so a tap still presses the label. */
+  let press = null;
+  box.addEventListener("pointerdown", (e) => { press = e.pointerType === "touch" && e.isPrimary && e.target !== canvas && !e.target.closest(".views, .liftcard, .credits") ? e : null; });
+  box.addEventListener("pointermove", (e) => {
+    if (!press || e.pointerId !== press.pointerId || Math.hypot(e.clientX - press.clientX, e.clientY - press.clientY) < 8) return;
+    press = null;
+    const { pointerId, pointerType, isPrimary, clientX, clientY } = e;
+    canvas.dispatchEvent(new PointerEvent("pointerdown", { pointerId, pointerType, isPrimary, clientX, clientY, button: 0, buttons: 1 }));
+  });
   outline.push(arrows.open.group.position.clone().add(new T.Vector3(0, 130, 0))); // the arrow must fit in the view too
   const domeTop = crown.clone().add(new T.Vector3(0, DOME, 0));
   const middle = new T.Vector3((box3.x0 + box3.x1) / 2, box3.y0 + (box3.y1 - box3.y0) * 0.42, (box3.z0 + box3.z1) / 2);
@@ -441,7 +452,7 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
   /** How far away the camera must be, and how far the picture must move, to fit the mountain as the first view shows it into the part of the box that is free: beside the labels, or nearly all of it in the lift view. */
   function fit(w, h) {
     const narrow = w < 600, left = lifted ? 0 : box.querySelector(".bands").offsetWidth + (narrow ? -12 : 40), right = lifted ? (narrow ? 4 : 0) : narrow ? 18 : 20; // on a phone only the chosen box is that wide, so the mountain can come closer
-    const [top, bottom] = lifted ? (narrow ? [66, 34] : [14, 24]) : narrow ? [8, 18] : [50, 50]; // the same above and below, so the middle is level with the middle of the labels
+    const [top, bottom] = lifted ? (narrow ? [36, 24] : [14, 24]) : narrow ? [8, 18] : [50, 50]; // the same above and below, so the middle is level with the middle of the labels
     const room = { w: w - left - right, h: h - top - bottom };
     const away = new T.Vector3(...MAP_VIEW).normalize(), was = camera.position.clone(), p = new T.Vector3(), wasZoom = camera.zoom;
     const points = shown.bodies && !lifted ? [...outline, domeTop] : outline;

@@ -5,7 +5,7 @@ import { icon, sky } from "./icons.js";
 import { startSearch } from "./search.js";
 import { load as loadPacked } from "./pack.js";
 import { keepFiles } from "./saving.js";
-import { tempColor, windColor, tempInk, windInk, gradient, UV } from "./scales.js";
+import { tempColor, windColor, tempInk, windInk, UV } from "./scales.js";
 import { CHOICES, units, setUnit, unit, deg, metres, roughly, roughNumber, far, windNumber, snowAmount, rainAmount, snowNumber, rainNumber, depthIn, deep, pressure, clock, hourName } from "./units.js";
 import { moonAt, moonEvents, moonHeight, moonPhase, passage, sunAt } from "./moon.js";
 import { loadLifts, LIFTS, LIFT_PAGE } from "./lifts.js";
@@ -570,7 +570,7 @@ function hoursNote() {
     ${part("drop", "Precipitation", `${KEY} <br>A taller bar is more water in that hour. Slush is rain and snow together. The percentage is the chance that any rain or snow falls. It doesn’t say how much. The Snow and Rain rows give the amounts.`)}
     ${part("temp", "Temperature", `${state.spread ? `The European weather service calculates the weather 51 times, each from a slightly different start. Min and Max are the range where about 8 in 10 of those results fall for that hour, set around the forecast for your altitude. Close together means that the results agree. Hover or tap a number for the forecast itself. The first hours can look more certain than they are, and all results can be wrong together.${s ? " Hours before Now have one recorded temperature." : ""}` : "The air near the ground."} Blue is below freezing, gray is around it, yellow to red is above.`)}
     ${part("body", "Feels like", "The temperature adjusted for wind and damp: what bare skin would notice.")}
-    ${part("wind", "Ground wind", `${NOTES.Ground} Arrows point the way the wind blows.`)}
+    ${part("wind", "Ground wind", `${NOTES.Ground} Arrows point the way the wind blows. Green is light wind, yellow to red is strong.`)}
     ${part("flag", "Open air wind", `${NOTES["Open air"]} Lifts tend to have trouble from about ${windNumber(50)} ${unit("wind")}.`)}
     ${part("gust", "Gusts", NOTES.Gusts)}
     ${part("peak", "Snow line", `${NOTES["Snow line"]} “Base” means that it snows all the way down.`)}
@@ -584,10 +584,6 @@ function stripPart() {
   const midnight = hours.findIndex((h) => h.time.startsWith(today)), end = hours.findIndex((h) => h.time.startsWith(addDays(today, STRIP_DAYS)));
   const first = Math.max(0, Math.min(midnight, nowIndex - LOOK_BACK));
   return `<div class="head"><h2>Hour by hour</h2>${info("About the hours", hoursNote())}</div>
-    <div class="legend">
-      <span class="ramp">${deg(-20)} <i class="scale" style="background:${gradient(tempInk, -20, 20)}"></i> ${deg(20)}</span>
-      <span class="ramp">Wind 0 <i class="scale" style="background:${gradient(windInk, 0, 80)}"></i> ${windNumber(80)} ${unit("wind")}</span>
-    </div>
     ${state.spread || state.waiting ? "" : '<p class="norange">The minimum and maximum didn’t load, so each hour shows one forecast temperature. <button data-retry aria-label="Load the minimum and maximum again">Retry</button></p>'}
     <div class="hours card${state.shut.has("strip") ? " shut" : ""}" id="strip" tabindex="0" role="region" aria-label="Hour by hour">${hoursTable(first, end < 0 ? hours.length : end, `Hours from ${clock(hours[first].time)} today for ${STRIP_DAYS} days`, "strip")}</div>`;
 }

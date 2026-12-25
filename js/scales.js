@@ -22,5 +22,3 @@ export const tempInk = ramp([[-20, "#8b5cf6"], [-12, "#4f7cff"], [-5, "#23a6f5"]
 export const windInk = ramp([[0, "#8fa39c"], [15, "#2fb56a"], [30, "#e6c200"], [45, "#ff8a1f"], [60, "#f2452e"], [80, "#d633b5"]]);
 export const UV = [[3, "Low", "#8fcf8a"], [6, "Moderate", "#f5dc6a"], [8, "High", "#f9b05c"], [11, "Very high", "#f27b68"], [99, "Extreme", "#c58bea"]];
 
-export const gradient = (color, from, to, steps = 8) =>
-  `linear-gradient(to right, ${Array.from({ length: steps + 1 }, (_, i) => color(from + ((to - from) * i) / steps)).join(", ")})`;

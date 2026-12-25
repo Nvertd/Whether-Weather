@@ -297,9 +297,7 @@ button.place:hover { background: var(--raise); } button.place:focus-visible { ou
 .segment small { display: block; font-size: .75rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
 .segment button:hover { color: var(--ink); }
 .segment button[aria-pressed="true"] { background: var(--line); color: var(--ink); }
-.legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin: 8px 0 10px; font-size: .875rem; color: var(--muted); }
 .colors { --snow: #d0d5dc; --edge: #7d889f; --mix: #858a92; --rain: #3377cc; display: flex; gap: 14px; margin-bottom: 6px; } .colors i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
-.scale { display: inline-block; width: 90px; height: 9px; border-radius: 3px; margin: 0 4px; }
 .days { margin-top: 8px; overflow: clip; }
 .dayrow + .dayrow { border-top: 1px solid var(--line); }
 .day { width: 100%; display: grid; grid-template-columns: 104px minmax(110px, 1.3fr) minmax(90px, 1fr) 48px 100px 272px 20px; align-items: center; gap: 16px; min-height: 44px; padding: 3px 20px; transition: background .15s; }
@@ -429,7 +427,6 @@ footer p { max-width: 68ch; margin-bottom: 12px; }
   /* Forecast */
   .bar { padding: 3px 0; } .bar .segment { padding: 2px; border-radius: 9px; } .bar .segment button { position: relative; min-height: 34px; font-size: .75rem; line-height: 1.15; } .bar .segment button::after { content: ""; position: absolute; inset: -4px 0; }
   .head { margin-top: 2px; } .hours.card + .head { margin-top: 18px; } .head h2 { font-size: 1.125rem; } .head .iconbtn { width: 38px; height: 36px; }
-  .legend { display: none; }
   .hours { padding-bottom: 8px; } .hours.card { padding-top: 5px; } .hours table { font-size: .75rem; line-height: 1.3; }
   .hours th, .hours td { min-width: var(--col, 38px); padding: 2px 1px; } .hours { --head: 102px; --mini: 27px; --cut: 75px; } .hours th[scope="row"] { max-width: var(--head); padding: 2px 2px 2px 7px; line-height: 1.1; } .hours th small { font-size: .625rem; } .rowname { gap: 3px; letter-spacing: -.01em; } .hours .rowname .icon { width: 14px; height: 14px; }
   .hours .dates th { padding-bottom: 1px; font-size: .8125rem; } .hours .zones th { padding-bottom: 1px; border-top-width: 2px; font-size: .6875rem; line-height: 1.2; } .hours .dates span, .hours .zones span { padding: 0 6px; } .corner .iconbtn { width: 28px; height: 28px; margin: 0; } .hours .blank { padding: 2px 6px; font-size: .6875rem; }
