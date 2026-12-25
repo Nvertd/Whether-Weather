@@ -17,7 +17,9 @@ export default {
   main: 1900,
   fogSpot: [36.72898, 138.51745],
 
+  pictures: { dark: "resorts/takamagahara-mammoth/dark.webp", light: "resorts/takamagahara-mammoth/light.webp" }, // of the shared mountain, with the areas of the others gray
   report: "https://www.shigakogen.gr.jp/ski-info-jpn.html",
   cams: "https://www.shigakogen.gr.jp/live/index.html",
   station: { source: "jma", id: "42121", name: "Kusatsu", word: "town", m: 1224 }, // the nearest with rain, snow, wind and temperature, on the other side of the ridge
+  done: { pictures: 95 },
 };

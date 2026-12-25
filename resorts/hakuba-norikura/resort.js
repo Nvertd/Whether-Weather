@@ -18,6 +18,8 @@ export default {
   main: 1140,
   fogSpot: [36.77724, 137.85745],
 
+  pictures: { dark: "resorts/hakuba-norikura/dark.webp", light: "resorts/hakuba-norikura/light.webp" }, // of the shared mountain, with the areas of the others gray
   report: "https://www.hakunori.com/en/",
   station: { source: "jma", id: "48141", archive: "a0396", name: "Hakuba village", word: "village", m: 701 },
+  done: { pictures: 95 },
 };

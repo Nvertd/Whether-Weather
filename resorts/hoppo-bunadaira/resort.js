@@ -17,7 +17,9 @@ export default {
   main: 1570,
   fogSpot: [36.72371, 138.50885],
 
+  pictures: { dark: "resorts/hoppo-bunadaira/dark.webp", light: "resorts/hoppo-bunadaira/light.webp" }, // of the shared mountain, with the areas of the others gray
   report: "https://www.shigakogen.gr.jp/ski-info-jpn.html",
   cams: "https://www.shigakogen.gr.jp/live/index.html",
   station: { source: "jma", id: "42121", name: "Kusatsu", word: "town", m: 1224 }, // the nearest with rain, snow, wind and temperature, on the other side of the ridge
+  done: { pictures: 95 },
 };

@@ -18,6 +18,8 @@ export default {
   main: 1614,
   fogSpot: [36.66154, 137.81118],
 
+  pictures: { dark: "resorts/hakuba47/dark.webp", light: "resorts/hakuba47/light.webp" }, // of the shared mountain, with the areas of the others gray
   report: "https://www.hakuba47.co.jp/winter/en/",
   station: { source: "jma", id: "48141", archive: "a0396", name: "Hakuba village", word: "village", m: 701 },
+  done: { pictures: 95 },
 };

@@ -48,7 +48,7 @@ A source of a new kind gets its own file in `js/sources/`, with the same functio
 
 ### Linked resorts
 
-Resorts that one can ski between keep their own pages and altitudes but share one mountain. It has a folder like a resort, for example `resorts/goryu-47/`, whose `resort.js` lists its `members` and holds the model, the view, the pictures and the satellite frame for all of them. Import it in `js/resorts.js` and add it to `SHARED`. In its `source.json`, `areas` stands instead of `lifts`: the lifts of each member under its id. `tools/model.py` then marks which part of the ground belongs to whom, for the button that turns the areas of the others gray. The search shows linked resorts together with a link symbol. For resorts without a page, `LINKED` in `js/soon.js` does that.
+Resorts that one can ski between keep their own pages and altitudes but share one mountain. It has a folder like a resort, for example `resorts/goryu-47/`, whose `resort.js` lists its `members` and holds the model, the view and the satellite frame for all of them. Each member has its own pictures for loading, because the areas of the others are gray in them. Import it in `js/resorts.js` and add it to `SHARED`. In its `source.json`, `areas` stands instead of `lifts`: the lifts of each member under its id. `tools/model.py` then marks which part of the ground belongs to whom, for the button that gives the areas of the others their colors. The search shows linked resorts together with a link symbol. For resorts without a page, `LINKED` in `js/soon.js` does that.
 
 A chain of linked resorts that is too large for one model is split where its parts meet. Happo One is about the right size: up to 5 km across and about 25 lifts.
 

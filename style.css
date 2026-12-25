@@ -268,7 +268,7 @@ button.place:hover { background: var(--raise); } button.place:focus-visible { ou
 .ticks { position: relative; height: 14px; margin: 0 11px; font-size: .75rem; font-weight: 600; color: var(--muted); line-height: 1.15; } .ticks span { position: absolute; top: 0; translate: -50% 0; white-space: nowrap; } .ticks .day0 { color: var(--ink); font-weight: 700; } .ticks small { font-size: inherit; }
 .solid .band[aria-pressed="true"] { min-height: 118px; grid-template-columns: 132px 70px minmax(0, 1fr); gap: 8px; } .solid [aria-pressed="true"] .who small { font-size: .8125rem; letter-spacing: -.01em; }
 .views { display: flex; flex-direction: column; position: absolute; right: 0; top: 0; background: var(--surface); border-radius: 10px; }
-.viewbody { display: contents; } .viewmenu { display: none; }
+.viewbody { display: contents; } .viewmenu { display: none; } .linkbtn { color: var(--ink); } .linkbtn .rest { stroke: none; } .linkbtn[aria-checked="true"] .rest { fill: currentColor; } /* half of the mountain is filled while only this resort has its colors */
 .credits { position: absolute; right: 0; bottom: 0; display: flex; align-items: center; font-size: .75rem; color: var(--muted); }
 .credits a { font-weight: 600; } .credits > span { transition: opacity .6s, visibility 0s .6s; } .credits.folded > span { opacity: 0; visibility: hidden; } .credits .note p + p { margin-top: 6px; }
 /* The altitude that is rarely open, folded onto the one below it */
@@ -461,9 +461,10 @@ footer p { max-width: 68ch; margin-bottom: 12px; }
   .solid .air, .aboutfog { display: none; } .aboutfog + p { margin-top: 0; }
   .hours .both .chip { padding-block: 9px; }
   /* One button for everything in the 3D view */
-  .views { z-index: 6; } .viewmenu { display: grid; width: 38px; height: 36px; } .views.open .viewmenu { background: var(--ink); color: var(--bg); }
-  .viewbody { display: none; } .views.open .viewbody { display: grid; grid-template-columns: repeat(4, 1fr); position: absolute; right: 0; top: 42px; width: 208px; padding: 6px; border-radius: 12px; background: var(--raise); box-shadow: 0 6px 24px rgb(0 0 0 / .28), inset 0 0 0 1px var(--line); }
-  .viewbody .iconbtn, .viewbody .compass { width: 100%; height: 44px; } .viewbody .options { grid-column: 1 / -1; max-height: none; border-top: 1px solid var(--line); } .viewbody .compass { grid-column: 1 / -1; } .lifting .views { display: none; }
+  .views { z-index: 6; } .viewmenu, .linkbtn { display: grid; width: 38px; height: 36px; } .linkbtn + .viewmenu { border-top: 1px solid var(--line); height: 37px; } .views.open .viewmenu { background: var(--ink); color: var(--bg); }
+  .viewbody { display: none; } .views.open .viewbody { top: 42px; display: grid; grid-template-columns: repeat(4, 1fr); position: absolute; right: 0; width: 208px; padding: 6px; border-radius: 12px; background: var(--raise); box-shadow: 0 6px 24px rgb(0 0 0 / .28), inset 0 0 0 1px var(--line); }
+  .views.open:has(.linkbtn) .viewbody { top: 79px; }
+  .viewbody .iconbtn, .viewbody .compass { width: 100%; height: 44px; } .viewbody .options { grid-column: 1 / -1; max-height: none; border-top: 1px solid var(--line); } .viewbody .compass { grid-column: 1 / -1; } .lifting .viewmenu, .lifting .views:not(:has(.linkbtn)) { display: none; }
   .viewbody > :first-child { border-top: 0 !important; } .viewbody .partbtn { grid-column: 1 / -1; display: flex; align-items: center; justify-content: flex-start; gap: 10px; padding: 0 8px; border-top: 1px solid var(--line); font-size: .9375rem; font-weight: 700; } .partbtn span { display: inline; } .lifting .viewbody .partbtn { display: none; }
   .viewbody .options summary { display: none; } .viewbody .options .note { position: static; width: auto; padding: 8px 2px 4px; background: none; box-shadow: none; } .lifting .viewbody .options { border: 0; }
   .time { margin-top: 6px; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 6px; padding: 5px 6px; } .when { padding-left: 8px; font-size: .8125rem; } .when { grid-column: 1 / -1; } .backbar { top: max(14px, env(safe-area-inset-top)); justify-content: flex-end; margin: var(--backat, 0px) 8px calc(-1 * var(--backat, 0px)); } #back { position: relative; min-height: 30px; padding: 0 13px; font-size: .8125rem; } #back::after { content: ""; position: absolute; inset: -7px; } /* starts on the corner of the slider's box (placeBack in js/app.js) */ .credits { transition: right .3s var(--ease); } .otherhour .credits { right: var(--back, 115px); } .slide { padding: 0; }

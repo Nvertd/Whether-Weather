@@ -18,7 +18,9 @@ export default {
   main: 1515,
   fogSpot: [36.65917, 137.81107],
 
+  pictures: { dark: "resorts/hakuba-goryu/dark.webp", light: "resorts/hakuba-goryu/light.webp" }, // of the shared mountain, with the areas of the others gray
   report: "https://www.hakubaescal.com/winter-en/",
   cams: "https://www.hakubaescal.com/winter-en/live/",
   station: { source: "jma", id: "48141", archive: "a0396", name: "Hakuba village", word: "village", m: 701 },
+  done: { pictures: 95 },
 };

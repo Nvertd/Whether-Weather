@@ -265,7 +265,7 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
   };
   disc.path.frustumCulled = false;
   for (const o of Object.values(disc)) { o.visible = false; scene.add(o); }
-  const shown = { wind: true, labels: true, sun: false, lines: true, others: true };
+  const shown = { wind: true, labels: true, sun: false, lines: true, others: false };
   let sky = null;
   /* The lifts. Their view opens from 0 to 1: the weather goes, the mountain grows, and each lift gets the color of its status, from the bottom up. */
   let amount = 0, lifted = false, moving = 0;

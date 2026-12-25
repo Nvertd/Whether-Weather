@@ -18,6 +18,8 @@ export default {
   main: 1950,
   fogSpot: [36.76279, 138.5113],
 
+  pictures: { dark: "resorts/okushiga-kogen/dark.webp", light: "resorts/okushiga-kogen/light.webp" }, // of the shared mountain, with the areas of the others gray
   report: "https://okushigakogenresort.com/winter",
   station: { source: "jma", id: "42121", name: "Kusatsu", word: "town", m: 1224 }, // the nearest with rain, snow, wind and temperature, on the other side of the ridge
+  done: { pictures: 95 },
 };

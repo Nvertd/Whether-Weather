@@ -1,12 +1,11 @@
 // The first view of a resort's 3D model, before anyone sets it by hand on tune.html:
 //   node tools/look.mjs view hakuba-goryu      prints `view3d`, looking up at the mountain from where its lifts start
 //   node tools/look.mjs pictures hakuba-goryu  draws dark.webp and light.webp, the first view without weather that stands in while the model loads
-// The second needs `playwright` with Chromium and `sharp`, and takes the view from resort.js. Do it again whenever the view or the model has changed.
+// The first takes the id of a shared mountain too. The second is made for each of its resorts, because the areas of the others are gray. It needs `playwright` with Chromium and `sharp`, and takes the view from resort.js. Do it again whenever the view or the model has changed.
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { readFileSync, writeFileSync } from "node:fs";
 import { extname } from "node:path";
-import { SHARED } from "../js/resorts.js";
 
 const root = new URL("../", import.meta.url), [, , what, ...ids] = process.argv;
 const file = (path) => readFileSync(new URL(path, root));
@@ -44,7 +43,7 @@ async function pictures() {
   const browser = await chromium.launch({ args: ["--use-gl=swiftshader"] });
   for (const id of ids) for (const theme of ["dark", "light"]) {
     const page = await browser.newPage({ viewport: { width: 1366, height: 1000 }, deviceScaleFactor: 2, colorScheme: theme, reducedMotion: "reduce" });
-    await page.addInitScript((who) => localStorage.setItem("weather:last", who), SHARED.find((m) => m.id === id)?.members[0] ?? id); // the page of the first resort on a shared mountain
+    await page.addInitScript((who) => localStorage.setItem("weather:last", who), id);
     await page.route((url) => url.hostname !== "localhost", () => {}); // no weather: it never answers, and the model starts without it
     await page.goto(`http://localhost:${server.address().port}/`);
     await page.waitForFunction(() => document.querySelector(".scene")?.view3d, null, { timeout: 60000 });

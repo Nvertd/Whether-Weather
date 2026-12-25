@@ -278,11 +278,11 @@ mountain.innerHTML = `<div class="title"><h2 class="sr">The mountain</h2>${info(
     <div class="liftsync" role="status"></div><div class="ltags"></div><div class="liftcard" hidden></div>
     <button class="reset" aria-label="Reset the view" inert>${icon("reset")}Reset</button>
     <div class="views" hidden>
+      ${resort.linked ? `<button class="iconbtn linkbtn" role="switch" data-set="linked" data-value="" aria-label="Linked areas in color">${icon("halfpeak")}</button>` : ""}
       <button class="iconbtn viewmenu" aria-expanded="false" aria-controls="viewbody" aria-label="View options">${icon("tune")}</button><div class="viewbody" id="viewbody">
       ${options("wind", "Wind", "wind", "radio", [["wind", "all", "Arrow and label"], ["wind", "arrows", "Arrow only"], ["wind", "off", "Off"]])}
       <button class="iconbtn partbtn" role="switch" data-set="lines" data-value="" aria-label="0° and snow line">${icon("levels")}<span>0° and snow line</span></button>
       <button class="iconbtn partbtn" role="switch" data-set="sun" data-value="" aria-label="Sun and its path">${icon("sun")}<span>Sun and its path</span></button>
-      ${resort.linked ? `<button class="iconbtn partbtn" role="switch" data-set="others" data-value="" aria-label="Linked areas in color">${icon("link")}<span>Linked areas</span></button>` : ""}
       <svg class="compass" viewBox="0 0 44 44" role="img" aria-label="North"><g class="rose"><path d="M22 14l6 17-6-4-6 4z"/><text x="22" y="11">N</text></g></svg>
     </div></div>
     <div class="credits"><span>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, Copernicus, ESA</span>${info("About the 3D model and its map data", '<p>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, Copernicus, ESA</p><p class="credit"></p>', "up")}</div>
@@ -377,12 +377,12 @@ mountain.querySelector(".scene").addEventListener("lift", (e) => pickLift(e.deta
 setInterval(syncLifts, 61e3);
 document.addEventListener("visibilitychange", syncLifts);
 // What the person chose to see in it.
-const visible = { wind: ["arrows", "off"].find((v) => v === read("view:wind")) ?? "all", sun: (read("view:sun") ?? read("view:bodies")) === "on", lines: read("view:lines") !== "off", others: read("view:others") !== "off" };
+const visible = { wind: ["arrows", "off"].find((v) => v === read("view:wind")) ?? "all", sun: (read("view:sun") ?? read("view:bodies")) === "on", lines: read("view:lines") !== "off", linked: read("view:linked") === "on" };
 function drawSwitches() {
   for (const b of mountain.querySelectorAll("[data-set]")) b.setAttribute("aria-checked", b.dataset.value ? visible[b.dataset.set] === b.dataset.value : visible[b.dataset.set]);
   mountain.querySelector('[data-options="wind"]').classList.toggle("on", visible.wind !== "off");
 }
-const showParts = () => model?.show({ wind: visible.wind !== "off", labels: visible.wind === "all", sun: visible.sun, lines: visible.lines, others: visible.others });
+const showParts = () => model?.show({ wind: visible.wind !== "off", labels: visible.wind === "all", sun: visible.sun, lines: visible.lines, others: visible.linked });
 drawSwitches();
 
 /** The sun at the hour shown, and right now when that is now. */
@@ -1296,7 +1296,7 @@ function openSpans(open) {
 }
 const menuOpen = () => mountain.querySelector(".views").classList.contains("open");
 document.addEventListener("click", (event) => {
-  if (menuOpen()) { if (event.target.closest(".views")) return; openMenu(false); }
+  if (menuOpen()) { if (event.target.closest(".viewbody, .viewmenu")) return; openMenu(false); }
   closeNotes(event.target.closest(".info"));
   if (!event.target.closest(".spans")) openSpans(false);
 });
