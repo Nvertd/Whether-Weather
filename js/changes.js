@@ -1,6 +1,7 @@
 // The change log, newest first: { version, date, text }. Small changes that nobody would miss are left out.
 // Every release adds its entry here (test/changes.test.js checks the order).
 export const CHANGES = [
+  [89, "2026-12-25", "On phones, the map of resorts zooms and moves also when a finger starts on a marker or a name"],
   [88, "2026-12-25", "The map of resorts opens areas a little later, the one in the middle first, and shows fewer names at once"],
   [87, "2026-12-25", "The satellite pictures load as small finished files, about 0.1 MB instead of up to 10 MB"],
   [86, "2026-12-25", "The map of resorts shows mountains, lakes and main rivers in Japan as you zoom in"],

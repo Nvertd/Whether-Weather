@@ -17,7 +17,7 @@ export function startSearch(box, choose) {
   let map = null; // comes the first time that the page opens, because its coasts are a large file
   const getMap = async () => {
     try {
-      const { startMap } = await import("./worldmap-654704341b.js");
+      const { startMap } = await import("./worldmap-e4a7c390be.js");
       map ??= startMap(box.querySelector(".worldmap"), all);
       list();
     } catch (error) { console.warn(error); } // the list works without it

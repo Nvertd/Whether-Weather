@@ -2,12 +2,12 @@ import "./taps-22ce17e157.js"; // first, so that it sees a click before the othe
 import { pane } from "./pane-46d902dbb2.js";
 import { RESORTS } from "./resorts-f0a3ff31d4.js";
 import { loadForecast, loadSeason, loadSpread, loadRecorded, addDays } from "./api-fde76ae5bd.js";
-import { CHANGES } from "./changes-72fc861ee3.js";
+import { CHANGES } from "./changes-573c9fea68.js";
 import { localTime, momentOf as momentIn, offsetName, sameClock, zoneCode } from "./zones-0a0b4f3398.js";
 import { build, recordedHour, snowAt, amounts, mainType, parts, allParts, steps, DAY_ENDS } from "./model-a14d9d17c4.js";
 import { reachAt } from "./temperature-6f4a04eed0.js";
 import { icon, sky } from "./icons-368f9561d5.js";
-import { startSearch } from "./search-970124576b.js";
+import { startSearch } from "./search-9729ccad1f.js";
 import { load as loadPacked } from "./pack-a146277cbe.js";
 import { keepFiles } from "./saving-ab4c956d64.js";
 import { tempColor, windColor, tempInk, windInk, UV } from "./scales-c15625e41a.js";
@@ -697,7 +697,7 @@ async function camsAhead() {
   if (navigator.connection?.saveData) return; // then only when they are asked for
   await Promise.all([forecastShown, modelDone]);
   try {
-    const { camsTab } = await import("./cams-00aa780f58.js");
+    const { camsTab } = await import("./cams-bed35b7455.js");
     cams ??= camsTab(resort, zoned);
     cams.ahead();
   } catch (error) { console.warn(error); } // opening the tab tries again
@@ -706,7 +706,7 @@ async function showCams() {
   if (cams) return cams.show($("app"));
   $("app").innerHTML = '<p class="notice">Loading the cameras…</p>';
   try {
-    const { camsTab } = await import("./cams-00aa780f58.js");
+    const { camsTab } = await import("./cams-bed35b7455.js");
     cams ??= camsTab(resort, zoned);
   } catch { $("app").innerHTML = '<p class="notice bad">The cameras didn’t load. Reload the page to try again.</p>'; return; }
   if (state.tab === "cams" && !state.searching) cams.show($("app"));
