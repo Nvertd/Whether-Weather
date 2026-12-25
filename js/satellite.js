@@ -1,10 +1,13 @@
 // The newest picture of the resort from space: Sentinel-2, about every 2 to 5 days, 10 m for each dot.
 // Earth Search lists the pictures. The pictures lie in Amazon's open data as files whose parts can be read alone
 // (cloud optimized GeoTIFF), so the page reads only the squares of 10 × 10 km that hold the resort, once for red, green and blue.
+// That is about 5 MB for each picture, so a job on GitHub makes small finished files of them (tools/pictures.mjs), and the page takes those.
+// It reads the squares itself only when there are none.
 // The ready-made color picture of each date is no use here: snow in the sun is plain white in it.
 const LIST = "https://earth-search.aws.element84.com/v1/search";
 const FILES = "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs";
 const CORNER = { "54STF": [199980, 4100040] }; // west and north edge of a map square, in meters
+export const CLOUDY = 70; // percent of cloud cover from which a picture counts as covered
 const HEAD = 16384; // the first bytes of a file hold the places of all its parts
 
 /** Meters east and north in a UTM zone (WGS 84, northern half). */
@@ -106,8 +109,12 @@ export function frameOf({ origin: [lat0, lon0], perDegree: [perLat, perLon], vie
   };
 }
 
-/** Draws the newest picture on the canvas and tells when it was taken. Gives null if the newest ones don't cover the resort. With `most`, only pictures with less cloud cover than that count. If the newest is the one taken at `known`, nothing is loaded and `same` is true. */
-export async function newest(canvas, space, fine, most, known) {
+/**
+ * Reads the newest picture: { taken, clouds, image: { data, width, height }, W, H, matrix }. `matrix` places the image on a canvas of W to H px, as
+ * `setTransform` takes it. Gives null if the newest ones don't cover the resort. With `most`, only pictures with less cloud cover than that count.
+ * If the newest is the one taken at `known`, nothing is loaded and `same` is true. tools/pictures.mjs uses this too, so nothing here may need a page.
+ */
+export async function read(space, fine, most, known) {
   const { square } = space, zone = +square.slice(0, 2), [west, north] = CORNER[square], frame = frameOf(space);
   const [a, b, c, d] = [[0, 0], [1, 0], [0, 1], [1, 1]].map((p) => { const [e, n] = utm(...frame.ground(p), zone); return [(e - west) / 10, (north - n) / 10]; }); // in dots of 10 m
   const [x0, x1, y0, y1] = [0, 1].flatMap((k) => { const v = [a, b, c, d].map((p) => p[k]); return [Math.floor(Math.min(...v) / 2) * 2 - 2, Math.ceil(Math.max(...v) / 2) * 2 + 2]; });
@@ -115,26 +122,50 @@ export async function newest(canvas, space, fine, most, known) {
   for (const { id, properties: about } of await list(square, most)) {
     if (about.datetime === known) return { same: true };
     const [, , day] = id.split("_");
-    const url = `${FILES}/${zone}/${square[2]}/${square.slice(3)}/${day.slice(0, 4)}/${+day.slice(4, 6)}/${id}`, level = fine ? 0 : 1;
+    const url = `${FILES}/${zone}/${square[2]}/${square.slice(3)}/${day.slice(0, 4)}/${+day.slice(4, 6)}/${id}`, level = fine ? 0 : 1, dot = 2 ** level;
     const colors = await Promise.all(["B04", "B03", "B02"].map((name) => band(`${url}/${name}.tif`, level, box)));
     let empty = 0;
     for (const value of colors[0]) if (!value) empty++;
     if (empty > colors[0].length / 20) continue; // the edge of the satellite's path ran through the resort
     const lift = about["earthsearch:boa_offset_applied"] === false ? 1000 : 0;
-    const w = box.w / 2 ** level, image = new ImageData(w, box.h / 2 ** level);
+    const image = { data: new Uint8ClampedArray(colors[0].length * 4).fill(255), width: box.w / dot, height: box.h / dot };
     colors.forEach((values, c) => { for (let i = 0; i < values.length; i++) image.data[i * 4 + c] = tone(values[i] - lift); });
-    for (let i = 3; i < image.data.length; i += 4) image.data[i] = 255;
-    const flat = Object.assign(document.createElement("canvas"), { width: w, height: image.height });
-    flat.getContext("2d").putImageData(image, 0, 0);
-    // Turn it into the frame: the frame's corners a, b and c go to the corners of the canvas
-    const W = canvas.width = Math.round(frame.wide / 5), H = canvas.height = Math.round(frame.high / 5), pen = canvas.getContext("2d"), dot = 2 ** level;
-    const [bx, by, cx, cy] = [b[0] - a[0], b[1] - a[1], c[0] - a[0], c[1] - a[1]], area = bx * cy - by * cx;
-    pen.imageSmoothingQuality = "high";
-    pen.setTransform((W * cy) / area, (-H * by) / area, (-W * cx) / area, (H * bx) / area, 0, 0);
-    pen.translate(box.x - a[0], box.y - a[1]);
-    pen.scale(dot, dot);
-    pen.drawImage(flat, 0, 0);
-    return { taken: about.datetime, clouds: about["eo:cloud_cover"] };
+    // Turned into the frame: the frame's corners a, b and c go to the corners of the canvas
+    const W = Math.round(frame.wide / 5), H = Math.round(frame.high / 5), [bx, by, cx, cy] = [b[0] - a[0], b[1] - a[1], c[0] - a[0], c[1] - a[1]], area = bx * cy - by * cx;
+    const [m0, m1, m2, m3] = [(W * cy) / area, (-H * by) / area, (-W * cx) / area, (H * bx) / area], [x, y] = [box.x - a[0], box.y - a[1]];
+    return { taken: about.datetime, clouds: about["eo:cloud_cover"], image, W, H, matrix: [m0 * dot, m1 * dot, m2 * dot, m3 * dot, m0 * x + m2 * y, m1 * x + m3 * y] };
   }
   return null;
+}
+
+/** Draws the newest picture on the canvas and tells when it was taken, or gives null or { same }, as `read` does. */
+export async function newest(canvas, space, fine, most, known) {
+  const got = await read(space, fine, most, known);
+  if (!got?.image) return got;
+  const { taken, clouds, image, W, H, matrix } = got, flat = Object.assign(document.createElement("canvas"), { width: image.width, height: image.height });
+  flat.getContext("2d").putImageData(new ImageData(image.data, image.width), 0, 0);
+  const pen = Object.assign(canvas, { width: W, height: H }).getContext("2d");
+  pen.imageSmoothingQuality = "high";
+  pen.setTransform(...matrix);
+  pen.drawImage(flat, 0, 0);
+  return { taken, clouds };
+}
+
+const STORE = "https://raw.githubusercontent.com/Nvertd/Whether-Weather/pictures/"; // the branch that .github/workflows/pictures.yml fills
+const FRESH = 36 * 3600e3; // ms after which the job seems to have stopped: it looks every 6 hours
+/** Tells for which frame a finished picture was made. */
+export const keyOf = (space) => { const { wide, high, north } = frameOf(space); return [wide, high, north, ...space.origin].map((v) => +v.toFixed(3)).join(); };
+/** The finished pictures of a resort, { newest, clear }, each as { file, taken, clouds }. Gives null when there are none for this frame, or the job has stopped. */
+export async function madeFor(id, space) {
+  try {
+    const res = await fetch(`${STORE}${id}.json`), it = res.ok ? await res.json() : null;
+    return it && it.key === keyOf(space) && Date.now() - Date.parse(it.checked) < FRESH ? it : null;
+  } catch { return null; }
+}
+/** Draws a finished picture on the canvas. */
+export async function finished(canvas, { file, taken, clouds }) {
+  const img = Object.assign(new Image(), { crossOrigin: "anonymous", src: STORE + file });
+  await img.decode();
+  Object.assign(canvas, { width: img.naturalWidth, height: img.naturalHeight }).getContext("2d").drawImage(img, 0, 0);
+  return { taken, clouds };
 }

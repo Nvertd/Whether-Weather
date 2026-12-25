@@ -3,11 +3,10 @@
 // The cameras are the resort's own YouTube streams, shown in YouTube's own player. YouTube's terms don't allow taking
 // frames out of a stream or keeping them, so the last hours are played by moving the player itself through the stream.
 import { icon } from "./icons.js";
-import { frameOf, newest } from "./satellite.js";
+import { CLOUDY, finished, frameOf, newest, madeFor } from "./satellite.js";
 
 const BACK = 6 * 3600, STEP = 300; // seconds: how far back the replay starts, and how far it moves each time
 const LONGEST = 10000; // ms to wait for a picture before moving on: most take 0.3 s, but now and then YouTube loads for some seconds
-const CLOUDY = 70; // percent of cloud cover from which a satellite picture counts as covered
 const WEB = "https://nvertd.github.io/Whether-Weather/#cams";
 const online = location.protocol.startsWith("http"); // YouTube refuses pages that are opened from a file
 
@@ -170,7 +169,11 @@ export function camsTab(resort, zoned) {
   let looked = 0, looking = false, clearing = null;
   let shots = {}; // the newest picture and the last clear one, each as { canvas, taken, clouds }
   async function take(most, known) {
-    const canvas = document.createElement("canvas"), fine = !navigator.connection?.saveData; // about 5 MB, or 1.4 MB with half the detail
+    const canvas = document.createElement("canvas"), fine = !navigator.connection?.saveData; // when read by the page itself, about 5 MB, or 1.4 MB with half the detail
+    try {
+      const made = (await madeFor(resort.id, resort.space))?.[most ? "clear" : "newest"];
+      if (made) return made.taken === known ? { same: true } : { canvas, ...(await finished(canvas, made)) };
+    } catch (error) { console.warn("Finished satellite picture:", error); } // then the page makes it
     const got = await newest(canvas, resort.space, fine, most, known);
     if (!got) throw new Error("the newest pictures miss the resort");
     return { canvas, ...got };
