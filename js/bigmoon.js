@@ -27,7 +27,7 @@ export async function drawMoon(canvas, phase) {
     const edge = Math.min(1, Math.max(0, (u * sx + w * sz) * 12 + 0.5)); // beyond this the ground itself is in the way
     const light = edge * Math.max(0, x * sx + z * sz) / Math.hypot(x, y, z);
     const lit = 2.5 * (light / (light + Math.max(0.05, w) + 0.1)) ** 0.9; // dust shines back evenly, so a full moon looks flat
-    for (let k = 0; k < 3; k++) out.data[p + k] = color[p + k] * (lit + [0.05, 0.06, 0.09][k]); // and a little light from the earth
+    for (let k = 0; k < 3; k++) out.data[p + k] = color[p + k] * (lit + [0.13, 0.14, 0.17][k]); // and a little light from the earth
     out.data[p + 3] = 255 * Math.min(1, Math.max(0, (1 - r) * R + 0.5));
   }
   canvas.width = canvas.height = SIDE;

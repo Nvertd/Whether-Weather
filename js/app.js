@@ -1,4 +1,5 @@
 import "./taps.js"; // first, so that it sees a click before the others
+import { pane } from "./pane.js";
 import { RESORTS } from "./resorts.js";
 import { loadForecast, loadSeason, loadSpread, loadRecorded, addDays } from "./api.js";
 import { CHANGES } from "./changes.js";
@@ -23,10 +24,10 @@ const read = (key) => { try { return localStorage.getItem(`weather:${key}`); } c
 const save = (key, value) => { try { localStorage.setItem(`weather:${key}`, value); } catch { /* private window */ } };
 
 const bandAt = (m) => resort.bands.findIndex((b) => b.m === m);
-const savedBand = bandAt(+read(`${resort.id}:band`));
+for (const old of ["span", `${resort.id}:band`]) try { localStorage.removeItem(`weather:${old}`); } catch { /* private window */ } // up to version 59 these were kept
 const state = {
   hour: null, // the time that the slider shows, or null for now
-  band: savedBand < 0 ? bandAt(resort.main) : savedBand,
+  band: bandAt(resort.main), // each visit starts there
   open: null, // the date of the day that is unfolded
   tab: ["forecast", "cams"].find((t) => location.hash === `#${t}`) ?? "now",
   searching: false, // the page of resorts is open
@@ -181,7 +182,8 @@ function refreshNow() {
 const lastIndex = () => state.view.bands[0].hours.findLastIndex((h) => h.temp != null);
 const timeWords = (time) => `${fmt(time.slice(0, 10), { weekday: "short", day: "numeric", month: "short" })}, ${clock(time)}`;
 const SPANS = { 12: "12h", 24: "24h", 72: "3d", 168: "7d", 336: "14d" }; // hours that the slider covers
-let span = SPANS[read("span")] ? +read("span") : 24;
+const SPAN = 24;
+let span = SPAN;
 /** The Now tab carries the heading of its page, which must not say now when the slider is at another hour. */
 function nameTab(words) {
   $("tab-now").setAttribute("aria-label", words);
@@ -200,13 +202,16 @@ function sayWhen(ms, words) {
   const el = mountain.querySelector(".when"), html = zoned(ms, words);
   if (el.textContent !== words || !el.firstElementChild !== sameClock(resort.timezone, ms)) el.innerHTML = html; else if (el.firstElementChild) el.firstElementChild.dataset.moment = ms;
 }
+/** The button at the top of the screen, while the Now tab shows a later time. */
+function showBack() { $("back").classList.toggle("on", Boolean(state.hour) && state.tab === "now" && !lifts.open); }
+$("back").addEventListener("click", () => { showHour(0); $("time").focus({ preventScroll: true }); });
 /** Fills the slider under the 3D view. */
 function fillTime(ahead) {
   const { bands, nowIndex } = state.view, hours = bands[0].hours.slice(nowIndex, Math.min(lastIndex(), nowIndex + span) + 1), { time, ms } = hours[ahead], most = Math.max(1, hours.length - 1);
   const range = mountain.querySelector("#time"), words = ahead ? timeWords(time) : `Now, ${rightNow()}`;
   nameTab(ahead && !lifts.open ? `${phone.matches ? "" : "The mountain, "}${fmt(time.slice(0, 10), { weekday: "short", day: "numeric" })}, ${clock(time)}` : "The mountain now");
   sayWhen(ahead ? ms : Date.now(), words);
-  mountain.querySelector(".tonow").disabled = !ahead;
+  showBack();
   range.max = most;
   range.value = ahead;
   range.style.setProperty("--w", `${(ahead / most) * 100}%`);
@@ -256,7 +261,7 @@ mountain.innerHTML = `<div class="title"><h2 class="sr">The mountain</h2>${info(
     <div class="credits"><span>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, Copernicus, ESA</span>${info("About the 3D model and its map data", '<p>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, Copernicus, ESA</p><p class="credit"></p>', "up")}</div>
   </div>
   <div class="time" role="group" aria-label="Time shown on this page">
-    <b class="when"></b><button class="tonow" data-tonow>Now</button>
+    <b class="when"></b>
     <div class="slide"><input type="range" id="time" min="0" step="1" value="0" aria-label="Hour"><div class="ticks" aria-hidden="true"></div></div>
     <div class="segment spans" role="group" aria-label="Time span of the slider">${Object.entries(SPANS).map(([hours, name]) => `<button data-span="${hours}">${name}</button>`).join("")}</div>
   </div>`;
@@ -678,6 +683,7 @@ function keepScrolls() {
   if ($("hours") && !state.searching) state.scroll = $("hours").hidden ? null : $("hours").scrollLeft;
 }
 function draw() {
+  showBack();
   if (state.tab === "cams" && !state.searching) { hideTip(); showCams(); return; }
   if (state.searching) return; // closing the search page draws again
   if (!state.view) { // coming from the cameras before the forecast is there
@@ -710,7 +716,7 @@ function draw() {
   if (find) document.querySelector(find)?.focus({ preventScroll: true });
   $("place").innerHTML = `${resort.place}<span class="reach">, ${metres(resort.bands[0].m)} to ${metres(resort.bands.at(-1).m)}</span>`;
   const updated = clock(localTime(undefined, new Date(state.at))); 
-  $("refresh").querySelector("span").innerHTML = `<i>Updated </i>${zoned(state.at, updated, true)}`;
+  $("refresh").querySelector("span").innerHTML = `<i>Updated</i>${zoned(state.at, updated, true)}`;
   $("refresh").setAttribute("aria-label", `Updated ${updated}, refresh`);
   const again = noted && $("refresh").querySelector("[data-moment]");
   if (again) showTip(again);
@@ -799,7 +805,7 @@ const slack = { "--high": 0, "--low": 0 }; // room added over and under the page
 function setSlack(name, px) { slack[name] = px; document.documentElement.style.setProperty(name, `${px}px`); }
 /** Scrolls the page until `el` is at `y` on the screen again. */
 function hold(el, y, stretch) {
-  const off = () => el.getBoundingClientRect().top - y, go = () => scrollBy({ top: off(), behavior: "instant" });
+  const off = () => el.getBoundingClientRect().top - y, go = () => pane().scrollBy({ top: off(), behavior: "instant" });
   go();
   if (!stretch || Math.abs(off()) < 1) return;
   if (off() > 0) { setSlack("--low", Math.ceil(off())); go(); } else setSlack("--high", -off());
@@ -858,7 +864,7 @@ for (const type of ["touchend", "touchcancel"]) document.addEventListener(type, 
 /** Scrolls the page so that `el` is around the middle of the room under the altitude bar, with `least` px free above it. */
 function center(el, least = 0) {
   const top = document.querySelector(".forecast .bar").offsetHeight, box = el.getBoundingClientRect(), room = innerHeight - top;
-  scrollBy({ top: box.top - top - Math.max(least, (room - box.height) / 2), behavior: "instant" });
+  pane().scrollBy({ top: box.top - top - Math.max(least, (room - box.height) / 2), behavior: "instant" });
 }
 /** A tap on a day opens it, or closes it when it is open. The table comes to the middle of the screen, with days above and below it, and a closed day too. */
 function toggleDay(day) {
@@ -977,6 +983,18 @@ $("resort").setAttribute("aria-label", `${resort.name}, choose another resort`);
 $("refresh").innerHTML = `<span></span>${icon("refresh")}`;
 drawTheme();
 $("settings").innerHTML = icon("gear");
+/* Full screen, on Android phones only: iPhones don't allow it, and opened from the Home Screen there are no bars to hide. */
+if (/Android.*Mobile/.test(navigator.userAgent) && document.fullscreenEnabled && !matchMedia("(display-mode: standalone)").matches) {
+  const full = Object.assign(document.createElement("button"), { className: "iconbtn", id: "full" });
+  const paint = () => {
+    full.innerHTML = icon(document.fullscreenElement ? "shrink" : "expand");
+    full.setAttribute("aria-label", document.fullscreenElement ? "Leave full screen" : "Full screen");
+  };
+  full.addEventListener("click", () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {})); // the browser said no
+  document.addEventListener("fullscreenchange", paint);
+  paint();
+  $("settings").before(full);
+}
 
 /* ---- Settings: a menu, and a page of its own behind each entry. The windows and the change log look like those of the games. ---- */
 const { version } = Object.fromEntries([...document.querySelectorAll("meta[name=version]")].map((m) => ["version", m.content]));
@@ -1030,14 +1048,14 @@ const search = startSearch($("search"), (id) => {
 });
 function showSearch(on) {
   if (on === state.searching) return;
-  if (on) { keepScrolls(); place = scrollY; hideTip(); }
+  if (on) { keepScrolls(); place = pane().scrollTop; hideTip(); }
   state.searching = on;
   $("search").hidden = !on;
   $("page").hidden = on;
-  if (on) { scrollTo(0, 0); search.open(); return; }
+  if (on) { pane().scrollTop = 0; search.open(); return; }
   $("hours")?.remove(); // its place is already kept
   draw();
-  scrollTo(0, place);
+  pane().scrollTop = place;
   $("resort").focus({ preventScroll: true });
 }
 $("resort").addEventListener("click", () => {
@@ -1165,14 +1183,11 @@ $("app").addEventListener("click", (event) => {
     openSpans(open);
     if (open) return; // on a phone the first tap only shows the others
     span = +wide.dataset.span;
-    save("span", span);
     return showHour(Math.min(span, shownIndex() - state.view.nowIndex));
   }
-  if (event.target.closest("[data-tonow]")) { showHour(0); return $("time").focus({ preventScroll: true }); }
   const band = event.target.closest("[data-band]"), day = event.target.closest("[data-day]");
   if (band) {
     state.band = +band.dataset.band;
-    save(`${resort.id}:band`, resort.bands[state.band].m);
     if (state.tab !== "now") return draw();
     refreshNow();
     model?.follow(); // the lines go along while the boxes grow
@@ -1182,6 +1197,16 @@ $("app").addEventListener("click", (event) => {
 });
 const wake = () => { if (document.visibilityState === "visible") load(); };
 document.addEventListener("visibilitychange", wake);
+/** Coming back with the browser's back button can bring the page from memory. It then starts over like a new visit. */
+addEventListener("pageshow", (event) => {
+  if (!event.persisted) return;
+  state.band = bandAt(resort.main);
+  state.hour = null;
+  span = SPAN;
+  unfold(false);
+  if (!state.view) return;
+  if (state.tab === "now" && !state.searching) { showHour(0); model?.follow(); } else draw();
+});
 setInterval(wake, 10 * 60e3);
 showTab(state.tab);
 load();

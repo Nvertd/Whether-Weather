@@ -477,7 +477,7 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
     camera.zoom = wasZoom;
     // Put the middle of what shows into the middle of the room.
     const cx = (((x0 + x1) / 2 + 1) / 2) * w, cy = ((1 - (y0 + y1) / 2) / 2) * h;
-    const set = lifted || (narrow && shown.sun && sky) ? { zoom: 1, x: 0, y: 0 } : narrow ? first.phone : first.wide; // on a phone the way of the sun needs all the room
+    const set = lifted ? { zoom: 1, x: 0, y: 0 } : narrow && shown.sun && sky ? { zoom: 1, x: first.phone.x, y: 0 } : narrow ? first.phone : first.wide; // on a phone the way of the sun needs all the room
     return { far, near: set.zoom, ox: cx - (left + room.w / 2) - set.x * w, oy: cy - (top + room.h / 2) - set.y * h };
   }
   const HOME = { turn: 0, tilt: 0 }; // the first view in the camera's own angles, filled by `arrange`

@@ -34,6 +34,7 @@ The release also writes `sw.js` from `tools/sw.js`, a service worker that keeps 
 | `js/units.js` | The chosen units and all numbers as words |
 | `js/moon.js` | Moonrise and moonset, and where the sun is |
 | `js/scales.js` | Temperature and wind colors |
+| `js/pane.js` | Keeps the address bar small on iPhones |
 | `js/taps.js` | Makes taps on buttons dependable on iPhones |
 | `js/cams.js` | The Cams tab: live cameras in YouTube’s player, and the replay of the last 6 hours |
 | `js/bigmoon.js` | The large moon in the note of the sun and moon circle. `models/moon.webp` is made by `tools/moon.py` from NASA's CGI Moon Kit (public domain) |

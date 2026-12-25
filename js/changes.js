@@ -1,6 +1,7 @@
 // The change log, newest first: { version, date, text }. Small changes that nobody would miss are left out.
 // Every release adds its entry here (test/changes.test.js checks the order).
 export const CHANGES = [
+  [60, "2026-12-25", "The address bar stays small on iPhones, Android phones have full screen, and a button brings you back to now"],
   [59, "2026-12-25", "Thinner bars in the list of days, with a dot for the temperature right now"],
   [58, "2026-12-25", "Buttons on iPhones answer right after scrolling, and a lighter settings window"],
   [57, "2026-12-25", "Cameras play by themselves, satellite pictures load ahead, and each bar has one number"],

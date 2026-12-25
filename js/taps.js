@@ -2,7 +2,7 @@
 // the page changes in that moment, as it does during and shortly after scrolling. The button then only looks chosen.
 // So a finger's tap makes its own click here as soon as the finger is lifted, and the browser's own is left out.
 const FAR = 8, LONG = 700, CALM = 150; // px a finger may move, ms it may rest, ms since the page last scrolled
-const ALWAYS = ".top, .tabs, dialog"; // buttons that also work while the page is still rolling. Elsewhere a tap only stops it
+const ALWAYS = ".top, .tabs, .backbar, dialog"; // buttons that also work while the page is still rolling. Elsewhere a tap only stops it
 
 let down = null, scrolled = -1e9, made = null;
 const now = () => performance.now();

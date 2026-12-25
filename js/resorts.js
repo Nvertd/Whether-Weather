@@ -18,7 +18,7 @@ export const RESORTS = [
     model: "models/happo-one.json", // 3D mountain, packed: x east, z south, y altitude times the scale in its extras
     // The first 3D view and the wind arrow, set by hand on tune.html: `arrange` in js/mountain.js tells what they mean.
     view3d: {
-      turn: 69.7, tilt: 7, wide: { zoom: 0.98, x: 0, y: 0 }, phone: { zoom: 1, x: 0, y: 0 },
+      turn: 69.7, tilt: 7, wide: { zoom: 0.98, x: 0.025, y: 0 }, phone: { zoom: 1, x: 0.03, y: 0 },
       wind: { east: 323, south: -119, altitude: 1434, size: 0.7 },
     },
     bands: [
