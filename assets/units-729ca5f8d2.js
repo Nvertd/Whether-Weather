@@ -5,7 +5,6 @@ export const CHOICES = {
   snow: { name: "Snow", options: { cm: "cm", in: "in" } },
   rain: { name: "Rain", options: { mm: "mm", in: "in" } },
   height: { name: "Altitude and distance", options: { m: "m", ft: "ft" } },
-  pressure: { name: "Pressure", options: { hpa: "hPa", inhg: "inHg", mmhg: "mmHg" } },
   clock: { name: "Time", options: { h24: "24-hour", h12: "12-hour" } },
 };
 const KEY = "weather:units";
@@ -39,6 +38,13 @@ export function far(m) {
   return m >= 10000 ? `${Math.round(m / 1000)} km` : m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m / 50) * 50} m`;
 }
 
+/** Visibility as a bare number, for a table that names the unit once. */
+export const farUnit = () => (feet() ? "mi" : "km");
+export function farNumber(m) {
+  const v = m / (feet() ? 1609.34 : 1000);
+  return v >= 9.95 ? String(Math.round(v)) : v >= 0.05 ? v.toFixed(1) : v.toFixed(2);
+}
+
 const amount = (v, name) => (v >= 9.95 ? `${Math.round(v)} ${name}` : v >= 0.95 ? `${+v.toFixed(1)} ${name}` : `under 1 ${name}`);
 const inches = (v, digits) => { const least = 10 ** -digits; return v < least ? `under ${least} in` : `${+v.toFixed(digits)} in`; };
 export const snowAmount = (cm) => (cm < 0.05 ? `0 ${unit("snow")}` : units.snow === "in" ? inches(cm / 2.54, cm >= 25 ? 0 : 1) : amount(cm, "cm"));
@@ -54,11 +60,6 @@ export const deep = (cm) => {
   const v = depthIn(cm);
   return cm < 1 ? "0" : String(units.snow === "cm" && v >= 20 ? Math.round(v / 5) * 5 : Math.max(1, Math.round(v)));
 };
-
-export function pressure(hpa) {
-  if (hpa == null) return dash;
-  return units.pressure === "inhg" ? `${(hpa * 0.02953).toFixed(2)} inHg` : units.pressure === "mmhg" ? `${Math.round(hpa * 0.750062)} mmHg` : `${Math.round(hpa)} hPa`;
-}
 
 const twelve = (h) => `${h % 12 || 12}`;
 /** "2026-12-24T17:05" or "17:05" as a time of day. */

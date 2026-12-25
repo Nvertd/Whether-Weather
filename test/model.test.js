@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { build, likely } from "../js/model.js";
+import { build, likely, steps } from "../js/model.js";
 
 test("the likely range lies around the forecast, and needs both numbers", () => {
   assert.deepEqual(likely(-3, 0), { low: -3, high: -3 });
@@ -19,4 +19,17 @@ test("hours that have passed get no range, and a day without one keeps its forec
   assert.ok(Math.abs(days[0].high - (-3 + 1.28)) < 1e-9);
   assert.ok(Math.abs(days[0].low - (-5.75 - 1.28)) < 1e-9);
   assert.equal(days[1].high, 0);
+});
+test("steps add up amounts by type and keep the extremes", () => {
+  const hour = (h, more) => ({ time: `2026-12-28T${String(h).padStart(2, "0")}:00`, temp: 0, snowMm: 0, rainMm: 0, snowCm: 0, chance: 0, wind: 5, dir: 0, gust: 5, day: h > 6, code: 3, cloud: 100, ...more });
+  const list = Array.from({ length: 24 }, (_, h) => hour(h));
+  list[1] = hour(1, { snowMm: 2, snowCm: 2.4, chance: 80, wind: 30, dir: 270, likely: { low: -4, high: 1 } });
+  list[2] = hour(2, { snowMm: 1, rainMm: 1, chance: 60 });
+  list[3] = hour(3, { rainMm: 3, chance: 70 });
+  const six = steps(list, 6);
+  assert.deepEqual(six.map((s) => [s.time.slice(11), s.until]), [["00:00", "06:00"], ["06:00", "12:00"], ["12:00", "18:00"], ["18:00", "00:00"]]);
+  assert.deepEqual(six[0].parts, { snow: 2, mix: 2, rain: 3 });
+  assert.deepEqual([six[0].mm, six[0].snowCm, six[0].chance, six[0].wind, six[0].dir, six[0].likely.low, six[0].likely.high], [7, 2.4, 80, 30, 270, -4, 1]);
+  assert.equal(six[1].mm, 0);
+  assert.equal(steps(list, 12).length, 2);
 });

@@ -8,7 +8,7 @@ test("the page only asks for files whose address changes with them", () => {
   const asked = [...page.matchAll(/(?:href|src)="(?!https:|data:)([^"]+)"/g)].map((m) => m[1]);
   for (const name of files.filter((f) => /\.(js|css)$/.test(f) && !f.startsWith("three-"))) {
     const body = file(`assets/${name}`);
-    for (const m of body.matchAll(/(?:from |import\()"\.\/([^"]+)"|"assets\/([^"]+)"|url\(([^)]+)\)/g)) asked.push(`assets/${m[1] ?? m[2] ?? m[3]}`);
+    for (const m of body.matchAll(/(?:from |import\()"\.\/([^"]+)"|"assets\/([^"]+)"|url\((?!"data:)([^)]+)\)/g)) asked.push(`assets/${m[1] ?? m[2] ?? m[3]}`);
     assert.doesNotMatch(body, /(from |import\()"\.\.|"models\//);
   }
   assert.ok(asked.length > 30);

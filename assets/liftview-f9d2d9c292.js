@@ -1,7 +1,7 @@
 // The words and pictures of the lift view: the panel beside the 3D view, and the card and labels in it.
 import { STATUS } from "./lifts-79c71b9d5a.js";
 import { icon } from "./icons-9f43e7ba7b.js";
-import { clock, metres } from "./units-ac0e581982.js";
+import { clock, metres } from "./units-729ca5f8d2.js";
 
 /** Green runs, orange is about to change or runs with limits, red is done for today and gray doesn't run. The words always stand beside it, and an unknown lift is also dashed. */
 const GREEN = "#25b564", ORANGE = "#ff9417", RED = "#e5414b";

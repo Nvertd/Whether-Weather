@@ -1,5 +1,6 @@
 // Small graphics as SVG strings. Every one also has its value in words next to it.
-import { clock, hourName, unit } from "./units.js";
+import { clock, hourName, rainAmount, rainNumber, unit, units } from "./units.js";
+import { parts } from "./model.js";
 
 const n1 = (v) => +v.toFixed(1);
 const svg = (w, h, inside, cls = "") => `<svg class="gfx ${cls}" viewBox="0 0 ${w} ${h}" aria-hidden="true">${inside}</svg>`;
@@ -46,17 +47,29 @@ export function skyCircle(daylight, sun, moon, icons) {
     <path d="M6 ${n1(y)}H144" class="axis"/>${body(moon, "moon", icons.moon)}${body(sun, "sun", icons.sun)}`, "sky");
 }
 
-/** Chance of rain or snow for the next hours, colored by what would fall. */
-export function chanceBars(hours) {
-  const W = 320, H = 96, left = 38, step = (W - left) / 12;
+/** The next hours: a bar for the water that falls, colored by type, with its amount on top and the chance under it. */
+export function rainBars(hours) {
+  const all = hours.map(parts), total = (p) => p.snow + p.mix + p.rain, highest = Math.max(...all.map(total));
+  const top = Math.max(2, highest), tall = highest < 0.5 ? 24 : 74; // mm that fill the height. Hardly anything needs little room
+  const W = 320, left = 22, base = tall + 18, H = base + 40, step = (W - left) / 12;
   const bars = hours.map((h, i) => {
-    const tall = ((h.chance ?? 0) / 100) * 70;
-    const text = `${clock(h.time)}: ${h.chance ?? "–"}% chance, ${h.kind === "mix" ? "slush" : h.kind} if anything falls`;
-    return `${tall > 0 ? `<rect x="${n1(left + i * step + 3)}" y="${n1(76 - tall)}" width="${n1(step - 6)}" height="${n1(tall)}" rx="3" class="p-${h.kind}"/>` : ""}
-      ${i % 3 ? "" : `<text x="${n1(left + (i + 0.5) * step)}" y="93" class="tiny">${hourName(h.time)}</text>`}${hit(left + i * step, 0, step, H, text)}`;
+    const mm = total(all[i]), x = left + i * step, mid = n1(x + step / 2);
+    let y = base;
+    const shapes = mm < 0.05 ? "" : ["rain", "mix", "snow"].filter((kind) => all[i][kind] >= 0.05).map((kind) => {
+      const high = Math.max(3, (all[i][kind] / top) * tall);
+      y -= high;
+      return `<rect x="${n1(x + 4)}" y="${n1(y)}" width="${n1(step - 8)}" height="${n1(high - (y + high < base ? 1.5 : 0))}" rx="2" class="p-${kind}"/>`;
+    }).join("");
+    const falls = ["snow", "mix", "rain"].filter((kind) => all[i][kind] >= 0.05).map((kind) => `${rainAmount(all[i][kind])} as ${kind === "mix" ? "slush" : kind}`).join(", ");
+    return `${shapes}${mm < 0.05 ? "" : `<text x="${mid}" y="${n1(y - 4)}" class="tiny ink">${rainNumber(mm)}</text>`}
+      <text x="${mid}" y="${base + 17}" class="tiny ink">${h.chance ?? "–"}</text><text x="${mid}" y="${base + 34}" class="tiny">${units.clock === "h12" && i % 2 ? "" : hourName(h.time)}</text>
+      ${hit(x, 0, step, H, `${clock(h.time)}: ${h.chance ?? "–"}% chance, ${falls || "nothing expected"}`)}`;
   }).join("");
-  return svg(W, H, `<path d="M${left} 6H${W}M${left} 41H${W}" class="grid"/><path d="M${left} 77H${W}" class="axis"/>
-    ${[[100, 10], [50, 45], [0, 80]].map(([v, y]) => `<text x="${left - 5}" y="${y}" class="tiny end">${v}%</text>`).join("")}${bars}`);
+  return svg(W, H, `<path d="M${left} ${base + 0.75}H${W}" class="axis"/><text x="0" y="${base}" class="tiny start">${unit("rain")}</text><text x="0" y="${base + 17}" class="tiny start">%</text>${bars}`);
+}
+/** One bar divided by type. `of` is the amount that fills the whole width. */
+export function typeBar(p, of = p.snow + p.mix + p.rain) {
+  return `<span class="typebar" aria-hidden="true">${["snow", "mix", "rain"].map((kind) => (p[kind] >= 0.05 ? `<i class="p-${kind}" style="width:${n1((p[kind] / of) * 100)}%"></i>` : "")).join("")}</span>`;
 }
 
 /** Snow depth over days, solid up to `now` and dashed after it, with a dot at `here`. Points are { v, tip, label }. */
