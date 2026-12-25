@@ -18,20 +18,21 @@ import { liftPanel, liftCard, liftTag, liftTimes, showing, LIFT_COLORS } from ".
 import { wheelSideways } from "./wheel.js";
 import { ring, skyCircle, moonFace, phaseName, rainBars, typeBar, typeNumber, typeUnit, fallWords, depthChart } from "./gfx.js";
 
-const resort = RESORTS[0];
 const LOOK_BACK = 4; // hours before now that today opens on
 const HOURLY = 3; // days from today that show every hour
 const $ = (id) => document.getElementById(id);
 const read = (key) => { try { return localStorage.getItem(`weather:${key}`); } catch { return null; } };
 const save = (key, value) => { try { localStorage.setItem(`weather:${key}`, value); } catch { /* private window */ } };
 
+let last = read("last"); // the resort that the person opened last
+const resort = RESORTS.find((r) => r.id === last) ?? RESORTS[0];
 const bandAt = (m) => resort.bands.findIndex((b) => b.m === m);
 for (const old of ["span", `${resort.id}:band`]) try { localStorage.removeItem(`weather:${old}`); } catch { /* private window */ } // up to version 59 these were kept
 const state = {
   hour: null, // the time that the slider shows, or null for now
   band: bandAt(resort.main), // each visit starts there
   open: null, // the date of the day that is unfolded
-  tab: ["forecast", "cams"].find((t) => location.hash === `#${t}`) ?? "now",
+  tab: location.hash === "#cams" ? "cams" : "now", // each visit starts there, except from the link in js/cams.js
   searching: false, // the page of resorts is open
   shut: new Set(), // the tables of hours that show only the icons of their rows
   scroll: null, // how far the table of hours is scrolled
@@ -1112,17 +1113,20 @@ sheet.addEventListener("click", (event) => {
 let place = 0; // how far the weather was scrolled
 const search = startSearch($("search"), (id) => {
   // With more than one resort, a new `id` has to load that resort here.
-  if (history.state?.resorts) { history.back(); return; }
-  try { history.replaceState(null, "", location.pathname + location.search); } catch { /* not allowed in some previews */ }
+  if (!id && !last) return; // the first visit has no resort to go back to
+  if (id) save("last", last = id);
+  if (history.state?.resorts && !history.state.first) { history.back(); return; }
+  try { history[history.state?.first ? "pushState" : "replaceState"](null, "", location.pathname + location.search); } catch { /* not allowed in some previews */ }
   showSearch(false);
 });
 function showSearch(on) {
   if (on === state.searching) return;
   if (on) { keepScrolls(); place = pane().scrollTop; hideTip(); }
   state.searching = on;
+  document.documentElement.classList.remove("first");
   $("search").hidden = !on;
   $("page").hidden = on;
-  if (on) { pane().scrollTop = 0; search.open(); return; }
+  if (on) { pane().scrollTop = 0; search.open(Boolean(last)); return; }
   $("hours")?.remove(); // its place is already kept
   draw();
   pane().scrollTop = place;
@@ -1133,7 +1137,10 @@ $("resort").addEventListener("click", () => {
   showSearch(true);
 });
 addEventListener("popstate", () => showSearch(Boolean(history.state?.resorts)));
-if (location.hash === "#resorts") showSearch(true);
+// The first visit starts on the page of resorts, which then stays behind the picked resort for the browser's back button. Later visits start on the last resort.
+const landing = location.hash === "#resorts" || (!last && state.tab !== "cams");
+if (!(landing && history.state?.resorts)) try { history.replaceState(landing ? { resorts: true, first: true } : null, "", location.pathname + location.search); } catch { /* not allowed in some previews */ }
+if (landing) showSearch(true); else document.documentElement.classList.remove("first");
 
 $("refresh").addEventListener("click", () => load(true));
 $("theme").addEventListener("click", () => {
@@ -1154,7 +1161,6 @@ $("tabs").addEventListener("click", (event) => {
 function chooseTab(name) {
   if (name === state.tab) return placeTabs(TABS.indexOf(name));
   showTab(name);
-  try { history.replaceState(null, "", `#${state.tab}`); } catch { /* not allowed in some previews */ }
 }
 const swipe = { id: null, moved: false, done: false }; // `done` tells the click that follows a swipe apart from a real one
 $("tabs").addEventListener("pointerdown", (e) => {
@@ -1276,6 +1282,7 @@ addEventListener("pageshow", (event) => {
   state.hour = null;
   span = SPAN;
   unfold(false);
+  if (state.tab !== "now") showTab("now");
   if (!state.view) return;
   if (state.tab === "now" && !state.searching) { showHour(0); model?.follow(); } else draw();
 });

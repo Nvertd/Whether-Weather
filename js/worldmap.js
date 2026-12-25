@@ -1,5 +1,5 @@
 // The map on the resort page. Resorts that are close together share one mark until the map is near enough.
-// On the last two steps of the zoom, those that are still together fan out from their mark.
+// On the last two steps of the zoom, those that are still together spread out into rows. Thin lines tie the resorts of an area to one point with its name.
 import { SIZE, TOP, BOTTOM, LAND, BORDERS } from "./world.js";
 import { icon } from "./icons.js";
 import { nameFor } from "./areas.js";
@@ -8,6 +8,8 @@ const north = (lat) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
 /** Where a [latitude, longitude] is on the map, in its own units. */
 export const onMap = ([lat, lon]) => [((lon + 180) / 360) * SIZE, ((north(TOP) - north(lat)) / (2 * Math.PI)) * SIZE];
 const HIGH = onMap([BOTTOM, 0])[1], NOTCH = 2.5, ROW = 25, CLOSE = 200, NEAREST = 4.5 * NOTCH ** 2, FANS = (NEAREST / NOTCH) * 0.99; // px for each unit when fully zoomed in, and from where on marks fan out
+
+const CREDIT = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, <a href="https://openskimap.org/">OpenSkiMap</a>';
 
 /** Puts points { x, y } that are closer than `gap` to a group's first one into groups. */
 export function groups(points, gap) {
@@ -21,9 +23,9 @@ export function groups(points, gap) {
 }
 /** Fills `box` with the map. `list` holds the resorts, and those with an `id` can be opened. Returns { show(resorts, near, hits) }. */
 export function startMap(box, list) {
-  box.innerHTML = `<svg aria-hidden="true"><path class="land" d="${LAND}"/><path class="borders" d="${BORDERS}"/></svg><svg class="fan" aria-hidden="true"><path/></svg><div class="marks"></div>
-    <div class="views"><button class="iconbtn" data-zoom="${NOTCH}" aria-label="Closer">${icon("plus")}</button><button class="iconbtn" data-zoom="${1 / NOTCH}" aria-label="Farther">${icon("minus")}</button><button class="iconbtn" data-zoom="0" aria-label="Whole world">${icon("globe")}</button></div><p class="from">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, OpenSkiMap</p>`;
-  const svg = box.querySelector("svg"), marks = box.querySelector(".marks");
+  box.innerHTML = `<svg aria-hidden="true"><path class="land" d="${LAND}"/><path class="borders" d="${BORDERS}"/></svg><svg class="fan" aria-hidden="true"><path/></svg><div class="marks"></div><div class="marks hubs" aria-hidden="true"></div>
+    <div class="views"><button class="iconbtn" data-zoom="${NOTCH}" aria-label="Closer">${icon("plus")}</button><button class="iconbtn" data-zoom="${1 / NOTCH}" aria-label="Farther">${icon("minus")}</button><button class="iconbtn" data-zoom="0" aria-label="Whole world">${icon("globe")}</button></div><div class="from"><span>${CREDIT}</span><details class="info up"><summary class="iconbtn" aria-label="Map credits">${icon("info")}</summary><div class="note"><p>Resorts: ${CREDIT}</p></div></details></div>`;
+  const svg = box.querySelector("svg"), marks = box.querySelector(".marks"), hubs = box.querySelector(".hubs"), hubOf = new Map();
   let shown = list, hits = list, view = null, moving = 0, keys = ""; // view: the middle { x, y } in map units, and k pixels for each unit
 
   const least = () => Math.max(box.clientWidth / SIZE, box.clientHeight / HIGH);
@@ -51,10 +53,13 @@ export function startMap(box, list) {
   }
   /** The members of a group in rows with their names: on the left of it, on the right, or on both sides, wherever they cover the least of what is `taken`. */
   function fanOf({ members }, taken, w) {
-    const xs = members.map((m) => m.x), ys = members.map((m) => m.y), y0 = (Math.min(...ys) + Math.max(...ys)) / 2, byY = (a, b) => a.y - b.y || a.x - b.x, half = Math.ceil(members.length / 2);
+    const xs = members.map((m) => m.x), ys = members.map((m) => m.y), x0 = (Math.min(...xs) + Math.max(...xs)) / 2, y0 = (Math.min(...ys) + Math.max(...ys)) / 2, half = Math.ceil(members.length / 2);
+    const areas = [...new Set(members.map((m) => m.r.area).filter(Boolean))], high = (m) => { const same = m.r.area ? members.filter((o) => o.r.area === m.r.area) : [m]; return same.reduce((sum, o) => sum + o.y, 0) / same.length; };
+    const byY = (a, b) => high(a) - high(b) || (a.r.area ?? "").localeCompare(b.r.area ?? "") || a.y - b.y || a.x - b.x; // an area stays together
+    const off = Math.max(0, ...areas.map((name) => wide(name) / 2 + 16)); // room for the area's name in the middle
     const column = (some, left) => {
       const long = Math.max(...some.map((m) => wide(m.r.name)));
-      const x = left ? Math.max(long, Math.min(...xs) - 30) : Math.min(w - long, Math.max(...xs) + 30);
+      const x = left ? Math.max(long, Math.min(Math.min(...xs) - 30, x0 - off)) : Math.min(w - long, Math.max(Math.max(...xs) + 30, x0 + off));
       return [...some].sort(byY).map((m, i) => {
         const y = y0 + (i - (some.length - 1) / 2) * ROW;
         return { left, x, y, from: m, members: [m], room: left ? [x - long, y - 12, x + 9, y + 12] : [x - 9, y - 12, x + long, y + 12] };
@@ -98,6 +103,22 @@ export function startMap(box, list) {
     }
   }
 
+  /** The areas with two or more resorts on the map: { name, x, y, members }, in the middle of their resorts, where nothing else is. */
+  function centers(all, taken, w, h) {
+    const found = new Map();
+    for (const g of all) if (g.members.length === 1 && g.members[0].r.area) found.set(g.members[0].r.area, [...(found.get(g.members[0].r.area) ?? []), g]);
+    return [...found].filter(([, members]) => members.length > 1).map(([name, members]) => {
+      const mean = (of) => members.reduce((sum, g) => sum + of(g), 0) / members.length, [left, right] = [true, false].map((side) => members.filter((g) => g.from && g.left === side).map((g) => g.x));
+      const mid = left.length && right.length && left.length + right.length === members.length ? (Math.max(...left) + Math.min(...right)) / 2 : mean((g) => (g.from ?? g).x), y = mean((g) => g.y), half = wide(name) / 2 - 6;
+      const x = mid > 0 && mid < w ? Math.min(w - half - 4, Math.max(half + 4, mid)) : mid; // a name in sight is there in full
+      const room = (dy) => [x - half, y + dy - 12, x + half, y + dy + 12];
+      const free = [...Array(49).keys()].map((i) => Math.ceil(i / 2) * (i % 2 ? -12 : 12)).filter((d) => !meet([{ room: room(d) }], taken));
+      const dy = free.find((d) => y + d > 16 && y + d < h - 16) ?? free[0] ?? 0;
+      taken.push(room(dy));
+      return { name, x, y: y + dy, members };
+    });
+  }
+
   const nameOf = (g) => g.members.map((m) => m.r.name).join();
   function draw() {
     const w = box.clientWidth, h = box.clientHeight;
@@ -106,12 +127,20 @@ export function startMap(box, list) {
     svg.setAttribute("viewBox", `${view.x - w / view.k / 2} ${view.y - h / view.k / 2} ${w / view.k} ${h / view.k}`);
     box.classList.toggle("whole", view.k <= least() * 1.001);
     const points = shown.map((r) => { const [x, y] = onMap(r.at); return { r, x: (x - view.x) * view.k + w / 2, y: (y - view.y) * view.k + h / 2 }; });
-    let all = groups(points, 30), lines = "";
+    let all = groups(points, 30), lines = "", ties = [];
     if (view.k >= FANS) {
       all = spread(all, w, h);
-      for (const { from, x, y } of all) if (from) lines += `M${from.x.toFixed(1)} ${from.y.toFixed(1)}L${x.toFixed(1)} ${y.toFixed(1)}M${(from.x - 2).toFixed(1)} ${from.y.toFixed(1)}a2 2 0 1 0 4 0a2 2 0 1 0-4 0`; // a dot at the true place
+      ties = centers(all, all.map((g) => g.room ?? [g.x - 15, g.y - 15, g.x + 15, g.y + 15]), w, h);
+      const tied = new Set(ties.flatMap((t) => t.members));
+      for (const t of ties) for (const g of t.members) lines += `M${g.x.toFixed(1)} ${g.y.toFixed(1)}L${t.x.toFixed(1)} ${t.y.toFixed(1)}`;
+      for (const g of all) if (g.from && !tied.has(g)) { const { from, x, y } = g; lines += `M${from.x.toFixed(1)} ${from.y.toFixed(1)}L${x.toFixed(1)} ${y.toFixed(1)}M${(from.x - 2).toFixed(1)} ${from.y.toFixed(1)}a2 2 0 1 0 4 0a2 2 0 1 0-4 0`; } // a dot at the true place
     }
     box.querySelector(".fan path").setAttribute("d", lines);
+    for (const [name, el] of hubOf) el.hidden = !ties.some((t) => t.name === name);
+    for (const { name, x, y } of ties) {
+      if (!hubOf.has(name)) { const el = document.createElement("b"); el.textContent = name; hubs.append(el); hubOf.set(name, el); }
+      hubOf.get(name).style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`;
+    }
     const now = all.map(nameOf).join("|");
     if (now !== keys) { // the marks are only made again when they change, so the keyboard keeps its place
       keys = now;
@@ -129,6 +158,7 @@ export function startMap(box, list) {
     }
     all.forEach((g, n) => marks.children[n].classList.toggle("dim", !g.members.some((m) => hits.includes(m.r))));
     const views = box.querySelector(".views"), taken = [{ x: views.offsetLeft, y: views.offsetTop, w: views.offsetWidth, h: views.offsetHeight, n: -1 }];
+    for (const { name, x, y } of ties) { const lw = wide(name) - 12; taken.push({ x: x - lw / 2, y: y - 12, w: lw, h: 24, n: -1 }); }
     all.forEach((g, n) => {
       const el = marks.children[n], label = el.lastChild, lw = label.offsetWidth, lh = label.offsetHeight, r = g.members.length > 1 ? 15 : 9;
       el.style.transform = `translate(${g.x.toFixed(1)}px, ${g.y.toFixed(1)}px)`;
@@ -164,11 +194,11 @@ export function startMap(box, list) {
     };
     moving = requestAnimationFrame(step);
   }
-  /** Goes to these resorts, near enough that none is hidden behind another. */
+  /** Goes to these resorts, near enough that none is hidden behind another, unless they lie too far apart for that. */
   function focus(resorts) {
     const to = around(resorts), k = Math.min(NEAREST, to.k);
     const together = resorts.length > 1 && groups(resorts.map((r) => { const [x, y] = onMap(r.at); return { x: x * k, y: y * k }; }), 30).length < resorts.length;
-    go({ ...to, k: together ? Math.max(k, FANS * 1.02) : k });
+    go({ ...to, k: together && to.k > FANS / 1.6 ? Math.max(k, FANS * 1.02) : k });
   }
   /** Zooms while the place under a point of the box stays there. */
   function zoomAt(by, px, py, glide) {
@@ -177,8 +207,12 @@ export function startMap(box, list) {
     if (glide) go(to); else { cancelAnimationFrame(moving); view = to; draw(); }
   }
 
+  // The credit folds into its button after a while or once the map is moved. OpenStreetMap's guidelines allow both: https://osmfoundation.org/wiki/Attribution
+  const fold = () => box.querySelector(".from").classList.add("folded");
+  new IntersectionObserver((seen, watch) => { if (seen.some((s) => s.isIntersecting)) { watch.disconnect(); setTimeout(fold, 6000); } }).observe(box);
   box.addEventListener("click", (e) => {
     const by = e.target.closest("[data-zoom]")?.dataset.zoom, mark = e.target.closest(".many");
+    if (by || mark) fold();
     if (by === "0") go({ ...around(list), k: 0 });
     else if (by) zoomAt(+by, box.clientWidth / 2, box.clientHeight / 2, true);
     else if (mark) { const to = around(mark.members); if (to.k > FANS) focus(mark.members); else go(to); }
@@ -186,12 +220,13 @@ export function startMap(box, list) {
   box.addEventListener("wheel", (e) => {
     if (e.deltaY > 0 && box.classList.contains("whole")) return; // the page scrolls instead
     e.preventDefault();
+    fold();
     const at = box.getBoundingClientRect();
     zoomAt(Math.exp(-Math.max(-120, Math.min(120, e.deltaY)) / 300), e.clientX - at.x, e.clientY - at.y);
   }, { passive: false });
   const fingers = new Map();
   box.addEventListener("pointerdown", (e) => {
-    if (e.target.closest("button, a")) return;
+    if (e.target.closest("button, a, .info")) return;
     fingers.set(e.pointerId, [e.clientX, e.clientY]);
     box.setPointerCapture(e.pointerId);
   });
@@ -201,6 +236,7 @@ export function startMap(box, list) {
     const other = [...fingers].find(([id]) => id !== e.pointerId)?.[1], here = [e.clientX, e.clientY];
     fingers.set(e.pointerId, here);
     cancelAnimationFrame(moving);
+    fold();
     const share = other ? 2 : 1; // with two fingers, each moves the map by half
     view = { ...view, x: view.x - (here[0] - old[0]) / view.k / share, y: view.y - (here[1] - old[1]) / view.k / share };
     if (other) {

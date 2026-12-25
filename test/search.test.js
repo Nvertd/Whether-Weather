@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { areaOf, findResorts, nameFor, oneArea, shared } from "../js/areas.js";
+import { areaOf, findResorts, markMatches, nameFor, oneArea, shared } from "../js/areas.js";
 import { groups, onMap } from "../js/worldmap.js";
 import { SIZE } from "../js/world.js";
 import { RESORTS } from "../js/resorts.js";
@@ -15,6 +15,17 @@ test("resorts are found by name, place and Japanese name", () => {
   assert.deepEqual(names("斑尾"), ["Madarao Kogen", "Tangram"]);
   assert.deepEqual(names("hakuba goryu nagano"), ["Hakuba Goryu"]);
   assert.deepEqual(names("zermatt"), []);
+});
+test("areas come first, then words that start with the search, then the rest", () => {
+  const list = [{ name: "Moiwa", place: "A" }, { name: "Big Iwatake", place: "A" }, { name: "One", place: "A", area: "Kiwa Valley" }, { name: "Two", place: "A", area: "Iwa Valley" }, { name: "Three", place: "Iwaki" }];
+  assert.deepEqual(names("iwa", list), ["Two", "One", "Big Iwatake", "Three", "Moiwa"]);
+  assert.equal(names("kogen").indexOf("Giant") < names("kogen").indexOf("Akakura Kanko"), true); // Shiga Kogen before Myoko, which is only also called Myoko Kogen
+});
+test("the matching letters are marked", () => {
+  assert.deepEqual(markMatches("happoone", "Happo One", "Hakuba, Nagano"), ["<mark>Happo One</mark>", "Hakuba, Nagano"]);
+  assert.deepEqual(markMatches("nag hak", "Hakuba Goryu", "Hakuba, Nagano"), ["<mark>Hak</mark>uba Goryu", "Hakuba, <mark>Nag</mark>ano"]);
+  assert.deepEqual(markMatches("", "Moiwa"), ["Moiwa"]);
+  assert.deepEqual(markMatches("iwa", "Moiwa"), ["Mo<mark>iwa</mark>"]);
 });
 test("an empty search shows all", () => assert.equal(names("").length, RESORTS.length + SOON.length));
 

@@ -3,10 +3,45 @@ import { AREAS } from "./resorts.js";
 
 /** Lower case, without accents, hyphens and spaces, so that "happoone" and "Happo-One" are the same. */
 const plain = (text) => text.normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
-/** The resorts that hold every word of the query in their name, place, area or other names. */
+const wordsOf = (query) => query.split(/\s+/).map(plain).filter(Boolean);
+/** How well a text holds all the words: 2 when each one starts a word of it, 1 when it only holds them, 0 when it doesn't. */
+function fit(words, text) {
+  const parts = text.split(/[^\p{L}\p{M}\p{N}]+/u).map(plain), all = parts.join("");
+  if (!words.every((w) => all.includes(w))) return 0;
+  return words.every((w) => parts.some((_, i) => parts.slice(i).join("").startsWith(w))) ? 2 : 1;
+}
+/** The resorts that hold every word of the query in their name, place, area or other names. The best come first: by the area's name,
+    then where the words start a word (in the name, then elsewhere), then where they are only inside of one. Equal ones keep their order. */
 export function findResorts(query, list) {
-  const words = query.split(/\s+/).map(plain).filter(Boolean);
-  return list.filter((r) => { const text = plain(`${r.name} ${r.place} ${r.also ?? ""} ${r.area ?? ""} ${AREAS[r.area] ?? ""}`); return words.every((w) => text.includes(w)); });
+  const words = wordsOf(query);
+  if (!words.length) return list;
+  const rank = (r) => {
+    const area = r.area ? fit(words, r.area) * 2 || fit(words, `${r.area} ${AREAS[r.area] ?? ""}`) : 0, name = fit(words, r.name);
+    const rest = fit(words, `${r.name} ${r.place} ${r.also ?? ""} ${r.area ?? ""} ${AREAS[r.area] ?? ""}`);
+    return area ? 4 - area : name === 2 ? 4 : rest === 2 ? 5 : name ? 6 : rest ? 7 : null; // 4: the area's name starts with it, 2: it holds it, or its other names start with it
+  };
+  return list.map((r) => [rank(r), r]).filter(([n]) => n != null).sort((a, b) => a[0] - b[0]).map(([, r]) => r);
+}
+/** The texts with the letters that a query matches in <mark>. A word is only marked in the first text that holds it, at the start of a word if it can. */
+export function markMatches(query, ...texts) {
+  let words = wordsOf(query);
+  return texts.map((text) => {
+    const letters = [...text], from = [], starts = new Set(); // `from`: the letter that each plain one comes from
+    let all = "";
+    letters.forEach((letter, i) => {
+      const p = plain(letter);
+      if (p && !plain(letters[i - 1] ?? "")) starts.add(all.length);
+      for (const one of p) { all += one; from.push(i); }
+    });
+    const on = new Set();
+    words = words.filter((w) => {
+      const at = [...starts].find((s) => all.startsWith(w, s)) ?? all.indexOf(w);
+      if (at < 0) return true;
+      for (let i = from[at]; i <= from[at + w.length - 1]; i++) on.add(i);
+      return false;
+    });
+    return letters.map((letter, i) => `${on.has(i) && !on.has(i - 1) ? "<mark>" : ""}${letter}${on.has(i) && !on.has(i + 1) ? "</mark>" : ""}`).join("");
+  });
 }
 /** Every resort of the area that a resort is in, or nothing when no other one of `list` is there. */
 export function areaOf(resort, list) {
