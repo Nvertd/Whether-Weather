@@ -172,7 +172,7 @@ export function camsTab(resort, zoned) {
   async function take(most, known) {
     const canvas = document.createElement("canvas"), fine = !navigator.connection?.saveData; // when read by the page itself, about 5 MB, or 1.4 MB with half the detail
     try {
-      const made = (await madeFor(resort.id, resort.space))?.[most ? "clear" : "newest"];
+      const made = (await madeFor(resort.linked ?? resort.id, resort.space))?.[most ? "clear" : "newest"];
       if (made) return made.taken === known ? { same: true } : { canvas, ...(await finished(canvas, made)) };
     } catch (error) { console.warn("Finished satellite picture:", error); } // then the page makes it
     const got = await newest(canvas, resort.space, fine, most, known);

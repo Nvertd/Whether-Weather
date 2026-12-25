@@ -18,6 +18,19 @@ export default {
   main: 1090,
   fogSpot: [36.61982, 137.82999],
 
+  /* The 3D mountain, made by tools/model.py from source.json */
+  model: "resorts/hakuba-sanosaka/model.json",
+  pictures: { dark: "resorts/hakuba-sanosaka/dark.webp", light: "resorts/hakuba-sanosaka/light.webp" },
+  view3d: {
+    turn: 56, tilt: 14,
+    wind: { east: 69, south: 95, altitude: 1120, size: 0.5 },
+  },
+  space: {
+    square: "53SQA", origin: [36.6239, 137.8359], perDegree: [110971.58, 89448.24],
+    edge: [24, -498, -24, -445, -62, -358, -71, -238, -49, -146, -43, -50, -59, 19, -91, 84, -173, 170, -255, 220, -346, 250, -535, 254, -576, 281, -651, 430, -652, 478, -640, 524, -607, 559, -509, 627, -441, 695, -399, 717, -238, 765, -50, 799, 68, 779, 164, 777, 325, 734, 391, 704, 452, 631, 525, 480, 612, 367, 624, 322, 609, 253, 520, 173, 480, 113, 444, -25, 447, -73, 477, -164, 564, -334, 632, -432, 647, -550, 625, -618, 540, -703, 496, -718, 448, -718, 259, -616, 126, -561],
+  },
+
   report: "https://sanosaka.jp/",
   station: { source: "jma", id: "48141", archive: "a0396", name: "Hakuba village", word: "village", m: 701 },
+  done: { view: 94, pictures: 94 },
 };

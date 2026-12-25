@@ -11,7 +11,7 @@ export default {
   // Published altitudes (sources: docs/resorts.md). The marked ones are read from terrain data at the mapped lift or run, right to about 10 m: tools/altitudes.py
   bands: [
     { m: 1415, name: "Sun Valley Base", lift: "Hosaka quad base", at: [36.71616, 138.48338] },
-    { m: 1490, name: "Beginner Course", lift: "top of the beginner run" }, // from the terrain data
+    { m: 1490, name: "Beginner Course", lift: "top of the beginner run", at: [36.71445, 138.48545] }, // from the terrain data
     { m: 1585, name: "Sun Valley Top", lift: "Hosaka quad top", at: [36.71292, 138.48701] },
   ],
   main: 1585,

@@ -12,7 +12,7 @@ export default {
   bands: [
     { m: 1660, name: "Okojo Base", lift: "Quad 8 base", at: [36.73353, 138.51199] },
     { m: 1770, name: "Okojo Slope", lift: "Quad 8 top", at: [36.73098, 138.51582] },
-    { m: 1815, name: "Forest Top", lift: "top of the forest run" },
+    { m: 1815, name: "Forest Top", lift: "top of the forest run", at: [36.73028, 138.5154] },
   ],
   main: 1770,
   fogSpot: [36.73098, 138.51582],

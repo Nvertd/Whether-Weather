@@ -11,7 +11,7 @@ export default {
   // Published altitudes (sources: docs/resorts.md). The marked ones are read from terrain data at the mapped lift or run, right to about 10 m: tools/altitudes.py
   bands: [
     { m: 1330, name: "Bunadaira Base", lift: "gondola base", at: [36.7215, 138.49798] },
-    { m: 1450, name: "Middle Slope", lift: "halfway down the main run" }, // from the terrain data
+    { m: 1450, name: "Middle Slope", lift: "halfway down the main run", at: [36.72097, 138.50253] }, // from the terrain data
     { m: 1570, name: "Hoppo Onsen", lift: "gondola top", at: [36.72371, 138.50885] },
   ],
   main: 1570,

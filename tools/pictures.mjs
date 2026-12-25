@@ -1,10 +1,10 @@
 // Makes small finished files of the satellite pictures, so that the page needs no raw data:  node tools/pictures.mjs FOLDER
-// FOLDER holds what the last run made. For each resort: <id>.json, the newest picture and the last clear one. Pictures that are there already are kept.
+// FOLDER holds what the last run made. For each resort, or the mountain that linked ones share: <id>.json, the newest picture and the last clear one. Pictures that are there already are kept.
 // Needs `sharp` to write the files. .github/workflows/pictures.yml runs this and puts the folder on the branch `pictures`.
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import sharp from "sharp";
-import { RESORTS } from "../js/resorts.js";
+import { complete, RESORTS, SHARED } from "../js/resorts.js";
 import { CLOUDY, keyOf, read } from "../js/satellite.js";
 
 const folder = process.argv[2];
@@ -27,7 +27,7 @@ function turned({ image: { data, width, height }, W, H, matrix: [a, b, c, d, e, 
   return out;
 }
 
-for (const { id, space } of RESORTS) if (space) {
+for (const { id, space } of [...SHARED, ...RESORTS.filter((r) => !r.linked)].map(complete)) if (space) {
   const about = join(folder, `${id}.json`), key = keyOf(space), old = existsSync(about) ? JSON.parse(readFileSync(about, "utf8")) : {}, last = old.key === key ? old : {};
   const make = async (known, most) => { // the picture that is there already, or a new one
     const got = await read(space, true, most, known?.taken);

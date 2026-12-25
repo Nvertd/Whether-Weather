@@ -27,6 +27,12 @@ import tannenomoriOkojo from "../resorts/tannenomori-okojo/resort.js";
 import terakoya from "../resorts/terakoya/resort.js";
 import yakebitaiyama from "../resorts/yakebitaiyama/resort.js";
 import yokoteyama from "../resorts/yokoteyama/resort.js";
+// Mountains that several linked resorts share
+import goryu47 from "../resorts/goryu-47/resort.js";
+import cortinaNorikura from "../resorts/cortina-norikura/resort.js";
+import shigaCentral from "../resorts/shiga-central/resort.js";
+import yakebitaiyamaOkushiga from "../resorts/yakebitaiyama-okushiga/resort.js";
+import yokoteyamaKumanoyu from "../resorts/yokoteyama-kumanoyu/resort.js";
 
 /** What holds for a resort that doesn't say otherwise. */
 const USUAL = {
@@ -38,9 +44,12 @@ const USUAL = {
     colors: { dark: { trees: "#062312", forest: "#32493c", runs: "#ffffff" }, light: { trees: "#0f2f1c", forest: "#396a4e", runs: "#eef5ff" } },
   },
 };
-/** Fills in what is usual, and turns the satellite picture like the first view of the 3D model: `view` points from the middle to the viewer, as east and south. */
+/** Each has one model, view and satellite picture for all of its `members`. A chain of linked resorts that is too large for one model has several of these. */
+export const SHARED = [goryu47, cortinaNorikura, shigaCentral, yakebitaiyamaOkushiga, yokoteyamaKumanoyu];
+/** Fills in what is usual and what the resort shares with those that it is linked to (`linked`: the id of their mountain), and turns the satellite picture like the first view of the 3D model: `view` points from the middle to the viewer, as east and south. */
 export function complete(resort) {
-  const all = { ...USUAL, ...resort, view3d: { ...USUAL.view3d, ...resort.view3d } }, turn = (all.view3d.turn * Math.PI) / 180;
+  const { id: linked, model, pictures, space, view3d, done } = SHARED.find((m) => m.members.includes(resort.id)) ?? {};
+  const all = { ...USUAL, ...(linked && { linked, model, pictures, space }), ...resort, view3d: { ...USUAL.view3d, ...view3d, ...resort.view3d }, done: { ...done, ...resort.done } }, turn = (all.view3d.turn * Math.PI) / 180;
   if (all.space) all.space = { ...all.space, view: [Math.sin(turn), -Math.cos(turn)].map((v) => +v.toFixed(3)) };
   return all;
 }

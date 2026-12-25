@@ -1,20 +1,21 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { areaOf, findResorts, markMatches, nameFor, oneArea, shared } from "../js/areas.js";
 import { onMap } from "../js/worldmap.js";
 import { layout, unitsOf } from "../js/spread.js";
 import { SIZE } from "../js/world.js";
-import { RESORTS } from "../js/resorts.js";
+import { RESORTS, SHARED } from "../js/resorts.js";
 import { SOON } from "../js/soon.js";
 
 const names = (query, list = [...RESORTS, ...SOON]) => findResorts(query, list).map((r) => r.name);
 
 test("resorts are found by name, place and Japanese name", () => {
   assert.deepEqual(names("  HAPPO-one "), ["Happo One"]);
-  assert.deepEqual(names("goryu"), ["Hakuba Goryu"]);
+  assert.deepEqual(names("goryu"), ["Hakuba Goryu", "Hakuba47"]);
   assert.deepEqual(names("teine"), ["Sapporo Teine"]);
   assert.deepEqual(names("斑尾"), ["Madarao Kogen", "Tangram"]);
-  assert.deepEqual(names("hakuba goryu nagano"), ["Hakuba Goryu"]);
+  assert.deepEqual(names("hakuba goryu nagano"), ["Hakuba Goryu", "Hakuba47"]);
   assert.deepEqual(names("zermatt"), []);
 });
 test("areas come first, then words that start with the search, then the rest", () => {
@@ -28,6 +29,21 @@ test("a match nearer to the front comes first", () => {
   const list = [{ name: "Oze Iwa", place: "A" }, { name: "Iwa", place: "A" }, { name: "Kamoiwa", place: "A" }, { name: "Moiwa", place: "A" }];
   assert.deepEqual(names("iwa", list), ["Iwa", "Oze Iwa", "Moiwa", "Kamoiwa"]);
   assert.equal(findResorts("hakuba", [...RESORTS, ...SOON])[0].name, "Hakuba Cortina"); // in its area, the names with the match first
+});
+test("linked resorts stand next to each other, the found one first", () => {
+  assert.deepEqual(names("hakuba47"), ["Hakuba47", "Hakuba Goryu"]);
+  assert.deepEqual(names("tangram"), ["Tangram", "Madarao Kogen"]);
+  assert.equal(names("terakoya").length, 13);
+  const all = names("").map((name) => [...RESORTS, ...SOON].find((r) => r.name === name).linked).filter((l, i, list) => l && l !== list[i - 1]);
+  assert.equal(new Set(all).size, all.length);
+});
+test("every shared mountain has its members, and its model knows whose each part is", () => {
+  for (const { id, members, model } of SHARED) {
+    const { areas } = JSON.parse(readFileSync(new URL(`../${model}`, import.meta.url))).asset.extras;
+    assert.deepEqual(areas.ids, members);
+    assert.equal(areas.cells.filter((_, i) => i % 2 === 0).reduce((a, b) => a + b), areas.wide * areas.high);
+    for (const member of members) assert.equal(RESORTS.find((r) => r.id === member).linked, id);
+  }
 });
 test("the matching letters are marked", () => {
   assert.deepEqual(markMatches("happoone", "Happo One", "Hakuba, Nagano"), ["<mark>Happo One</mark>", "Hakuba, Nagano"]);

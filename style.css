@@ -141,7 +141,8 @@ button.mark { cursor: pointer; } button.mark:hover i { scale: 1.12; } button.mar
 .found .notice { margin-top: 20px; } .searchbox { scroll-margin-top: max(8px, env(safe-area-inset-top)); } .typing .found { min-height: 100vh; }
 .found mark { background: color-mix(in srgb, var(--focus) 30%, transparent); color: inherit; border-radius: 3px; }
 .found h2 { margin: 20px 0 8px; font-size: 1rem; } .found h2 + ul { margin-top: 0; }
-.row { display: flex; } .row .place { flex: 1; min-width: 0; padding-right: 4px; } .pin { flex: none; width: 52px; display: grid; place-items: center; color: var(--muted); } .pin:hover { color: var(--ink); } .pin:focus-visible { outline-offset: -3px; }
+.row { display: flex; position: relative; } .link { position: absolute; left: 10px; bottom: -13px; z-index: 1; display: grid; place-items: center; width: 24px; height: 24px; color: var(--focus); } .link .icon { width: 16px; height: 16px; } .link::before, .link::after { content: ""; position: absolute; left: 11px; width: 2px; height: 14px; border-radius: 1px; background: currentColor; opacity: .45; } .link::before { bottom: 22px; } .link::after { top: 22px; }
+.row .place { flex: 1; min-width: 0; padding-right: 4px; } .pin { flex: none; width: 52px; display: grid; place-items: center; color: var(--muted); } .pin:hover { color: var(--ink); } .pin:focus-visible { outline-offset: -3px; }
 .pin[aria-pressed="true"] { color: var(--ink); } .pin[aria-pressed="true"] .in { fill: currentColor; }
 .first #page { visibility: hidden; } [data-back][hidden] { display: none; }
 .found ul { list-style: none; padding: 0; overflow: hidden; } .found li + li { border-top: 1px solid var(--line); }

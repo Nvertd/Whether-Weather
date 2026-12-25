@@ -36,3 +36,19 @@ Read on 25 December 2026. An altitude that is marked in a resort's file isn't pu
 | Yokoteyama and Shibutoge, 1,705 to 2,307 m | [Orion Tour](https://www.orion-tour.co.jp/ski/navi/articles/gelande/7282) |
 
 Stations: the nearest one that measures rain, snow, wind and temperature. That is Hakuba (701 m), Omachi (783 m) for Kashimayari and Jiigatake, and Kusatsu (1,224 m) for Shiga Kogen. Kusatsu lies 8 to 18 km away on the other side of the ridge, where it often snows less. Kasadake (1,477 m, 7 km) is nearer to Shiga Kogen but only measures rain.
+
+## Linked resorts
+
+One can ski between them, so they share a mountain ("Linked resorts" in new-resort.md). Read on 25 December 2026.
+
+| Linked | Source |
+|---|---|
+| Hakuba Goryu, Hakuba47 | Their runs meet at Alps-daira on the map |
+| Hakuba Cortina, Hakuba Norikura | [watabi](https://watabi.org/articles/hakuba-cortina-ski-guide): connected on the mountain, one ticket |
+| Shiga Kogen: the 13 areas in the middle; Yakebitaiyama and Okushiga Kogen; Yokoteyama, Shibutoge and Kumanoyu | [Shiga Kogen](https://www.shigakogen.gr.jp/english/topics/five-ski-areas-in-shiga-kogen.html). The middle and Yakebitaiyama are linked too, but all together would be too large for one model. A bus runs between them and Kumanoyu |
+| Madarao Kogen, Tangram | [Madarao](https://www.madarao.jp/12635): shared pass |
+| Takasu Snow Park, Dynaland | [watabi](https://watabi.org/articles/takasu-snow-park-ski-guide): lifts meet at the top, one ticket |
+| Akakura Kanko, Akakura Onsen | [steep.jp](https://steep.jp/en/ski-area/akakura-kanko/) |
+| GALA Yuzawa, Ishiuchi Maruyama | [watabi](https://watabi.org/articles/ishiuchi-maruyama-ski-guide): runs connect, with the pass for three resorts |
+
+Niseko and the pair Kagura and Naeba are linked as well, but far larger, so their parts stay apart.

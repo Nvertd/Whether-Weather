@@ -1,0 +1,23 @@
+// Everything about Higashidateyama that no other resort shares. docs/new-resort.md tells what each entry is, resorts/happo-one/resort.js shows them all, and
+// `node tools/checklist.mjs` lists what is still missing here.
+export default {
+  id: "higashidateyama",
+  name: "Higashidateyama",
+  also: "東館山",
+  place: "Yamanouchi, Nagano, Japan",
+  area: "Shiga Kogen",
+  at: [36.7264, 138.5165],
+
+  // Published altitudes (sources: docs/resorts.md). The marked ones are read from terrain data at the mapped lift or run, right to about 10 m: tools/altitudes.py
+  bands: [
+    { m: 1540, name: "Hoppo Onsen", lift: "gondola base", at: [36.7246, 138.50722] },
+    { m: 1700, name: "Olympic Course", lift: "foot of the Olympic run", at: [36.72605, 138.51246] }, // from the terrain data
+    { m: 1980, name: "Higashidateyama Top", lift: "gondola top", at: [36.72934, 138.52024] },
+  ],
+  main: 1980,
+  fogSpot: [36.72934, 138.52024],
+
+  report: "https://www.shigakogen.gr.jp/ski-info-jpn.html",
+  cams: "https://www.shigakogen.gr.jp/live/index.html",
+  station: { source: "jma", id: "42121", name: "Kusatsu", word: "town", m: 1224 }, // the nearest with rain, snow, wind and temperature, on the other side of the ridge
+};

@@ -11,7 +11,7 @@ export default {
   // Published altitudes (sources: docs/resorts.md). The marked ones are read from terrain data at the mapped lift or run, right to about 10 m: tools/altitudes.py
   bands: [
     { m: 1540, name: "Hoppo Onsen", lift: "gondola base", at: [36.7246, 138.50722] },
-    { m: 1700, name: "Olympic Course", lift: "foot of the Olympic run" }, // from the terrain data
+    { m: 1700, name: "Olympic Course", lift: "foot of the Olympic run", at: [36.72605, 138.51246] }, // from the terrain data
     { m: 1980, name: "Higashidateyama Top", lift: "gondola top", at: [36.72934, 138.52024] },
   ],
   main: 1980,

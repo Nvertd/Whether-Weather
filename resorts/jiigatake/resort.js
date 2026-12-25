@@ -17,6 +17,19 @@ export default {
   main: 1185,
   fogSpot: [36.56282, 137.79052],
 
+  /* The 3D mountain, made by tools/model.py from source.json */
+  model: "resorts/jiigatake/model.json",
+  pictures: { dark: "resorts/jiigatake/dark.webp", light: "resorts/jiigatake/light.webp" },
+  view3d: {
+    turn: 117, tilt: 14,
+    wind: { east: 145, south: -39, altitude: 1180, size: 0.5 },
+  },
+  space: {
+    square: "53SQA", origin: [36.5604, 137.7967], perDegree: [110970.39, 89521.55],
+    edge: [651, 321, 711, 217, 731, 149, 727, 54, 691, -34, 677, -54, 616, -91, 394, -182, 192, -349, -69, -382, -270, -455, -485, -449, -631, -369, -665, -335, -685, -291, -688, -243, -658, -180, -483, -58, -256, 15, -35, 109, 26, 146, 117, 223, 249, 278, 441, 375, 487, 389, 559, 391, 602, 373],
+  },
+
   report: "https://jiigatake.com/gelande/",
   station: { source: "jma", id: "48191", name: "Omachi", word: "city", m: 783 },
+  done: { view: 94, pictures: 94 },
 };

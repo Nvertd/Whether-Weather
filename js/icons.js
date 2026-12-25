@@ -51,6 +51,7 @@ const ART = {
   shrink: '<path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/>',
   play: '<circle cx="12" cy="12" r="9.500"/><path class="f" d="M10 8l6.500 4-6.500 4z"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  link: '<path d="M10 13.500a4 4 0 0 0 5.700.3l3-3a4 4 0 0 0-5.700-5.700l-1.200 1.200M14 10.500a4 4 0 0 0-5.700-.3l-3 3a4 4 0 0 0 5.700 5.700l1.200-1.200"/>',
   chevron: '<path d="M6 9l6 6 6-6"/>',
   arrow: '<path d="M12 20V4M6 10l6-6 6 6"/>',
 };

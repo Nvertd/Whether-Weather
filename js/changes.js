@@ -1,6 +1,7 @@
 // The change log, newest first: { version, date, text }. Small changes that nobody would miss are left out.
 // Every release adds its entry here (test/changes.test.js checks the order).
 export const CHANGES = [
+  [94, "2026-12-25", "Every resort of Hakuba Valley and Shiga Kogen has its 3D view and satellite picture. Linked resorts share one mountain: a button turns the areas of the others gray, and the search shows them together with a link between them"],
   [93, "2026-12-25", "3D view, satellite picture and mountain shape for four more resorts: Hakuba Goryu, Hakuba47, Hakuba Iwatake and Tsugaike"],
   [92, "2026-12-25", "27 more resorts: all of Hakuba Valley and Shiga Kogen. For now they have the forecast, snow on the ground and past weather at their own altitudes. 3D view, lift status, cameras and satellite picture say “Unavailable for now”"],
   [91, "2026-12-25", "The page is ready for more resorts. Nothing changes for Happo One"],

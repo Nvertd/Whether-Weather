@@ -46,6 +46,12 @@ Copy the shape of each entry from `resorts/happo-one/resort.js`. Its comments te
 
 A source of a new kind gets its own file in `js/sources/`, with the same functions as the one that is there: `readings` and `CREDIT` for a station (listed in `js/api.js`), `page`, `address`, `EVERY`, `CREDIT` and `read` for lifts (listed in `js/lifts.js`).
 
+### Linked resorts
+
+Resorts that one can ski between keep their own pages and altitudes but share one mountain. It has a folder like a resort, for example `resorts/goryu-47/`, whose `resort.js` lists its `members` and holds the model, the view, the pictures and the satellite frame for all of them. Import it in `js/resorts.js` and add it to `SHARED`. In its `source.json`, `areas` stands instead of `lifts`: the lifts of each member under its id. `tools/model.py` then marks which part of the ground belongs to whom, for the button that turns the areas of the others gray. The search shows linked resorts together with a link symbol. For resorts without a page, `LINKED` in `js/soon.js` does that.
+
+A chain of linked resorts that is too large for one model is split where its parts meet. Happo One is about the right size: up to 5 km across and about 25 lifts.
+
 ## 3. What is shared
 
 Layout, texts, colors, charts, 3D view, sun and moon, the forecast and its weather models, snow and rain, snowpack, fog, ensemble range, units, search, map. Two things in there are made for Japan: the forecast models for fog and temperature (`js/api.js`) and the map's mountains and lakes (`relief/`). The fog estimate was fitted to seven stations in Japan.

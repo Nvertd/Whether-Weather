@@ -38,9 +38,9 @@ test("snow in the sun stays below plain white", () => {
 });
 
 test("the picture is turned like the trail map, with the resort in the middle and 12% around it", () => {
-  for (const { space, bands, model } of RESORTS) if (space) {
+  for (const { space, bands, model, linked, name } of RESORTS) if (space) {
     const frame = frameOf(space), [base, , top] = bands.map((b) => frame.at(b.at));
-    assert.ok(top[1] < base[1] - 0.2, "the mountain is not up");
+    if (!linked) assert.ok(top[1] < base[1] - 0.2, `${name}: the mountain is not up`); // a shared picture is turned for the whole mountain, not for each of its resorts
     for (const k of [0, 1]) {
       const v = frame.edge.map((p) => p[k]);
       assert.ok(Math.abs(Math.min(...v) - 0.12 / 1.24) < 1e-6 && Math.abs(Math.max(...v) - 1.12 / 1.24) < 1e-6);

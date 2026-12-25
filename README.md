@@ -2,7 +2,7 @@
 
 Snow, rain or a mix, hour by hour and at every altitude of the mountain.
 
-A static web page with no server and no keys. It covers Hakuba Valley and Shiga Kogen, 28 resorts. Happo One is complete, the others so far have the forecast, their altitudes and a weather station. Every resort uses the same code: [docs/new-resort.md](docs/new-resort.md) tells how to add one, and [docs/resort-checklist.md](docs/resort-checklist.md) shows what each one still needs.
+A static web page with no server and no keys. It covers Hakuba Valley and Shiga Kogen, 28 resorts. Happo One is complete, the others so far have the forecast, their altitudes, a weather station, the 3D view and the satellite picture. Linked resorts share one mountain. Every resort uses the same code: [docs/new-resort.md](docs/new-resort.md) tells how to add one, and [docs/resort-checklist.md](docs/resort-checklist.md) shows what each one still needs.
 
 ## Run it
 

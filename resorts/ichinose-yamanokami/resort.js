@@ -11,7 +11,7 @@ export default {
   // Published altitudes (sources: docs/resorts.md). The marked ones are read from terrain data at the mapped lift or run, right to about 10 m: tools/altitudes.py
   bands: [
     { m: 1595, name: "Yamanokami Base", lift: "Yamanokami 2 base", at: [36.74324, 138.51426] },
-    { m: 1660, name: "Shirakaba Trail", lift: "link to Yakebitaiyama" }, // from the terrain data
+    { m: 1660, name: "Shirakaba Trail", lift: "link to Yakebitaiyama", at: [36.74228, 138.51073] }, // from the terrain data
     { m: 1700, name: "Yamanokami Top", lift: "Yamanokami 2 top", at: [36.74115, 138.50694] },
   ],
   main: 1700,

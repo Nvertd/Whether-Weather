@@ -1,6 +1,7 @@
 """Makes resorts/<id>/model.glb, the 3D model of a resort:  python tools/model.py hakuba-goryu [mask.png]
 
 resorts/<id>/source.json tells what belongs to the resort: `lifts`, its lifts as {name on the map: name on the page}, and if need be
+`areas` instead of `lifts` for a mountain that several resorts share, with the lifts of each resort under its id,
 `skip`, runs on the map that aren't its own, by name, `winding`, how many times longer than the straight way a run without a name can be (1.6), and `trees`, how many at most. Then: node tools/pack.mjs resorts/<id>/model.glb
 With a second name it only draws the runs that it found into that picture, over the winter pictures from space.
 
@@ -29,17 +30,22 @@ MARGIN = 95      # m of ground around the runs and lifts
 FOOT = 80        # m from the lowest ground down to the bottom of the block
 TREES = 6500     # at most, or phones get slow
 REACH = 85       # m from its line on the map that a run can be wide to each side
+NEAR = 3500      # m from the middle of the resort. A lift farther away with one of the names, such as "Pair 1", is another resort's
 PIXEL = 5.0      # m of a picture's dot after stretching
 # Clear winter days, by the satellite's map square
-DAYS = {"53SQA": ["2024/3/S2B_53SQA_20240330_0_L2A", "2025/3/S2B_53SQA_20250325_0_L2A", "2024/3/S2A_53SQA_20240315_0_L2A"]}
-SQUARE = {"Hakuba Valley": "53SQA"}
+DAYS = {"53SQA": ["2024/3/S2B_53SQA_20240330_0_L2A", "2025/3/S2B_53SQA_20250325_0_L2A", "2024/3/S2A_53SQA_20240315_0_L2A"],
+        "54STF": ["2024/3/S2A_54STF_20240315_0_L2A", "2024/2/S2A_54STF_20240214_0_L2A", "2026/3/S2B_54STF_20260317_0_L2A"]}
+SQUARE = {"Hakuba Valley": "53SQA", "Shiga Kogen": "54STF"}
 CREDIT = ("Terrain: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. "
-          "Lifts and run lines: © OpenStreetMap contributors, Overture Maps Foundation (ODbL). Run shapes and trees: contains modified Copernicus Sentinel data 2024-2025; "
+          "Lifts and run lines: © OpenStreetMap contributors, Overture Maps Foundation (ODbL). Run shapes and trees: contains modified Copernicus Sentinel data 2024-2026; "
           "© ESA WorldCover project / contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium (CC BY 4.0).")
 
 who, picture = sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None
 home = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "resorts", who)
 source = json.load(open(f"{home}/source.json"))
+whose = {lift: id for id, some in source.get("areas", {}).items() for lift in some}  # the resort of each lift, on a mountain that several share
+if whose:
+    source["lifts"] = {lift: name for some in source["areas"].values() for lift, name in some.items()}
 text = open(f"{home}/resort.js").read()
 lat, lon = json.loads("[" + text.split("\n  at: [")[1].split("]")[0] + "]")
 area = text.split('area: "')[1].split('"')[0]
@@ -77,7 +83,8 @@ def features(kind):
 
 RIDES = {"chair_lift", "gondola", "cable_car", "mixed_lift"}
 aerial = [f for f in features("infrastructure") if f[1] in RIDES and f[3].geom_type == "LineString"]
-mine = [f for f in aerial if f[0] in source["lifts"]]
+near = lambda shape: math.hypot((shape.centroid.x - lon) * 111320 * math.cos(math.radians(lat)), (shape.centroid.y - lat) * 111132) < NEAR
+mine = [f for f in aerial if f[0] in source["lifts"] and near(f[3])]
 missing = set(source["lifts"]) - {f[0] for f in mine}
 assert not missing, f"not on the map: {missing}"
 lows = shapely.total_bounds([f[3] for f in mine])
@@ -88,7 +95,7 @@ KZ = 111132.95 - 559.85 * math.cos(2 * r0)
 flat = lambda shape: shapely.transform(shapely.force_2d(shape), lambda c: np.c_[(c[:, 0] - lon0) * KX, -(c[:, 1] - lat0) * KZ])  # x east, z south, in m
 
 own = unary_union([flat(f[3]) for f in mine])
-others = unary_union([flat(f[3]) for f in aerial if f[0] not in source["lifts"]] or [Point(1e6, 1e6)])
+others = unary_union([flat(f[3]) for f in aerial if f not in mine] or [Point(1e6, 1e6)])
 lines = []
 for name, kind, tags, shape in features("land_use"):
     if kind != "downhill" or shape.geom_type != "LineString" or name in source.get("skip", []):
@@ -283,7 +290,7 @@ for local, kind, tags, line in mine:
     grand = kind in ("gondola", "cable_car")
     v, f = joined([cable(np.array([[x, surface(x, z) + 12, z] for x, z in line]), 4.5 if grand else 3)] + [station(*line[k], 13, 14) for k in (0, -1)])
     ends = sorted(round(float(height(line[k])[0])) for k in (0, -1))
-    nodes.append((source["lifts"][local], v, f, "gondola" if grand else "lift", {"name_ja": local, "kind": kind, "bottom_m": ends[0], "top_m": ends[1]}))
+    nodes.append((source["lifts"][local], v, f, "gondola" if grand else "lift", {"name_ja": local, "kind": kind, "bottom_m": ends[0], "top_m": ends[1], **({"area": whose[local]} if whose else {})}))
 
 # ---- the file
 COLORS = {"rock": [0.36, 0.42, 0.45], "side": [0.12, 0.14, 0.16], "run": [0.93, 0.96, 1], "tree": [0.13, 0.27, 0.23], "lift": [0.95, 0.55, 0.12], "gondola": [0.9, 0.12, 0.12]}
@@ -305,8 +312,26 @@ for title, v, f, color, extras in nodes:
     p, i = add((v * [1, VSCALE, 1]).astype("<f4"), 34962, 5126, "VEC3"), add(f.astype("<u2").ravel(), 34963, 5123, "SCALAR")
     meshes.append({"name": title, "primitives": [{"attributes": {"POSITION": p}, "indices": i, "material": list(COLORS).index(color)}]})
     parts.append({"name": title, "mesh": len(meshes) - 1, "extras": extras})
+def shares():
+    """Which resort each cell of 25 m belongs to: that of the nearest lift or run, and a run belongs to the resort whose lifts are the nearest along most of it. As [how many cells, which resort] in a row."""
+    ids, step = list(source["areas"]), 25
+    lifts = [(flat(f[3]), ids.index(whose[f[0]])) for f in mine]
+    owner = lambda g: np.bincount([min(lifts, key=lambda l: l[0].distance(p))[1] for p in (g.interpolate(s, normalized=True) for s in np.linspace(0.05, 0.95, 15))]).argmax()
+    dots_, owners = [], []
+    for g, k in lifts + [(g, owner(g)) for g in lines]:
+        some = [g.interpolate(s).coords[0] for s in np.arange(0, g.length + 1, 12)]
+        dots_ += some
+        owners += [k] * len(some)
+    x, z = math.floor(left / step) * step, math.floor(top / step) * step
+    wide, high = math.ceil((right - x) / step), math.ceil((low - z) / step)
+    cx, cz = np.meshgrid(x + (np.arange(wide) + 0.5) * step, z + (np.arange(high) + 0.5) * step)
+    cells = np.array(owners)[cKDTree(np.array(dots_)).query(np.c_[cx.ravel(), cz.ravel()])[1]]
+    starts = np.r_[0, np.flatnonzero(np.diff(cells)) + 1]
+    return {"ids": ids, "x": x, "z": z, "step": step, "wide": wide, "high": high, "cells": np.c_[np.diff(np.r_[starts, len(cells)]), cells[starts]].ravel().tolist()}
+
+
 gltf = {"asset": {"version": "2.0", "copyright": CREDIT, "extras": {"units": "meters; x is east, z is south, y is altitude above sea level times vertical_scale", "vertical_scale": VSCALE,
-                                                                     "origin_lat_lon": [lat0, lon0], "meters_per_degree_lat_lon": [KZ, KX], "grid_m": GRID}},
+                                                                     "origin_lat_lon": [lat0, lon0], "meters_per_degree_lat_lon": [KZ, KX], "grid_m": GRID, **({"areas": shares()} if whose else {})}},
         "scene": 0, "scenes": [{"name": who, "nodes": list(range(len(parts)))}], "nodes": parts, "meshes": meshes, "accessors": accessors, "bufferViews": views, "buffers": [{"byteLength": len(body)}],
         "materials": [{"name": k, "doubleSided": k == "side", "pbrMetallicRoughness": {"baseColorFactor": [x ** 2.2 for x in v] + [1], "metallicFactor": 0, "roughnessFactor": 0.95}} for k, v in COLORS.items()]}
 head = json.dumps(gltf, ensure_ascii=False, separators=(",", ":")).encode()
