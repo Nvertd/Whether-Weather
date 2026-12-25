@@ -212,11 +212,16 @@ function sayWhen(ms, words) {
   if (el.textContent !== words || !el.firstElementChild !== sameClock(resort.timezone, ms)) el.innerHTML = html; else if (el.firstElementChild) el.firstElementChild.dataset.moment = ms;
 }
 /** The button at the top of the screen, while the Now tab shows a later time. */
-function showBack() { $("back").classList.toggle("on", Boolean(state.hour) && state.tab === "now" && !lifts.open); }
-/** On phones that button starts over the upper right corner of the slider's box, above the credits, and stays at the top of the screen once the page is scrolled past it (.backbar in style.css). */
+function showBack() {
+  const on = Boolean(state.hour) && state.tab === "now" && !lifts.open;
+  $("back").classList.toggle("on", on);
+  mountain.classList.toggle("otherhour", on);
+}
+/** On phones that button starts on the upper right corner of the slider's box, where the credits make room for it, and stays at the top of the screen once the page is scrolled past it (.backbar in style.css). */
 function placeBack() {
-  const slider = mountain.querySelector(".time").getBoundingClientRect(), OVER = 37; // room for the credits and their info button
+  const slider = mountain.querySelector(".time").getBoundingClientRect(), OVER = 3;
   if (slider.height) document.querySelector(".backbar").style.setProperty("--backat", `${Math.round(slider.top - $("app").getBoundingClientRect().top - $("back").offsetHeight - OVER)}px`);
+  mountain.style.setProperty("--back", `${$("back").offsetWidth + 14}px`);
 }
 $("back").addEventListener("click", () => { showHour(0); $("time").focus({ preventScroll: true }); });
 /** Fills the slider under the 3D view. */
