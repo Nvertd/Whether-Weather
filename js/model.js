@@ -81,7 +81,7 @@ export function steps(hours, size) {
       temp: known(list, "temp").length ? sum(list, "temp") / known(list, "temp").length : null,
       likely: { low: least(list.map((h) => h.likely ?? { low: h.temp }), "low"), high: most(list.map((h) => h.likely ?? { high: h.temp }), "high") },
       feels: least(list, "feels"), chance: most(list, "chance"), fog: most(list, "fog"), visibility: least(list, "visibility"),
-      wind: blow?.wind ?? null, dir: blow?.dir ?? null, gust: most(list, "gust"), open: strongest(list.map((h) => h.open)),
+      wind: blow?.wind ?? null, dir: blow?.dir ?? null, gust: most(list, "gust"),
       line: lines.length ? lines.reduce((a, b) => a + b, 0) / lines.length : null,
     };
   });
@@ -122,7 +122,6 @@ function around(levels, metres) {
   const a = known[over - 1], b = known[over];
   return [a, b, (metres - a.m) / (b.m - a.m)];
 }
-const levelsOf = (hourly, name) => Object.keys(hourly).map((k) => k.match(new RegExp(`^${name}_(\\d+)hPa$`))?.[1]).filter(Boolean);
 
 /**
  * Chance in percent that a height is in cloud, which on a slope is fog: { time: percent }. `raw` holds one or
@@ -147,25 +146,6 @@ export function fogAt(raw, metres) {
   return out;
 }
 
-/**
- * Wind at a height, between the two nearest pressure levels: { time: { wind, dir } }.
- * East-west and north-south parts are mixed on their own, so that 350° and 10° make 0°.
- */
-export function windAt(raw, metres) {
-  const h = raw?.hourly, out = {};
-  if (!h) return out;
-  const levels = levelsOf(h, "wind_speed");
-  h.time.forEach((time, i) => {
-    const near = around(levels.map((p) => ({ m: h[`geopotential_height_${p}hPa`][i], v: h[`wind_speed_${p}hPa`][i], d: h[`wind_direction_${p}hPa`][i] })), metres);
-    if (!near) return;
-    const [a, b, f] = near;
-    const part = (fn) => a.v * fn((a.d * Math.PI) / 180) * (1 - f) + b.v * fn((b.d * Math.PI) / 180) * f;
-    const x = part(Math.sin), y = part(Math.cos);
-    out[time] = { wind: Math.hypot(x, y), dir: ((Math.atan2(x, y) * 180) / Math.PI + 360) % 360 };
-  });
-  return out;
-}
-
 /** Where about 8 in 10 runs of an ensemble fall around a temperature: 1.28 standard deviations to both sides. Null without a spread. */
 export const likely = (temp, spread) => (temp == null || spread == null ? null : { low: temp - 1.28 * spread, high: temp + 1.28 * spread });
 
@@ -179,7 +159,7 @@ export function snowAt({ hours, all, depths, offset }, i) {
  * `forecast` and `season` are lists with one answer per band, in the order of resort.bands.
  * `season` is null when the past weather is missing, and then there is no snowpack.
  */
-export function build(resort, forecast, season, now, levels = null, clouds = null, spreads = null) {
+export function build(resort, forecast, season, now, clouds = null, spreads = null) {
   const metres = resort.bands.map((b) => b.m);
   const bands = resort.bands.map((band, n) => {
     const hours = readHours(forecast[n], band.m);
@@ -194,7 +174,6 @@ export function build(resort, forecast, season, now, levels = null, clouds = nul
   const lines = times.map((_, i) => snowLine(metres, bands.map((b) => b.hours[i].tw)));
   // From the same temperatures as each altitude shows. The free-air freezing level can be hundreds of metres off from them.
   const zeros = times.map((_, i) => zeroLine(metres, bands.map((b) => b.hours[i].temp)));
-  const open = resort.exposed ? windAt(levels, resort.exposed.m) : {};
   // The hour nearest to now.
   const ms = (t) => Date.parse(`${t}Z`);
   let nowIndex = times.findIndex((t) => ms(t) > ms(now) - 30 * 60e3);
@@ -205,7 +184,6 @@ export function build(resort, forecast, season, now, levels = null, clouds = nul
     hours.forEach((h, i) => {
       h.line = lines[i];
       h.freezing = zeros[i];
-      h.open = open[h.time] ?? null; // wind in the open air at the most exposed lift
       h.likely = i >= nowIndex ? likely(h.temp, spreads?.[h.time]) : null; // what has passed has one temperature
       h.fog = i <= nowIndex + FOG_AHEAD ? fog[h.time] ?? null : null;
     });
@@ -228,7 +206,7 @@ export function build(resort, forecast, season, now, levels = null, clouds = nul
         snowCm: sum(falls, "snowCm"), rainMm: sum(falls, "rainMm"), parts: allParts(falls),
         // The coldest and warmest that is likely at any hour, or that is forecast when the spread is missing.
         low: least(ahead.map((h) => h.likely ?? { low: h.temp }), "low"), high: most(ahead.map((h) => h.likely ?? { high: h.temp }), "high"),
-        chance: most(over ? ahead : falls, "chance"), wind: most(ahead, "wind"), open: most(ahead.map((h) => h.open ?? {}), "wind"),
+        chance: most(over ? ahead : falls, "chance"), wind: most(ahead, "wind"),
         depth: list.at(-1).depth,
       });
     }

@@ -137,24 +137,23 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
   };
   const spots = resort.bands.map((b) => onGround(b.at, b.m));
 
-  /* Wind: two round arrows close over the middle of the mountain, the open air above the ground, pointing where the wind goes. */
+  /* Wind: a round arrow close over the middle of the mountain, pointing where the wind goes. */
   const W = box3.x1 - box3.x0, D = box3.z1 - box3.z0;
   ray.set(new T.Vector3((box3.x0 + box3.x1) / 2, 1e5, (box3.z0 + box3.z1) / 2), down);
   const foot = ray.intersectObject(terrain, true)[0]?.point ?? spots[0];
-  const blowing = {}; // which winds are known for the hour
-  const near = outlineTop(foot, 280); // the highest ground that an arrow can touch as it turns
-  const HIGH = { ground: near + 150, open: near + 560 };
-  const arrows = Object.fromEntries(["open", "ground"].map((key) => {
+  let blowing = false; // the wind is known for the hour
+  const near = outlineTop(foot, 280); // the highest ground that the arrow can touch as it turns
+  const arrow = (() => {
     const group = new T.Group(), skin = new T.MeshLambertMaterial();
     const shaft = new T.Mesh(new T.CylinderGeometry(38, 38, 330, 28), skin), head = new T.Mesh(new T.ConeGeometry(112, 260, 36), skin);
     shaft.rotation.x = head.rotation.x = -Math.PI / 2; // their long side lies along -z, which is north
     shaft.position.z = 135; head.position.z = -160;
     group.add(shaft, head);
-    group.position.copy(foot).setY(HIGH[key]);
+    group.position.copy(foot).setY(near + 150);
     group.visible = false;
     scene.add(group);
-    return [key, { group, skin, size: 0.85 }];
-  }));
+    return { group, skin, size: 0.85 };
+  })();
 
   /* The lines from the labels to their spots: flat strips that face the viewer, as far away as the spot and a bit nearer at the label. */
   const LIFT = 150; // drawn this much nearer, so that trees and bumps at a spot don't cut its line
@@ -348,7 +347,8 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
     lifting.uLifts.value = amount;
     strips.material.opacity = left;
     strips.visible = left > 0;
-    for (const [key, { group, size }] of Object.entries(arrows)) { group.visible = Boolean(blowing[key]) && shown.wind && left > 0; group.scale.setScalar(size * Math.max(0.01, left)); }
+    arrow.group.visible = blowing && shown.wind && left > 0;
+    arrow.group.scale.setScalar(arrow.size * Math.max(0.01, left));
     drawSun();
   }
   function drawSun() {
@@ -418,7 +418,7 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
     canvas.dispatchEvent(new PointerEvent("pointerdown", { pointerId, pointerType, isPrimary, clientX, clientY, button: 0, buttons: 1 }));
   });
   const ground = [...outline];
-  outline.push(arrows.open.group.position.clone().add(new T.Vector3(0, 130, 0))); // the arrow must fit in the view too
+  outline.push(foot.clone().setY(near + 690)); // the arrow and its label must fit in the view too
   const middle = new T.Vector3((box3.x0 + box3.x1) / 2, box3.y0 + (box3.y1 - box3.y0) * 0.42, (box3.z0 + box3.z1) / 2);
 
   /** How far away the camera must be, and how far the picture must move, to fit the mountain as the first view shows it into the part of the box that is free: beside the labels, or nearly all of it in the lift view. */
@@ -491,10 +491,10 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
     draw();
   }
   /**
-   * Changes the first view and the wind arrows, and answers with all that is set, in the same shape. tune.html is made of this.
-   * turn and tilt are degrees: the compass direction that one looks from, and how high above the horizon. An arrow's place is meters east and south of the model's origin, and its altitude.
+   * Changes the first view and the wind arrow, and answers with all that is set, in the same shape. tune.html is made of this.
+   * turn and tilt are degrees: the compass direction that one looks from, and how high above the horizon. The arrow's place is meters east and south of the model's origin, and its altitude.
    */
-  function arrange({ turn, tilt, wide, phone, open, ground } = {}) {
+  function arrange({ turn, tilt, wide, phone, wind: to } = {}) {
     const rad = Math.PI / 180;
     if (turn != null) HOME.turn = Math.PI - turn * rad;
     if (tilt != null) HOME.tilt = Math.PI / 2 - tilt * rad;
@@ -503,9 +503,8 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
       for (const tag of Object.values(tags)) if (tag.m != null) tag.points = contour(tag.m * up);
     }
     Object.assign(first.wide, wide); Object.assign(first.phone, phone);
-    for (const [key, to] of Object.entries({ open, ground })) {
-      if (!to) continue;
-      const arrow = arrows[key], { position } = arrow.group;
+    if (to) {
+      const { position } = arrow.group;
       position.set(to.east ?? position.x, to.altitude == null ? position.y : to.altitude * up, to.south ?? position.z);
       arrow.size = to.size ?? arrow.size;
     }
@@ -513,7 +512,7 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
     Object.assign(pose, HOME);
     frame();
     const place3d = ({ group: { position: { x, y, z } }, size: s }) => ({ east: Math.round(x), south: Math.round(z), altitude: Math.round(y / up), size: s });
-    return { turn: (180 - HOME.turn / rad + 360) % 360, tilt: 90 - HOME.tilt / rad, wide: { ...first.wide }, phone: { ...first.phone }, open: place3d(arrows.open), ground: place3d(arrows.ground) };
+    return { turn: (180 - HOME.turn / rad + 360) % 360, tilt: 90 - HOME.tilt / rad, wide: { ...first.wide }, phone: { ...first.phone }, wind: place3d(arrow) };
   }
   /** Opens or closes the lift view. It can turn back halfway. */
   function openLifts(open) {
@@ -634,16 +633,16 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
 
   /** Puts the labels and tags where the model is now. */
   function place2d() {
-    const H = box.clientHeight, blown = shown.wind && shown.labels ? Object.values(arrows).filter((a) => a.group.visible) : [], buttons = box.querySelector(".views").offsetHeight;
+    const H = box.clientHeight, buttons = box.querySelector(".views").offsetHeight;
     const over = box.querySelector(".body"); // tells about the sun under the mouse
     over.hidden = !disc.ball.visible;
     if (disc.ball.visible) { const [x, y] = screen(disc.ball.position); over.style.transform = `translate(${(x - 18).toFixed(1)}px, ${(y - 18).toFixed(1)}px)`; }
     const right = box.clientWidth;
-    if (blown.length) { // one label for both winds, always just above the upper arrow, over the lines and dots
-      const upper = blown.reduce((a, b) => (b.group.position.y > a.group.position.y ? b : a)), el = box.querySelector(".tag-wind"), w = el.offsetWidth, h = el.offsetHeight;
-      const edge = [[0, 0, -290], [0, 112, -30], [0, 38, 300]].map((v) => screen(upper.group.localToWorld(new T.Vector3(...v))));
+    if (shown.wind && shown.labels && arrow.group.visible) { // the label is always just above the arrow, over the lines and dots
+      const el = box.querySelector(".tag-wind"), w = el.offsetWidth, h = el.offsetHeight;
+      const edge = [[0, 0, -290], [0, 112, -30], [0, 38, 300]].map((v) => screen(arrow.group.localToWorld(new T.Vector3(...v))));
       const y = Math.max(0, Math.min(...edge.map((e) => e[1])) - h - 10), room = right - (y < buttons + 8 ? 50 : 0) - w;
-      const x = Math.min(room, screen(upper.group.position)[0] - w / 2);
+      const x = Math.min(room, screen(arrow.group.position)[0] - w / 2);
       el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
     }
 
@@ -704,9 +703,9 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
   arrange({ ...VIEW, ...resort.view3d });
   return {
     copyright, openLifts, arrange,
-    /** How far a drag on the screen moves something at an arrow's place: meters per pixel, and the direction of the screen's right as [east, south]. */
-    scaleAt(key) {
-      const far = arrows[key].group.position.distanceTo(camera.position), turn = pose.turn;
+    /** How far a drag on the screen moves something at the arrow's place: meters per pixel, and the direction of the screen's right as [east, south]. */
+    scaleAt() {
+      const far = arrow.group.position.distanceTo(camera.position), turn = pose.turn;
       return { meters: (2 * far * Math.tan((camera.fov * Math.PI) / 360)) / (box.clientHeight * camera.zoom), right: [Math.cos(turn), -Math.sin(turn)], up };
     },
     /** The lifts as { id, modelNames, color, dashed, tag }, with `tag` the button that names one, and the chosen one's id. */
@@ -718,8 +717,8 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
     },
     /** Call it when the labels have changed. */
     draw() { place2d(); draw(); },
-    /** The weather to show: snow line and freezing level in metres, winds as { wind, dir } in km/h or null. */
-    update({ line, freezing, winds, sky: now }) {
+    /** The weather to show: snow line and freezing level in metres, wind as { wind, dir } in km/h or null. */
+    update({ line, freezing, wind, sky: now }) {
       const first = !sky;
       sky = now;
       drawSky();
@@ -731,14 +730,12 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
         tag.uniform = uniform;
       }
       showLines();
-      for (const [key, { group, skin }] of Object.entries(arrows)) {
-        const w = winds[key];
-        blowing[key] = w?.dir != null;
-        group.visible = blowing[key] && shown.wind && amount < 0.4;
-        if (!blowing[key]) continue;
-        group.rotation.y = (-(w.dir + 180) * Math.PI) / 180;
-        group.updateMatrixWorld();
-        skin.color.set(windColor(w.wind)).offsetHSL(0, 0.12, -0.17); // stronger than the chips, to stand out from the snow
+      blowing = wind?.dir != null;
+      arrow.group.visible = blowing && shown.wind && amount < 0.4;
+      if (blowing) {
+        arrow.group.rotation.y = (-(wind.dir + 180) * Math.PI) / 180;
+        arrow.group.updateMatrixWorld();
+        arrow.skin.color.set(windColor(wind.wind)).offsetHSL(0, 0.12, -0.17); // stronger than the chips, to stand out from the snow
       }
       place2d(); // the labels are new, and drawing can take a moment
       draw();
@@ -749,11 +746,11 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
       const next = () => { draw(); if (performance.now() < end) requestAnimationFrame(next); };
       next();
     },
-    /** Shows or hides the wind arrows, their labels, the sun, and the snow and 0° lines: show({ labels: false }). */
+    /** Shows or hides the wind arrow, its label, the sun, and the snow and 0° lines: show({ labels: false }). */
     show(change) {
       const { sun: had } = shown;
       Object.assign(shown, change);
-      for (const [key, { group }] of Object.entries(arrows)) group.visible = Boolean(blowing[key]) && shown.wind && amount < 0.4;
+      arrow.group.visible = blowing && shown.wind && amount < 0.4;
       box.classList.toggle("nowind", !(shown.wind && shown.labels));
       showLines();
       drawSky();

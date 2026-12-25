@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>3D view test page</title>
-<!-- A test page beside the app: it shows the real page in a frame and changes the first view and the wind arrows of its 3D view.
+<!-- A test page beside the app: it shows the real page in a frame and changes the first view and the wind arrow of its 3D view.
      The values that come out of it go into js/mountain.js or the resort's entry in js/resorts.js. -->
 <style>
 :root { color-scheme: dark; --bg: #26282d; --panel: #2f3136; --raise: #40444b; --ink: #f0f1f2; --muted: #b9bbbe; --line: #4f545c; --on: #3fa9e0; }
@@ -34,7 +34,7 @@ textarea { width: 100%; height: 118px; margin-top: 8px; padding: 8px; border: 1p
   <div><h2>Screen</h2><div class="seg" data-pick="screen"><button data-v="wide">Desktop</button><button data-v="phone">Phone</button></div></div>
   <div><h2>Dragging in the picture</h2><div class="seg" data-pick="drag"><button data-v="turn">Turns</button><button data-v="pan">Pans</button><button data-v="arrow">Moves arrow</button></div><p id="help" style="margin-top:6px"></p></div>
   <div><h2>Default view</h2><div data-rows="view"></div></div>
-  <div><h2>Wind arrows</h2><div class="seg" data-pick="arrow"><button data-v="both">Both</button><button data-v="open">Open air</button><button data-v="ground">Ground</button></div><div data-rows="arrow" style="margin-top:6px"></div></div>
+  <div><h2>Wind arrow</h2><div data-rows="arrow"></div></div>
   <div><h2>Try another wind</h2><p>Only for looking, not part of the values.</p><div data-rows="wind"></div><button id="forecast">Back to the forecast wind</button></div>
   <div class="two"><button id="compare" aria-pressed="false">Show the app’s own</button><button id="reset">Start over</button></div>
   <div><button id="copy" style="width:100%">Copy the values</button><textarea id="values" readonly aria-label="Values"></textarea></div>
@@ -43,18 +43,16 @@ textarea { width: 100%; height: 118px; margin-top: 8px; padding: 8px; border: 1p
 <script type="module">
 const $ = (s) => document.querySelector(s), KEEP = "weather:tune";
 const small = matchMedia("(max-width: 820px)");
-const pick = { screen: small.matches ? "phone" : "wide", drag: "turn", arrow: "both" };
-const HELP = { turn: "Drag to turn and tilt the mountain. The scroll wheel zooms.", pan: "Drag to move the mountain in its box. Desktop and phone each keep their own position and zoom.", arrow: "Drag to move the chosen arrows sideways, up and down. Nearer or farther is a slider below." };
+const pick = { screen: small.matches ? "phone" : "wide", drag: "turn" };
+const HELP = { turn: "Drag to turn and tilt the mountain. The scroll wheel zooms.", pan: "Drag to move the mountain in its box. Desktop and phone each keep their own position and zoom.", arrow: "Drag to move the arrow sideways, up and down. Nearer or farther is a slider below." };
 let view = null, own = null, now = null, frame = null, lastWeather = null, wind = null, comparing = false;
 const copyOf = (v) => JSON.parse(JSON.stringify(v));
 
 /* ---- The sliders ---- */
-const chosen = () => (pick.arrow === "both" ? ["open", "ground"] : [pick.arrow]);
-const lead = () => now[chosen()[0]];
-/** Moves the chosen arrows by some meters. */
-const shift = (east, south, altitude) => Object.fromEntries(chosen().map((k) => [k, { east: now[k].east + east, south: now[k].south + south, altitude: now[k].altitude + altitude }]));
-/** An arrow's place along the line of sight and across it, in meters from where the app has it. */
-const along = () => { const [e, s] = view.scaleAt(chosen()[0]).right, a = lead(), o = own[chosen()[0]], x = a.east - o.east, z = a.south - o.south; return { across: x * e + z * s, near: -x * s + z * e, e, s }; };
+/** Moves the arrow by some meters. */
+const shift = (east, south, altitude) => ({ wind: { east: now.wind.east + east, south: now.wind.south + south, altitude: now.wind.altitude + altitude } });
+/** The arrow's place along the line of sight and across it, in meters from where the app has it. */
+const along = () => { const [e, s] = view.scaleAt().right, x = now.wind.east - own.wind.east, z = now.wind.south - own.wind.south; return { across: x * e + z * s, near: -x * s + z * e, e, s }; };
 const rows = {
   view: [
     ["Looking from", 0, 359, 1, () => now.turn, (v) => ({ turn: v }), (v) => `${Math.round(v)}° ${["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(v / 45) % 8]}`],
@@ -64,18 +62,14 @@ const rows = {
     ["Pan, up to down", -0.5, 0.5, 0.005, () => now[pick.screen].y, (v) => ({ [pick.screen]: { y: v } }), (v) => `${(v * 100).toFixed(1)}%`],
   ],
   arrow: [
-    ["Size", 0.2, 2.5, 0.01, () => lead().size, (v) => Object.fromEntries(chosen().map((k) => [k, { size: v }])), (v) => `${Math.round((v / own.open.size) * 100)}%`],
+    ["Size", 0.2, 2.5, 0.01, () => now.wind.size, (v) => ({ wind: { size: v } }), (v) => `${Math.round((v / own.wind.size) * 100)}%`],
     ["Left to right", -2500, 2500, 10, () => along().across, (v) => { const { across, e, s } = along(), d = v - across; return shift(d * e, d * s, 0); }, (v) => `${Math.round(v)} m`],
     ["Farther to nearer", -2500, 2500, 10, () => along().near, (v) => { const { near, e, s } = along(), d = v - near; return shift(-d * s, d * e, 0); }, (v) => `${Math.round(v)} m`],
-    ["Altitude", 600, 3500, 5, () => lead().altitude, (v) => shift(0, 0, v - lead().altitude), (v) => `${Math.round(v)} m`],
-    ["Gap between the two", 0, 1200, 5, () => now.open.altitude - now.ground.altitude, (v) => ({ open: { altitude: now.ground.altitude + v } }), (v) => `${Math.round(v)} m`],
+    ["Altitude", 600, 3500, 5, () => now.wind.altitude, (v) => shift(0, 0, v - now.wind.altitude), (v) => `${Math.round(v)} m`],
   ],
 };
 const DIRS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
-const windRows = [
-  ["Open air comes from", 0, 355, 5, "open", "dir", (v) => `${v}° ${DIRS[Math.round(v / 45) % 8]}`],
-  ["Ground comes from", 0, 355, 5, "ground", "dir", (v) => `${v}° ${DIRS[Math.round(v / 45) % 8]}`],
-];
+const windRows = [["Comes from", 0, 355, 5, (v) => `${v}° ${DIRS[Math.round(v / 45) % 8]}`]];
 const row = ([name, min, max, step]) => {
   const el = document.createElement("label");
   el.className = "row";
@@ -93,7 +87,7 @@ for (const r of windRows) {
   const el = row(r), input = el.lastChild;
   r.el = el;
   $('[data-rows="wind"]').append(el);
-  input.addEventListener("input", () => { wind ??= copyOf(lastWeather.winds); wind[r[4]] = { wind: 20, ...wind[r[4]], [r[5]]: +input.value }; blow(); });
+  input.addEventListener("input", () => { wind = { wind: 20, ...lastWeather.wind, dir: +input.value }; blow(); });
 }
 function blow() { frame.send(lastWeather); show(); }
 
@@ -102,7 +96,7 @@ const digits = (v, n) => +v.toFixed(n);
 /** The values to hand over, rounded. */
 function result() {
   const side = ({ zoom, x, y }) => ({ zoom: digits(zoom, 2), x: digits(x, 3), y: digits(y, 3) }), arrow = ({ east, south, altitude, size }) => ({ east: Math.round(east), south: Math.round(south), altitude: Math.round(altitude), size: digits(size, 2) });
-  return { turn: digits(now.turn, 1), tilt: digits(now.tilt, 1), wide: side(now.wide), phone: side(now.phone), open: arrow(now.open), ground: arrow(now.ground) };
+  return { turn: digits(now.turn, 1), tilt: digits(now.tilt, 1), wide: side(now.wide), phone: side(now.phone), wind: arrow(now.wind) };
 }
 function show() {
   for (const el of document.querySelectorAll("[data-pick]")) for (const b of el.children) b.setAttribute("aria-pressed", b.dataset.v === pick[el.dataset.pick]);
@@ -115,10 +109,10 @@ function show() {
     r.el.querySelector("output").textContent = r[6](v);
   }
   for (const r of windRows) {
-    const v = (wind ?? lastWeather?.winds)?.[r[4]]?.[r[5]], input = r.el.lastChild;
+    const v = (wind ?? lastWeather?.wind)?.dir, input = r.el.lastChild;
     input.disabled = !lastWeather;
     input.value = v ?? 0;
-    r.el.querySelector("output").textContent = v == null ? "" : r[6](Math.round(v));
+    r.el.querySelector("output").textContent = v == null ? "" : r[4](Math.round(v));
   }
   $("#values").value = Object.entries(result()).map(([k, v]) => `${k}: ${JSON.stringify(v).replaceAll('"', "")}`).join("\n");
 }
@@ -153,7 +147,7 @@ async function start() {
     if (i === 150) $("#wait").textContent = scene?.querySelector(".wait")?.textContent || "The 3D view is slow to start. Still waiting…";
   }
   const send = view.update;
-  frame.send = (weather) => send({ ...weather, winds: wind ?? weather.winds });
+  frame.send = (weather) => send({ ...weather, wind: wind ?? weather.wind });
   view.update = (weather) => { lastWeather = weather; frame.send(weather); show(); };
   own = now = view.arrange();
   let saved = null;
@@ -182,7 +176,7 @@ function listen(scene) {
     last = [e.clientX, e.clientY];
     if (pick.drag === "turn") set({ turn: (now.turn + dx * 0.25 + 360) % 360, tilt: Math.min(61, Math.max(0, now.tilt + dy * 0.2)) });
     else if (pick.drag === "pan") { const s = now[pick.screen]; set({ [pick.screen]: { x: s.x + dx / scene.clientWidth, y: s.y + dy / scene.clientHeight } }); }
-    else { const { meters, right, up } = view.scaleAt(chosen()[0]); set(shift(dx * meters * right[0], dx * meters * right[1], (-dy * meters) / Math.cos((now.tilt * Math.PI) / 180) / up)); }
+    else { const { meters, right, up } = view.scaleAt(); set(shift(dx * meters * right[0], dx * meters * right[1], (-dy * meters) / Math.cos((now.tilt * Math.PI) / 180) / up)); }
   }, true);
   for (const kind of ["pointerup", "pointercancel"]) scene.addEventListener(kind, (e) => { if (last) e.stopPropagation(); last = null; }, true);
   scene.addEventListener("wheel", (e) => { e.preventDefault(); const s = now[pick.screen]; set({ [pick.screen]: { zoom: Math.min(2.5, Math.max(0.5, s.zoom * Math.exp(-e.deltaY / 1200))) } }); }, { passive: false, capture: true });

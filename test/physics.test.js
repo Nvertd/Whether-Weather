@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { wetBulb, snowShare, HALF_SNOW_TW, newSnowDensity, phaseOf, snowLine, zeroLine, snowpack, surface, splitHour } from "../js/physics.js";
-import { build, snowAt, dayKind, fogAt, recordedHour, windAt } from "../js/model.js";
+import { build, snowAt, dayKind, fogAt, recordedHour } from "../js/model.js";
 import { RESORTS } from "../js/resorts.js";
 
 const near = (a, b, by) => assert.ok(Math.abs(a - b) <= by, `${a} is not within ${by} of ${b}`);
@@ -82,17 +82,6 @@ test("today counts from now on", () => {
   assert.equal(today.high, -17);
   assert.equal(today.hours.length, 24);
 });
-test("wind at a height mixes the levels around it, and is left out beyond them", () => {
-  const raw = { hourly: { time: ["a", "b"],
-    wind_speed_850hPa: [10, 10], wind_direction_850hPa: [350, 0], geopotential_height_850hPa: [1500, 1900],
-    wind_speed_800hPa: [10, 20], wind_direction_800hPa: [10, 0], geopotential_height_800hPa: [2000, 2300] } };
-  const got = windAt(raw, 1750);
-  near(((got.a.dir + 180) % 360) - 180, 0, 0.01);
-  near(got.a.wind, 10, 0.2);
-  assert.equal(got.b, undefined);
-  assert.deepEqual(windAt(null, 1750), {});
-});
-
 test("fog follows cloud and humidity between the levels, and uses the models that have the hour", () => {
   const model = (name, cloud, rh) => ({ [`cloud_cover_925hPa_${name}`]: cloud, [`relative_humidity_925hPa_${name}`]: rh, [`geopotential_height_925hPa_${name}`]: cloud.map(() => 800),
     [`cloud_cover_850hPa_${name}`]: cloud, [`relative_humidity_850hPa_${name}`]: rh, [`geopotential_height_850hPa_${name}`]: cloud.map(() => 1400) });

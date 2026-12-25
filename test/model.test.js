@@ -13,7 +13,7 @@ test("hours that have passed get no range, and a day without one keeps its forec
   const all = (v) => time.map(() => v);
   const raw = { hourly: { time, temperature_2m: time.map((_, i) => 0 - (i % 24) / 4), relative_humidity_2m: all(80), precipitation: all(0), weather_code: all(0), cloud_cover: all(0), is_day: all(1) } };
   const spreads = Object.fromEntries(time.slice(0, 24).map((t) => [t, 1]));
-  const view = build({ bands: [{ m: 1400 }] }, [raw], null, "2026-12-24T12:00", null, null, spreads), [{ hours, days }] = view.bands;
+  const view = build({ bands: [{ m: 1400 }] }, [raw], null, "2026-12-24T12:00", null, spreads), [{ hours, days }] = view.bands;
   assert.equal(hours[11].likely, null);
   assert.ok(hours[12].likely);
   assert.ok(Math.abs(days[0].high - (-3 + 1.28)) < 1e-9);

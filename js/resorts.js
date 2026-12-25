@@ -17,10 +17,10 @@ export const RESORTS = [
     seasonEnd: "06-30",
     main: 1400, // the lift station at the top of the main run: the page opens on it
     model: "models/happo-one.json", // 3D mountain, packed: x east, z south, y altitude times the scale in its extras
-    // The first 3D view and the wind arrows, set by hand on tune.html: `arrange` in js/mountain.js tells what they mean.
+    // The first 3D view and the wind arrow, set by hand on tune.html: `arrange` in js/mountain.js tells what they mean.
     view3d: {
       turn: 69.7, tilt: 7, wide: { zoom: 0.98, x: 0, y: 0 }, phone: { zoom: 1, x: 0, y: 0 },
-      open: { east: 323, south: -119, altitude: 1614, size: 0.7 }, ground: { east: 323, south: -119, altitude: 1434, size: 0.7 },
+      wind: { east: 323, south: -119, altitude: 1434, size: 0.7 },
     },
     bands: [
       { m: 760, name: "Happo", lift: "gondola base", at: [36.70183, 137.83702] },
@@ -29,10 +29,8 @@ export const RESORTS = [
       { m: 1680, name: "Kurobishidaira", lift: "Alpen quad top", at: [36.6983, 137.8064] },
       { m: 1831, name: "Happo-ike Sanso", lift: "Grat quad top", folded: true, at: [36.69697, 137.79927] },
     ],
-    // The most exposed lift: the open-air wind is taken at its height. For Happo One this is the top of the
-    // Kurobishi 3 lift. The Grat quad goes higher but rarely runs.
     lifts: true, // js/lifts.js reads the live status of this resort
-    exposed: { m: 1680, at: [36.69916, 137.80547], name: "Kurobishi lift" },
+    fogSpot: [36.69916, 137.80547], // where the chance of fog is worked out: the top of the Kurobishi 3 lift
     report: "https://www.happo-one.jp/en/", // the resort's own snow report
     cams: "https://www.happo-one.jp/en/gelande/livecamera/",
     // The resort's live streams on YouTube, top first, as embedded on its camera page. A stream that the resort starts anew gets a new id.
