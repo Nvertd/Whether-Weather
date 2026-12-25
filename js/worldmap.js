@@ -24,7 +24,7 @@ export function startMap(box, list) {
     <div class="views"><button class="iconbtn" data-zoom="${STEP}" aria-label="Closer">${icon("plus")}</button><button class="iconbtn" data-zoom="${1 / STEP}" aria-label="Farther">${icon("minus")}</button><button class="iconbtn" data-zoom="0" aria-label="Whole world">${icon("globe")}</button></div><div class="from"><span>${CREDIT}</span><details class="info up"><summary class="iconbtn" aria-label="Map credits">${icon("info")}</summary><div class="note"><p>Resorts: ${CREDIT}</p><p>Lakes and rivers: OpenStreetMap, through <a href="https://overturemaps.org/">Overture Maps</a>. Coast and borders: Natural Earth</p><p>Mountains: made with Copernicus WorldDEM-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved</p></div></details></div>`;
   const svg = box.querySelector("svg"), marks = box.querySelector(".marks"), hubs = box.querySelector(".hubs"), fan = box.querySelector(".fan"), water = box.querySelector(".water");
   const relief = startRelief(svg.querySelector(".japan"), box.querySelector("canvas"), water.firstElementChild, () => run());
-  let shown = list, hits = list, view = null; // view: the middle { x, y } in map units, and k pixels for each unit
+  let shown = list, hits = list, view = null, aim = null, asked = ""; // view: the middle { x, y } in map units, and k pixels for each unit. aim: the view that a glide ends at. asked: the area that was tapped or searched for
 
   const least = () => Math.max((box.clientWidth + 60) / SIZE, box.clientHeight / HIGH);
   function keep({ x, y, k }) { // no farther than the top and bottom. Sideways the world starts again
@@ -115,9 +115,9 @@ export function startMap(box, list) {
     const over = view.x - w / view.k / 2 < 0 ? -SIZE : view.x + w / view.k / 2 > SIZE ? SIZE : 0, again = svg.children[1]; // the second world stands where the first one ends
     again.style.display = over ? "" : "none";
     again.setAttribute("transform", `translate(${over} 0)`);
-    const wish = `${view.k} ${w} ${h}`;
+    const mid = aim ?? view, wish = [view.k, w, h, Math.round((mid.x * mid.k) / 24), Math.round((mid.y * mid.k) / 24), asked].join(" "); // moved by some px, the areas in the middle can be others
     if (!plan || wish !== planned) {
-      const now = layout(units, view.k, { w, h }, wide, nameFor, plan ?? undefined);
+      const now = layout(units, view.k, { w, h }, wide, nameFor, plan ?? undefined, mid, asked);
       for (const o of live.values()) o.at ??= onScreen(o.goal);
       take(now);
       plan = now;
@@ -161,28 +161,32 @@ export function startMap(box, list) {
     mover = next;
     if (!frame) frame = requestAnimationFrame(tick);
   }
-  const stop = () => { mover = null; };
+  const stop = () => { mover = aim = null; };
   /** Glides to a view. */
   function go(to) {
     to = keep(to);
     if (view) to.x = nearTo(to.x, view.x); // the short way round
     if (!view || calm.matches) { stop(); view = to; if (draw()) run(); return; }
     const from = view, start = performance.now();
+    aim = to;
     run((time) => {
       const t = Math.min(1, Math.max(0, (time - start) / 450)), e = t * t * (3 - 2 * t), k = from.k * (to.k / from.k) ** e;
       const part = Math.abs(to.k - from.k) < 1e-9 ? e : (1 / from.k - 1 / k) / (1 / from.k - 1 / to.k); // the target stays in sight
       view = { k, x: from.x + (to.x - from.x) * part, y: from.y + (to.y - from.y) * part };
+      if (t === 1) aim = null;
       return t < 1;
     });
   }
   /** Goes to these resorts, as near as all their names are in sight. When they are one area, it goes to where that is open. */
   function focus(resorts) {
     const to = around(resorts), all = unitsOf(shown.map(placeOf)), [one] = all.filter((u) => u.members.some((m) => m.r === resorts[0]));
+    const area = resorts.every((r) => one.members.some((m) => m.r === r)) && one.members.length > 1 && one.key;
+    asked = area || "";
     if (resorts.length < 2) return go(to);
-    const area = resorts.every((r) => one.members.some((m) => m.r === r)) && one.key, { w, h } = screen(), start = Math.min(CLEAR, to.k);
+    const { w, h } = screen(), start = Math.min(CLEAR, to.k);
     const tries = [...Array(28).keys()].flatMap((i) => (i ? [start / 1.06 ** i, area ? start * 1.06 ** i : 0] : [start])).filter((k) => k > least() && k <= NEAREST);
     for (const k of tries) {
-      const { marks: some, hubs: open } = layout(all, k, { w, h }, wide, nameFor);
+      const { marks: some, hubs: open } = layout(all, k, { w, h }, wide, nameFor, undefined, to, asked);
       if (area && !open.some((o) => o.name === area)) continue;
       const rooms = some.filter((m) => m.members.some((p) => resorts.includes(p.r))).map((m) => {
         const x = m.x * k + m.dx, y = m.y * k + m.dy, long = m.label ? wide(m.name ?? m.members[0].r.name) : 0, [dx, dy] = m.label ?? [0, 0];
@@ -202,6 +206,7 @@ export function startMap(box, list) {
   /** The wheel and the trackpad set a goal, and the zoom runs after it. */
   let goal = 0;
   function wheel(by, px, py) {
+    aim = null;
     goal = Math.min(NEAREST, Math.max(least(), (mover?.wheel ? goal : view.k) * by));
     if (calm.matches) { view = zoomAt(by, px, py); if (draw()) run(); return; }
     run(Object.assign((_, passed) => {
@@ -217,6 +222,7 @@ export function startMap(box, list) {
   box.addEventListener("click", (e) => {
     const by = e.target.closest("[data-zoom]")?.dataset.zoom, mark = e.target.closest(".many");
     if (by || mark) fold();
+    if (by === "0") asked = "";
     if (by === "0") go({ ...around(list), k: 0 });
     else if (by) go(zoomAt(+by, box.clientWidth / 2, box.clientHeight / 2));
     else if (mark) { const to = around(mark.members); if (mark.members.every((r) => r.area && r.area === mark.members[0].area)) focus(mark.members); else go({ ...to, k: Math.max(to.k, view.k * 1.5) }); } // always nearer than before

@@ -50,6 +50,16 @@ test("an area opens once and as a whole, and all are open when fully zoomed in",
     assert.equal(old.hubs.length, areas.length);
   }
 });
+test("the area in the middle of the map opens first, one that was asked for before it, and the names on the screen stay few", () => {
+  const units = unitsOf([...RESORTS, ...SOON].map((r) => { const [x, y] = onMap(r.at); return { r, x, y }; })), wide = (name) => name.length * 7.1 + 12, screen = { w: 378, h: 378 };
+  const middle = (name) => units.find((u) => u.key === name), open = (k, mid, asked) => layout(units, k, screen, wide, nameFor, undefined, mid, asked).hubs.map((o) => o.name);
+  for (const name of ["Hakuba Valley", "Niseko", "Lake Shirakaba", "Bandai"]) {
+    assert.equal(open(13, middle(name))[0], name);
+    assert.ok(open(13, middle(name)).length < open(13).length, name);
+    assert.deepEqual(open(8, middle(name)), []);
+  }
+  assert.equal(open(13, middle("Lake Shirakaba"), "Hakuba Valley")[0], "Hakuba Valley");
+});
 test("the map puts places where they belong", () => {
   assert.equal(onMap([0, 0])[0], SIZE / 2);
   const [happo, teine] = [RESORTS[0].at, SOON.find((r) => r.name === "Sapporo Teine").at].map(onMap);
