@@ -1,6 +1,6 @@
 // The page that finds a resort. It covers the rest of the page while it is open.
-import { RESORTS, SOON } from "./resorts-f809f32866.js";
-import { icon } from "./icons-8a8e2c91c9.js";
+import { RESORTS, SOON } from "./resorts-6ad4a0884b.js";
+import { icon } from "./icons-ee28282a32.js";
 
 /** Lower case, without accents, hyphens and spaces, so that "happoone" and "Happo-One" are the same. */
 const plain = (text) => text.normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
@@ -19,7 +19,7 @@ export function startSearch(box, choose) {
   let map = null; // comes the first time that the page opens, because its coasts are a large file
   const getMap = async () => {
     try {
-      const { startMap } = await import("./worldmap-617f9f1e87.js");
+      const { startMap } = await import("./worldmap-3c72f3f208.js");
       map ??= startMap(box.querySelector(".worldmap"), [...RESORTS, ...SOON]);
       list();
     } catch (error) { console.warn(error); } // the list works without it

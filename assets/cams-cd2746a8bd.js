@@ -1,11 +1,11 @@
 // The Cams tab: the resort's live cameras and the newest satellite picture. Loaded when the tab is first opened.
 // The cameras are the resort's own YouTube streams, shown in YouTube's own player. YouTube's terms don't allow taking
 // frames out of a stream or keeping them, so the last hours are played by moving the player itself through the stream.
-import { icon } from "./icons-8a8e2c91c9.js";
-import { newest, spot } from "./satellite-b61ebd5616.js";
+import { icon } from "./icons-ee28282a32.js";
+import { frameOf, newest } from "./satellite-3efcd46219.js";
 
 const BACK = 6 * 3600, STEP = 300; // seconds: how far back the replay starts, and how far it moves each time
-const LONGEST = 2500; // ms to wait for a picture before moving on
+const LONGEST = 10000; // ms to wait for a picture before moving on: most take 0.3 s, but now and then YouTube loads for some seconds
 const WEB = "https://nvertd.github.io/Whether-Weather/#cams";
 const online = location.protocol.startsWith("http"); // YouTube refuses pages that are opened from a file
 
@@ -28,6 +28,7 @@ export function camsTab(resort) {
   const root = Object.assign(document.createElement("section"), { className: "cams" });
   root.setAttribute("aria-label", "Cameras and satellite");
   const clock = (date, more) => new Intl.DateTimeFormat("en-GB", { timeZone: resort.timezone, hour: "2-digit", minute: "2-digit", ...more }).format(date);
+  const frame = resort.space && frameOf(resort.space), percent = (list) => list.map((v) => (v * 100).toFixed(1));
   let cam = resort.streams?.[0], player = null, run = 0, back = 0;
 
   root.innerHTML = `${cam ? `<article class="live">
@@ -35,15 +36,15 @@ export function camsTab(resort) {
     <div class="segment camlist" role="group" aria-label="Camera">${resort.streams.map((c, i) => `<button data-cam="${i}" aria-pressed="${!i}">${c.name}<small>${c.m.toLocaleString("en-US")} m</small></button>`).join("")}</div>
     <div class="stage"></div>
     <div class="replay">
-      <div class="camgo"><button data-go="live">Live</button><button data-go="back">Last 6 hours</button><output></output></div>
+      <div class="camgo"><button data-go="live">Live</button><button data-go="back">Last 6 hours</button><output></output>${document.fullscreenEnabled ? `<button class="wide" aria-label="Full screen">${icon("expand")}</button>` : ""}</div>
       <input type="range" min="${-BACK}" max="0" step="${STEP}" value="0" aria-label="Time in the last 6 hours">
     </div>
-    <p class="muted">The resort’s own streams on YouTube. <a href="${resort.cams}">All cameras on the resort’s page</a></p>
+    <p class="muted">Live streams on YouTube, as on the resort’s camera page. <a href="${resort.cams}">All cameras on the resort’s page</a></p>
   </article>` : ""}${resort.space ? `<article class="space">
     <h2>From space</h2>
-    <div class="shot"><canvas role="img" aria-label="Satellite picture of the resort"></canvas><div class="pins" hidden>${resort.bands.filter((b) => !b.folded).map((b) => {
-      const [x, y] = spot(resort.space, b.at);
-      return `<span${x < 0.4 ? ' class="west"' : ""} style="left:${(x * 100).toFixed(1)}%;top:${(y * 100).toFixed(1)}%">${b.m.toLocaleString("en-US")} m</span>`;
+    <div class="shot" style="aspect-ratio:${(frame.wide / frame.high).toFixed(4)}"><canvas role="img" aria-label="Satellite picture of the resort"></canvas><div class="pins" hidden><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${["rim", "cut"].map((cls) => `<path class="${cls}" d="M${frame.edge.map((p) => percent(p).join(" ")).join("L")}z"/>`).join("")}</svg><svg class="compass" viewBox="0 0 44 44" role="img" aria-label="North" style="--turn:${frame.north.toFixed(1)}deg"><g class="rose"><path d="M22 14l6 17-6-4-6 4z"/><text x="22" y="11">N</text></g></svg>${resort.bands.filter((b) => !b.folded).map((b) => {
+      const [x, y] = percent(frame.at(b.at));
+      return `<span${x > 70 ? ' class="west"' : ""} style="left:${x}%;top:${y}%">${b.m.toLocaleString("en-US")} m</span>`;
     }).join("")}</div><div class="empty"></div></div>
     <p class="taken"></p>
     <p class="muted">The newest picture from Sentinel-2. A new one comes every 2 to 5 days, and clouds often hide the mountain. Contains modified Copernicus Sentinel data ${new Date().getFullYear()}.</p>
@@ -74,6 +75,7 @@ export function camsTab(resort) {
       ? `<button class="empty start">${icon("play", "big")}<b>${words ? "Try again" : `Play ${cam.name}`}</b><span>${words}</span></button>`
       : `<div class="empty">${icon("camera", "big")}<b>Cameras need the web page</b><span>YouTube doesn’t play inside a file that is opened from the computer. <a href="${WEB}">Open the web page</a> or <a href="${link}">watch ${cam.name} on YouTube</a>.</span></div>`;
     for (const b of root.querySelectorAll("[data-go]")) b.disabled = !online;
+    if ($(".wide")) $(".wide").disabled = true;
     mark("");
     tell();
   }
@@ -99,13 +101,14 @@ export function camsTab(resort) {
         const ended = (words) => { clearTimeout(late); if (mine === run || player === made) poster(words); done(false); };
         const made = player = new YT.Player(stage.firstChild, {
           host: "https://www.youtube-nocookie.com", videoId: cam.id, width: "100%", height: "100%",
-          playerVars: { autoplay: 1, mute: 1, playsinline: 1, rel: 0 },
+          playerVars: { autoplay: 1, mute: 1, playsinline: 1, rel: 0, controls: 0, disablekb: 1, fs: 0, iv_load_policy: 3 }, // the picture alone, as far as YouTube lets a page choose
           events: {
             onReady: () => { made.getIframe().title = `Live camera: ${cam.name}`; made.mute(); made.playVideo(); },
             onStateChange: ({ data }) => {
               if (data !== YT.PlayerState.PLAYING) return;
               clearTimeout(late);
               slider.disabled = false;
+              if ($(".wide")) $(".wide").disabled = false;
               tell();
               made.moved?.();
               done(made === player);
@@ -149,6 +152,7 @@ export function camsTab(resort) {
         if (was) live();
       } else if (button.dataset.go === "back") replay(BACK);
       else if (button.dataset.go === "live" || button.matches(".start")) live();
+      else if (button.matches(".wide")) stage.requestFullscreen().catch(() => {});
       else if (button.matches(".again")) look();
     });
     // Dragging picks a time. The stream plays on from there.
@@ -180,9 +184,8 @@ export function camsTab(resort) {
         const taken = new Date(got.taken), days = Math.round((Date.parse(new Date().toLocaleDateString("en-CA", { timeZone: resort.timezone })) - Date.parse(taken.toLocaleDateString("en-CA", { timeZone: resort.timezone }))) / 864e5);
         $(".taken").innerHTML = `<b>${clock(taken, { weekday: "short", day: "numeric", month: "short" })} ${resort.clock}</b>, ${days < 1 ? "today" : days === 1 ? "yesterday" : `${days} days ago`}. Clouds over ${Math.round(got.clouds)}% of the 110 km around.`;
       };
-      await show(false);
+      await show(!navigator.connection?.saveData); // about 5 MB, or 1.4 MB with half the detail
       looked = Date.now();
-      if (matchMedia("(min-width: 700px)").matches && !navigator.connection?.saveData) await show(true).catch(() => {}); // 4 MB more, for big screens
     } catch (error) {
       if (!looked) empty.innerHTML = `${icon("satellite", "big")}<b>The picture didn’t load</b><span>${error instanceof TypeError ? "The picture store can’t be reached from here." : ""}</span><button class="again">Try again</button>`;
       console.warn("Satellite picture:", error);

@@ -44,6 +44,7 @@ const ART = {
   gust: '<path d="M2.500 9h9.500a2.800 2.800 0 1 0-2.700-3.600M2.500 15h12.500a2.800 2.800 0 1 1-2.700 3.600M17 6l4.500 4M17.500 11l4 3.500"/>',
   flag: '<path d="M5.500 21.500V3M5.500 4l14 3.500-14 4.500"/>',
   levels: '<path d="M2.500 21L10 4.500l4 7.500 2-3 5.500 12"/><path class="r" d="M3.500 11.500H21"/><path class="w" d="M2 16.500h20"/>',
+  expand: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
   play: '<circle cx="12" cy="12" r="9.500"/><path class="f" d="M10 8l6.500 4-6.500 4z"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
   chevron: '<path d="M6 9l6 6 6-6"/>',

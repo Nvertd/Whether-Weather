@@ -36,7 +36,7 @@ export function camsTab(resort) {
     <div class="segment camlist" role="group" aria-label="Camera">${resort.streams.map((c, i) => `<button data-cam="${i}" aria-pressed="${!i}">${c.name}<small>${c.m.toLocaleString("en-US")} m</small></button>`).join("")}</div>
     <div class="stage"></div>
     <div class="replay">
-      <div class="camgo"><button data-go="live">Live</button><button data-go="back">Last 6 hours</button><output></output></div>
+      <div class="camgo"><button data-go="live">Live</button><button data-go="back">Last 6 hours</button><output></output>${document.fullscreenEnabled ? `<button class="wide" aria-label="Full screen">${icon("expand")}</button>` : ""}</div>
       <input type="range" min="${-BACK}" max="0" step="${STEP}" value="0" aria-label="Time in the last 6 hours">
     </div>
     <p class="muted">Live streams on YouTube, as on the resort’s camera page. <a href="${resort.cams}">All cameras on the resort’s page</a></p>
@@ -75,6 +75,7 @@ export function camsTab(resort) {
       ? `<button class="empty start">${icon("play", "big")}<b>${words ? "Try again" : `Play ${cam.name}`}</b><span>${words}</span></button>`
       : `<div class="empty">${icon("camera", "big")}<b>Cameras need the web page</b><span>YouTube doesn’t play inside a file that is opened from the computer. <a href="${WEB}">Open the web page</a> or <a href="${link}">watch ${cam.name} on YouTube</a>.</span></div>`;
     for (const b of root.querySelectorAll("[data-go]")) b.disabled = !online;
+    if ($(".wide")) $(".wide").disabled = true;
     mark("");
     tell();
   }
@@ -100,13 +101,14 @@ export function camsTab(resort) {
         const ended = (words) => { clearTimeout(late); if (mine === run || player === made) poster(words); done(false); };
         const made = player = new YT.Player(stage.firstChild, {
           host: "https://www.youtube-nocookie.com", videoId: cam.id, width: "100%", height: "100%",
-          playerVars: { autoplay: 1, mute: 1, playsinline: 1, rel: 0 },
+          playerVars: { autoplay: 1, mute: 1, playsinline: 1, rel: 0, controls: 0, disablekb: 1, fs: 0, iv_load_policy: 3 }, // the picture alone, as far as YouTube lets a page choose
           events: {
             onReady: () => { made.getIframe().title = `Live camera: ${cam.name}`; made.mute(); made.playVideo(); },
             onStateChange: ({ data }) => {
               if (data !== YT.PlayerState.PLAYING) return;
               clearTimeout(late);
               slider.disabled = false;
+              if ($(".wide")) $(".wide").disabled = false;
               tell();
               made.moved?.();
               done(made === player);
@@ -150,6 +152,7 @@ export function camsTab(resort) {
         if (was) live();
       } else if (button.dataset.go === "back") replay(BACK);
       else if (button.dataset.go === "live" || button.matches(".start")) live();
+      else if (button.matches(".wide")) stage.requestFullscreen().catch(() => {});
       else if (button.matches(".again")) look();
     });
     // Dragging picks a time. The stream plays on from there.

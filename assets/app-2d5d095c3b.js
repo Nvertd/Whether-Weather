@@ -1,16 +1,16 @@
-import { RESORTS } from "./resorts-f809f32866.js";
+import { RESORTS } from "./resorts-6ad4a0884b.js";
 import { loadForecast, loadSeason, loadSpread, loadRecorded, localTime, addDays } from "./api-5d78f5d1f5.js";
 import { build, recordedHour, snowAt } from "./model-ca7f9724e7.js";
-import { icon, sky } from "./icons-8a8e2c91c9.js";
-import { startSearch } from "./search-5821d067cd.js";
+import { icon, sky } from "./icons-ee28282a32.js";
+import { startSearch } from "./search-ac10172324.js";
 import { load as loadPacked } from "./pack-a146277cbe.js";
 import { keepFiles } from "./saving-ab4c956d64.js";
 import { tempColor, windColor, tempInk, windInk, UV } from "./scales-3eaec5557d.js";
 import { CHOICES, units, setUnit, unit, deg, metres, roughly, roughNumber, far, windNumber, snowAmount, rainAmount, snowNumber, rainNumber, depthIn, deep, pressure, clock, hourName } from "./units-ac0e581982.js";
 import { moonEvents, moonHeight, moonPhase, sunAt, sunPath } from "./moon-492f299088.js";
 import { loadLifts, LIFTS, LIFT_PAGE } from "./lifts-79c71b9d5a.js";
-import { liftPanel, liftCard, liftTag, liftTimes, showing, LIFT_COLORS } from "./liftview-978a46129b.js";
-import { ring, skyCircle, moonFace, phaseName, chanceBars, trend, depthChart } from "./gfx-74d017fbe7.js";
+import { liftPanel, liftCard, liftTag, liftTimes, showing, LIFT_COLORS } from "./liftview-e8fd45344c.js";
+import { ring, skyCircle, moonFace, phaseName, chanceBars, trend, depthChart } from "./gfx-fa5ed6f450.js";
 
 const resort = RESORTS[0];
 const LOOK_BACK = 4; // hours before now that the hourly view opens on
@@ -94,7 +94,7 @@ function sunAndMoon(now, real) {
   const events = moonEvents(real - 26 * 36e5, real + 26 * 36e5, resort.at);
   const past = events.findLast((e) => e.at <= real), next = events.find((e) => e.at > real);
   const up = moonHeight(real, resort.at) >= 0;
-  const phase = moonPhase(real), moonNow = { up, tip: phaseName(phase), part: past && next ? (real - past.at) / (next.at - past.at) : 0.5 }; // near the poles it can stay up or down for days
+  const phase = moonPhase(real), moonNow = { up, tip: phaseName(phase), phase, part: past && next ? (real - past.at) / (next.at - past.at) : 0.5 }; // near the poles it can stay up or down for days
   const local = (e) => localTime(resort.timezone, new Date(e.at));
   const todays = (rising) => events.find((e) => e.up === rising && local(e).startsWith(today)); // some days have no moonrise or no moonset
   const time = (rising) => { const e = todays(rising); return e ? clock(local(e)) : "none"; };
@@ -224,7 +224,8 @@ mountain.innerHTML = `<div class="title"><h2 class="sr">The mountain</h2>${info(
       <button class="iconbtn" data-look="0.8" aria-label="Farther">${icon("minus")}</button>
       <button class="iconbtn" data-look="home" aria-label="First view">${icon("home")}</button>
       ${options("wind", "Wind", "wind", "radio", [["wind", "all", "Arrows and labels"], ["wind", "arrows", "Arrows only"], ["wind", "off", "Off"]])}
-      <button class="iconbtn skybtn" role="switch" data-set="sun" data-value="" aria-label="Sun and its path">${icon("sun")}<span>Sun and its path</span></button>
+      <button class="iconbtn partbtn" role="switch" data-set="lines" data-value="" aria-label="0° and snow line">${icon("levels")}<span>0° and snow line</span></button>
+      <button class="iconbtn partbtn" role="switch" data-set="sun" data-value="" aria-label="Sun and its path">${icon("sun")}<span>Sun and its path</span></button>
       <svg class="compass" viewBox="0 0 44 44" role="img" aria-label="North"><g class="rose"><path d="M22 14l6 17-6-4-6 4z"/><text x="22" y="11">N</text></g></svg>
     </div></div>
     <div class="credits"><span>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, Copernicus, ESA</span>${info("About the 3D model and its map data", '<p>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, Copernicus, ESA</p><p class="credit"></p>', "up")}</div>
@@ -305,7 +306,7 @@ function showLifts(open) {
   mountain.classList.toggle("lifting", open);
   liftBox.parentElement?.classList.toggle("lifting", open);
   $("app").classList.toggle("lifts-open", open);
-  for (const el of mountain.querySelectorAll(".bands, .time, .title .info, .views .options, .skybtn")) el.inert = open;
+  for (const el of mountain.querySelectorAll(".bands, .time, .title .info, .views .options, .partbtn")) el.inert = open;
   mountain.querySelector(".ltags").inert = !open;
   liftBox.inert = !open;
   document.querySelector(".ground").inert = open;
@@ -319,12 +320,12 @@ mountain.querySelector(".scene").addEventListener("lift", (e) => pickLift(e.deta
 setInterval(syncLifts, 61e3);
 document.addEventListener("visibilitychange", syncLifts);
 // What the person chose to see in it.
-const visible = { wind: ["arrows", "off"].find((v) => v === read("view:wind")) ?? "all", sun: (read("view:sun") ?? read("view:bodies")) === "on" };
+const visible = { wind: ["arrows", "off"].find((v) => v === read("view:wind")) ?? "all", sun: (read("view:sun") ?? read("view:bodies")) === "on", lines: read("view:lines") !== "off" };
 function drawSwitches() {
   for (const b of mountain.querySelectorAll("[data-set]")) b.setAttribute("aria-checked", b.dataset.value ? visible[b.dataset.set] === b.dataset.value : visible[b.dataset.set]);
   mountain.querySelector('[data-options="wind"]').classList.toggle("on", visible.wind !== "off");
 }
-const showParts = () => model?.show({ wind: visible.wind !== "off", labels: visible.wind === "all", sun: visible.sun });
+const showParts = () => model?.show({ wind: visible.wind !== "off", labels: visible.wind === "all", sun: visible.sun, lines: visible.lines });
 drawSwitches();
 
 /** The moment of a time at the resort, like "2026-12-24T20:00". */
@@ -359,7 +360,7 @@ function fillMountain() {
   };
   // A line that lies below the base is nowhere on the mountain, so it doesn’t show at all.
   const [line, freezing] = [h.line, h.freezing].map((m) => (m < bands[0].m ? null : m));
-  level(".tag-snow", "Snow line", line, "Snow line");
+  level(".tag-snow", 'Snow<span class="long">&nbsp;line</span>', line, "Snow line");
   level(".tag-zero", `${deg(0)}${unit("temp").slice(1)}`, freezing, "Freezing level");
   // Two winds: near the ground, and in the open air at the most exposed lift.
   const winds = { open: h.open, ground: h.wind == null ? null : { wind: h.wind, dir: h.dir } };
@@ -398,7 +399,7 @@ async function startModel() {
     const file = loadPacked(resort.model); // at the same time as the program
     file.catch(() => {}); // startMountain tells
     import("./three-60d70deb82.js"); // mountain.js asks for it, but only once it is here itself
-    const { startMountain } = await import("./mountain-4c7e94450b.js");
+    const { startMountain } = await import("./mountain-2d679556c2.js");
     await file.catch(() => {});
     await Promise.race([forecastShown, new Promise((go) => setTimeout(go, 4000))]); // building takes a slow phone a second, and the numbers come first
     return startMountain(scene, resort, file, { step: say, plain });
@@ -621,7 +622,7 @@ async function showCams() {
   if (cams) return cams.show($("app"));
   $("app").innerHTML = '<p class="notice">Loading the cameras…</p>';
   try {
-    const { camsTab } = await import("./cams-008af9393b.js");
+    const { camsTab } = await import("./cams-cd2746a8bd.js");
     cams ??= camsTab(resort);
   } catch { $("app").innerHTML = '<p class="notice bad">The cameras didn’t load. Reload the page to try again.</p>'; return; }
   if (state.tab === "cams" && !state.searching) cams.show($("app"));
@@ -735,10 +736,21 @@ let tipFor = null;
 function showTip(el) {
   hideTip();
   tipFor = el;
-  tip.textContent = el.dataset.tip;
+  const { moon } = el.dataset;
+  tip.classList.toggle("moontip", moon != null);
+  if (moon == null) tip.textContent = el.dataset.tip;
+  else {
+    tip.innerHTML = `<canvas></canvas>${el.dataset.tip}`;
+    const canvas = tip.firstChild;
+    import("./bigmoon-83d0ad4abb.js").then(({ drawMoon }) => drawMoon(canvas, +moon)).catch(() => { canvas.remove(); if (tipFor === el) placeTip(); }); // the name alone will do
+  }
   tip.hidden = false;
   if (el.matches("button")) el.setAttribute("aria-describedby", "tip");
-  const a = el.getBoundingClientRect(), b = tip.getBoundingClientRect(), gap = 8;
+  placeTip();
+}
+/** Puts the note over what it is about, or under it when there is no room. */
+function placeTip() {
+  const a = tipFor.getBoundingClientRect(), b = tip.getBoundingClientRect(), gap = 8;
   tip.style.left = `${Math.max(gap, Math.min(innerWidth - b.width - gap, a.left + a.width / 2 - b.width / 2))}px`;
   tip.style.top = `${a.top - b.height - gap > 0 ? a.top - b.height - gap : a.bottom + gap}px`;
 }
