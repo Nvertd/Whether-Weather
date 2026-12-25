@@ -1,0 +1,43 @@
+# Makes the small satellite pictures (tools/pictures.mjs) and puts them on the branch `pictures`, where the page reads them.
+# GitHub follows the schedule only when this file is on the default branch, and stops it after 60 days without activity in the repository.
+# The page then goes back to reading the satellite's data itself.
+name: Satellite pictures
+on:
+  schedule:
+    - cron: "23 1,4,7,10,16,22 * * *" # UTC. The satellite passes Japan at about 01:45, and its pictures are listed some hours later
+  workflow_dispatch:
+  push:
+    branches: [happo-one-app]
+    paths: [.github/workflows/pictures.yml, tools/pictures.mjs, js/satellite.js, js/resorts.js]
+permissions:
+  contents: write # only for the branch `pictures`
+concurrency:
+  group: pictures
+jobs:
+  pictures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: happo-one-app # the branch that the web page is made from
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+      - run: npm install --no-save --no-package-lock --ignore-scripts sharp@0.35.6
+      - name: Get the last pictures
+        run: |
+          mkdir made
+          if git fetch --depth 1 origin pictures; then git archive FETCH_HEAD | tar -x -C made; fi
+      - name: Make the new ones
+        run: node tools/pictures.mjs made
+      - name: Put them on their branch
+        # Always as one single commit without a past, so that old pictures don't pile up in the repository
+        run: |
+          cd made
+          git init -q -b pictures
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Satellite pictures"
+          git push -q --force "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" pictures
+        env:
+          TOKEN: ${{ github.token }}
