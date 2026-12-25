@@ -9,7 +9,7 @@
   try { if (!localStorage.getItem("weather:last")) document.documentElement.classList.add("first"); } catch { document.documentElement.classList.add("first"); } // js/app.js opens the page of resorts then
   try { document.documentElement.dataset.theme = localStorage.getItem("weather:theme") || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"); } catch { document.documentElement.dataset.theme = "dark"; }
 </script>
-<meta name="version" content="83">
+<meta name="version" content="84">
 <meta name="saving" content="on">
 <title>Whether Weather: Happo One</title>
 <meta name="description" content="Snow, rain or a mix, hour by hour and at every altitude of the mountain.">
@@ -30,15 +30,15 @@
 <link rel="modulepreload" href="assets/pack-a146277cbe.js">
 <link rel="modulepreload" href="assets/physics-d10be76b3e.js">
 <link rel="modulepreload" href="assets/resorts-f0a3ff31d4.js">
-<link rel="modulepreload" href="assets/scales-b1f601e718.js">
+<link rel="modulepreload" href="assets/scales-c15625e41a.js">
 <link rel="modulepreload" href="assets/saving-ab4c956d64.js">
 <link rel="modulepreload" href="assets/search-ed7b9bc058.js">
 <link rel="modulepreload" href="assets/units-1275b4359a.js">
 <!-- The 3D view: these come with the page, but the numbers go first -->
-<link rel="modulepreload" href="assets/mountain-a1df5342c0.js" fetchpriority="low">
+<link rel="modulepreload" href="assets/mountain-257d56379f.js" fetchpriority="low">
 <link rel="modulepreload" href="assets/three-60d70deb82.js" fetchpriority="low">
 <link rel="preload" href="assets/happo-one-a0a8c9aad8.json" as="fetch" crossorigin fetchpriority="low">
-<script type="module" src="assets/app-04269dee20.js"></script>
+<script type="module" src="assets/app-b3cb5f034a.js"></script>
 </head>
 <body>
 <section id="search" aria-label="Resorts" hidden></section>
