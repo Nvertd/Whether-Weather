@@ -32,16 +32,28 @@ function readHours(raw, metres) {
  */
 export function recordedHour(reading, metres) {
   if (!reading) return null;
-  const { temp, rh, mm } = reading;
+  const { temp, rh, mm, snowCm } = reading;
   const split = temp == null || rh == null || mm == null ? null : splitHour(temp, rh, mm, metres);
-  return { ...reading, snowMm: split?.snowMm ?? null, rainMm: split?.rainMm ?? null, phase: split ? phaseOf(split.snowMm, split.rainMm) : null };
+  const kind = split ? phaseOf(split.snowMm, split.rainMm) : null;
+  // The measured rise of the snow comes first. When the snow didn't rise, its depth comes from the recorded water and temperature.
+  const rose = snowCm > 0, phase = rose ? (kind === "rain" || kind === "mix" ? "mix" : "snow") : kind;
+  return { ...reading, rose, snowCm: rose ? snowCm : split?.snowCm ?? null, snowMm: split?.snowMm ?? null, rainMm: split?.rainMm ?? null, phase };
 }
 
-/** The water of an hour, or of several, by type in mm. What falls together as rain and snow is slush. */
+/**
+ * What falls in an hour, or in several, by type: snow in cm of new snow, rain in mm. A centimetre of snow is drawn as
+ * high as a millimetre of rain. What falls together is slush, and counts both. The three add up to snowCm + rainMm.
+ */
 export function parts(x) {
   if (x.parts) return x.parts;
-  const snow = x.snowMm ?? 0, rain = x.rainMm ?? 0, both = phaseOf(snow, rain) === "mix" ? Math.min(snow, rain) : 0;
-  return { snow: snow - both, mix: 2 * both, rain: rain - both };
+  const snow = x.snowMm ?? 0, rain = x.rainMm ?? 0, cm = x.snowCm ?? 0, both = phaseOf(snow, rain) === "mix" ? Math.min(snow, rain) : 0;
+  const wet = snow > 0 ? (cm * both) / snow : 0; // the snow in the slush
+  return { snow: cm - wet, mix: wet + both, rain: rain - both };
+}
+/** Which amounts are worth a number. A trace of the other type isn't. */
+export function amounts({ phase, snowCm, rainMm }) {
+  if (!phase) return { snow: null, rain: null };
+  return { snow: snowCm >= (phase === "rain" ? 0.5 : 0.05) ? snowCm : null, rain: rainMm >= (phase === "snow" ? 0.5 : 0.05) ? rainMm : null };
 }
 export function allParts(list) {
   const each = list.map(parts);
@@ -64,7 +76,7 @@ export function steps(hours, size) {
     const end = (+list.at(-1).time.slice(11, 13) + 1) % 24;
     return {
       time: list[0].time, until: `${String(end).padStart(2, "0")}:00`, day: list.filter((h) => h.day).length * 2 >= list.length,
-      parts: total, mm: total.snow + total.mix + total.rain, snowCm: sum(list, "snowCm"),
+      parts: total, snowCm: sum(list, "snowCm"),
       snowMm: sum(list, "snowMm"), rainMm: sum(list, "rainMm"), phase: phaseOf(sum(list, "snowMm"), sum(list, "rainMm")), code: daySky(list),
       temp: known(list, "temp").length ? sum(list, "temp") / known(list, "temp").length : null,
       likely: { low: least(list.map((h) => h.likely ?? { low: h.temp }), "low"), high: most(list.map((h) => h.likely ?? { high: h.temp }), "high") },

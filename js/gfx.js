@@ -1,6 +1,6 @@
 // Small graphics as SVG strings. Every one also has its value in words next to it.
-import { clock, hourName, rainAmount, rainNumber, unit, units } from "./units.js";
-import { parts } from "./model.js";
+import { clock, hourName, rainAmount, rainNumber, snowAmount, snowNumber, unit, units } from "./units.js";
+import { amounts, parts } from "./model.js";
 
 const n1 = (v) => +v.toFixed(1);
 const svg = (w, h, inside, cls = "") => `<svg class="gfx ${cls}" viewBox="0 0 ${w} ${h}" aria-hidden="true">${inside}</svg>`;
@@ -47,25 +47,34 @@ export function skyCircle(daylight, sun, moon, icons) {
     <path d="M6 ${n1(y)}H144" class="axis"/>${body(moon, "moon", icons.moon)}${body(sun, "sun", icons.sun)}`, "sky");
 }
 
-/** The next hours: a bar for the water that falls, colored by type, with its amount on top and the chance under it. */
+/** The next hours: a bar for what falls, colored by type. Under it the snow in cm, the rain in mm and the chance, each in a row of its own. */
 export function rainBars(hours) {
   const all = hours.map(parts), total = (p) => p.snow + p.mix + p.rain, highest = Math.max(...all.map(total));
-  const top = Math.max(2, highest), tall = highest < 0.5 ? 24 : 74; // mm that fill the height. Hardly anything needs little room
-  const W = 320, left = 22, base = tall + 18, H = base + 40, step = (W - left) / 12;
+  const top = Math.max(2, highest), tall = highest < 0.5 ? 24 : 74; // what fills the height. Hardly anything needs little room
+  const each = hours.map(amounts), W = 320, left = 24, base = tall + 4, step = (W - left) / 12;
+  const rows = [
+    each.some((a) => a.snow != null) && [unit("snow"), (i) => (each[i].snow == null ? "" : snowNumber(each[i].snow))],
+    each.some((a) => a.rain != null) && [unit("rain"), (i) => (each[i].rain == null ? "" : rainNumber(each[i].rain))],
+    ["%", (i) => hours[i].chance ?? "–"],
+  ].filter(Boolean);
+  const H = base + 8 + (rows.length + 1) * 17;
   const bars = hours.map((h, i) => {
-    const mm = total(all[i]), x = left + i * step, mid = n1(x + step / 2);
+    const x = left + i * step, mid = n1(x + step / 2);
     let y = base;
-    const shapes = mm < 0.05 ? "" : ["rain", "mix", "snow"].filter((kind) => all[i][kind] >= 0.05).map((kind) => {
+    const shapes = !h.phase ? "" : ["rain", "mix", "snow"].filter((kind) => all[i][kind] >= 0.05).map((kind) => {
       const high = Math.max(3, (all[i][kind] / top) * tall);
       y -= high;
       return `<rect x="${n1(x + 4)}" y="${n1(y)}" width="${n1(step - 8)}" height="${n1(high - (y + high < base ? 1.5 : 0))}" rx="2" class="p-${kind}"/>`;
     }).join("");
-    const falls = ["snow", "mix", "rain"].filter((kind) => all[i][kind] >= 0.05).map((kind) => `${rainAmount(all[i][kind])} as ${kind === "mix" ? "slush" : kind}`).join(", ");
-    return `${shapes}${mm < 0.05 ? "" : `<text x="${mid}" y="${n1(y - 4)}" class="tiny ink">${rainNumber(mm)}</text>`}
-      <text x="${mid}" y="${base + 17}" class="tiny ink">${h.chance ?? "–"}</text><text x="${mid}" y="${base + 34}" class="tiny">${units.clock === "h12" && i % 2 ? "" : hourName(h.time)}</text>
-      ${hit(x, 0, step, H, `${clock(h.time)}: ${h.chance ?? "–"}% chance, ${falls || "nothing expected"}`)}`;
+    return `${shapes}${rows.map(([, text], n) => `<text x="${mid}" y="${base + 17 * (n + 1)}" class="tiny ink">${text(i)}</text>`).join("")}<text x="${mid}" y="${H - 6}" class="tiny">${units.clock === "h12" && i % 2 ? "" : hourName(h.time)}</text>
+      ${hit(x, 0, step, H, `${clock(h.time)}: ${h.chance ?? "–"}% chance, ${fallWords(h)}`)}`;
   }).join("");
-  return svg(W, H, `<path d="M${left} ${base + 0.75}H${W}" class="axis"/><text x="0" y="${base}" class="tiny start">${unit("rain")}</text><text x="0" y="${base + 17}" class="tiny start">%</text>${bars}`);
+  return svg(W, H, `<path d="M${left} ${base + 0.75}H${W}" class="axis"/>${rows.map(([name], n) => `<text x="0" y="${base + 17 * (n + 1)}" class="tiny start">${name}</text>`).join("")}${bars}`);
+}
+/** What falls, in words. */
+export function fallWords(x) {
+  const { snow, rain } = amounts(x);
+  return [snow != null && `${snowAmount(snow)} of new snow`, rain != null && `${rainAmount(rain)} of rain`].filter(Boolean).join(" and ") || "nothing expected";
 }
 /** One bar divided by type. `of` is the amount that fills the whole width. */
 export function typeBar(p, of = p.snow + p.mix + p.rain) {

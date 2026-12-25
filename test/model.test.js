@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { build, likely, steps } from "../js/model.js";
+import { build, likely, steps, parts, amounts, recordedHour } from "../js/model.js";
 
 test("the likely range lies around the forecast, and needs both numbers", () => {
   assert.deepEqual(likely(-3, 0), { low: -3, high: -3 });
@@ -24,12 +24,24 @@ test("steps add up amounts by type and keep the extremes", () => {
   const hour = (h, more) => ({ time: `2026-12-28T${String(h).padStart(2, "0")}:00`, temp: 0, snowMm: 0, rainMm: 0, snowCm: 0, chance: 0, wind: 5, dir: 0, gust: 5, day: h > 6, code: 3, cloud: 100, ...more });
   const list = Array.from({ length: 24 }, (_, h) => hour(h));
   list[1] = hour(1, { snowMm: 2, snowCm: 2.4, chance: 80, wind: 30, dir: 270, likely: { low: -4, high: 1 } });
-  list[2] = hour(2, { snowMm: 1, rainMm: 1, chance: 60 });
+  list[2] = hour(2, { snowMm: 1, rainMm: 1, snowCm: 0.8, chance: 60 });
   list[3] = hour(3, { rainMm: 3, chance: 70 });
   const six = steps(list, 6);
   assert.deepEqual(six.map((s) => [s.time.slice(11), s.until]), [["00:00", "06:00"], ["06:00", "12:00"], ["12:00", "18:00"], ["18:00", "00:00"]]);
-  assert.deepEqual(six[0].parts, { snow: 2, mix: 2, rain: 3 });
-  assert.deepEqual([six[0].mm, six[0].snowCm, six[0].chance, six[0].wind, six[0].dir, six[0].likely.low, six[0].likely.high], [7, 2.4, 80, 30, 270, -4, 1]);
-  assert.equal(six[1].mm, 0);
+  assert.deepEqual(six[0].parts, { snow: 2.4, mix: 1.8, rain: 3 });
+  assert.deepEqual([+six[0].snowCm.toFixed(1), six[0].chance, six[0].wind, six[0].dir, six[0].likely.low, six[0].likely.high], [3.2, 80, 30, 270, -4, 1]);
+  assert.equal(six[1].phase, null);
   assert.equal(steps(list, 12).length, 2);
+});
+test("snow counts in cm and rain in mm, and a trace of the other gets no number", () => {
+  assert.deepEqual(parts({ snowMm: 2, rainMm: 1, snowCm: 3 }), { snow: 1.5, mix: 2.5, rain: 0 });
+  assert.deepEqual(amounts({ phase: "snow", snowCm: 3, rainMm: 0.2 }), { snow: 3, rain: null });
+  assert.deepEqual(amounts({ phase: "mix", snowCm: 0.4, rainMm: 0.2 }), { snow: 0.4, rain: 0.2 });
+  assert.deepEqual(amounts({ phase: null, snowCm: 0.04, rainMm: 0.03 }), { snow: null, rain: null });
+});
+test("a recorded rise of the snow wins over the depth from recorded water", () => {
+  const cold = { temp: -5, rh: 90, wind: 1 };
+  assert.equal(recordedHour({ ...cold, mm: 1, snowCm: 2 }, 700).snowCm, 2);
+  assert.ok(Math.abs(recordedHour({ ...cold, mm: 1, snowCm: 0 }, 700).snowCm - 1.32) < 0.05);
+  assert.deepEqual([recordedHour({ ...cold, mm: 0, snowCm: 1 }, 700).phase, recordedHour({ ...cold, mm: 0, snowCm: 0 }, 700).phase], ["snow", null]);
 });
