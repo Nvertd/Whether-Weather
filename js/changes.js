@@ -1,6 +1,7 @@
 // The change log, newest first: { version, date, text }. Small changes that nobody would miss are left out.
 // Every release adds its entry here (test/changes.test.js checks the order).
 export const CHANGES = [
+  [63, "2026-12-25", "The chance in the color of what falls, larger amounts in the list of days, and a white line above the second week"],
   [62, "2026-12-25", "New first view of the mountain, and the satellite picture turned with it"],
   [61, "2026-12-25", "No more blue box after a touch"],
   [60, "2026-12-25", "The address bar stays small on iPhones, Android phones have full screen, and a button brings you back to now"],

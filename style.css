@@ -163,7 +163,7 @@ button.place:hover { background: var(--raise); } button.place:focus-visible { ou
 .gfx text { fill: var(--ink); font-size: 13px; font-weight: 700; }
 .gfx .num { font-size: 21px; font-weight: 800; text-anchor: middle; }
 /* Numbers in the color of what falls, dark or light enough to read */
-.n-snow { color: var(--n-snow); } .n-mix { color: var(--n-mix); } .n-rain { color: var(--n-rain); } .gfx .tiny.n-snow { fill: var(--n-snow); } .gfx .tiny.n-mix { fill: var(--n-mix); } .gfx .tiny.n-rain { fill: var(--n-rain); }
+.n-none { color: var(--muted); } .n-snow { color: var(--n-snow); } .n-mix { color: var(--n-mix); } .n-rain { color: var(--n-rain); } .gfx .tiny.n-snow { fill: var(--n-snow); } .gfx .tiny.n-mix { fill: var(--n-mix); } .gfx .tiny.n-rain { fill: var(--n-rain); }
 .gfx .tiny { fill: var(--muted); font-size: 11px; font-weight: 600; text-anchor: middle; }
 .gfx .end { text-anchor: end; } .gfx .start { text-anchor: start; } .gfx .ink { fill: var(--ink); }
 .gfx .faint, .gfx .axis { stroke: var(--line); stroke-width: 1.5; fill: none; }
@@ -340,15 +340,15 @@ html { overflow-anchor: none; } .top { margin-top: var(--high, 0px); } footer { 
 .day b { font-weight: 800; font-size: 1.1875rem; letter-spacing: -.01em; white-space: nowrap; } .day b small { font-size: .8125rem; font-weight: 600; letter-spacing: 0; color: var(--muted); }
 .day .what { display: flex; align-items: center; gap: 10px; font-weight: 600; line-height: 1.2; }
 .typebar { display: flex; gap: 2px; height: 10px; } .typebar i { min-width: 3px; border-radius: 1px; } .typebar i:first-child { border-radius: 4px 1px 1px 4px; } .typebar i:last-child { border-radius: 1px 4px 4px 1px; } .typebar i:only-child { border-radius: 4px; }
-.day .much { display: grid; grid-template-columns: minmax(0, 1fr) 48px; align-items: center; gap: 8px; } .day .much:empty { display: block; } .day .much small { line-height: 1.2; font-size: .8125rem; font-weight: 600; white-space: nowrap; } .day .typebar { height: 9px; border-radius: 4px; background: var(--rest); }
+.day .much { display: grid; grid-template-columns: minmax(0, 1fr) 48px; align-items: center; gap: 8px; } .day .much:empty { display: block; } .day .much small { line-height: 1.2; font-size: .9375rem; font-weight: 600; white-space: nowrap; } .day .typebar { height: 9px; border-radius: 4px; background: var(--rest); }
 .day .faint { color: var(--muted); font-size: .9375rem; white-space: nowrap; }
 .winds { display: flex; align-items: center; justify-content: flex-end; gap: 10px; line-height: 1.4; font-size: .8125rem; } .winds > span { display: flex; align-items: center; gap: 4px; } .winds .icon { width: 17px; height: 17px; } .day .chance { text-align: right; } .typebar .gone { opacity: .45; }
 .day .winds { font-size: .8125rem; }
-.range { display: grid; grid-template-columns: 34px minmax(0, 1fr) 34px; align-items: center; gap: 6px; } .day .range b { font-size: .9375rem; font-weight: 700; letter-spacing: 0; line-height: 1.35; } .day .range b:first-child { text-align: right; }
+.range { display: grid; grid-template-columns: 34px minmax(0, 1fr) 34px; align-items: center; gap: 6px; } .day .chance { font-size: .9375rem; font-weight: 600; } .day .range b { font-size: calc(.9375rem - 1pt); font-weight: 700; letter-spacing: 0; line-height: 1.35; } .day .range b:first-child { text-align: right; }
 .track s { position: absolute; top: 50%; width: 5px; height: 5px; border-radius: 50%; translate: -50% -50%; background: #fff; box-shadow: 0 0 2px #00000059; } .track { position: relative; height: 9px; border-radius: 5px; background: var(--rest); } .track i { position: absolute; top: 0; bottom: 0; min-width: 9px; border-radius: 5px; } .track u { position: absolute; top: -4px; bottom: -4px; width: 1px; background: var(--muted); opacity: .7; } .winds i { font-style: normal; }
 .chev { color: var(--muted); width: 20px; height: 20px; transition: transform .2s var(--ease); }
 [aria-expanded="true"] .chev { transform: rotate(180deg); }
-.later { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; margin: 0; padding: 14px 20px 6px; border-top: 3px solid var(--focus); color: var(--muted); font-size: .9375rem; } .later h3 { font-size: 1.1875rem; font-weight: 800; color: var(--ink); }
+.later { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; margin: 0; padding: 14px 20px 6px; border-top: 3px solid var(--n-snow); color: var(--muted); font-size: .9375rem; } .later h3 { font-size: 1.1875rem; font-weight: 800; color: var(--ink); }
 
 /* ---- Hours ---- */
 .hours { --head: 164px; --mini: 43px; --cut: 121px; position: relative; overflow-x: auto; padding: 4px 0 18px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; overscroll-behavior-x: contain; }
@@ -410,11 +410,11 @@ footer p { max-width: 68ch; margin-bottom: 12px; }
 @media (max-width: 900px) {
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   /* Two lines: the date with the wind and the chance under it, and beside them the snow bar with the temperature bar right under it, from the same left edge. */
-  .day { grid-template-columns: 112px 60px minmax(0, 1fr) 20px; gap: 2px 8px; padding: 6px 14px; }
-  .day .what { grid-area: 1 / 2; justify-self: start; } .day:not(.wet) .what { grid-area: 1 / 2 / 2 / 4; display: grid; grid-template-columns: 60px 1fr; gap: 8px; } .day.wet .what > span { position: absolute; opacity: 0; } /* the bar takes the room of the word */
-  .day .much { grid-area: 1 / 3; grid-template-columns: minmax(0, 1fr) 44px; gap: 4px; } .day .chev { grid-area: 1 / 4 / 3 / 5; }
-  .day .range { grid-area: 2 / 2 / 3 / 4; grid-template-columns: 60px minmax(0, 1fr) 44px; gap: 0; } .day .range .track { margin: 0 4px 0 8px; }
-  .day .winds { grid-area: 2 / 1; justify-content: flex-start; gap: 4px; } .day .winds .chip { min-width: 0; padding: 0 4px; border-radius: 4px; line-height: 1.2; } .day .chance { grid-area: 1 / 2; justify-self: end; font-size: .8125rem; }
+  .day { grid-template-columns: 112px 68px minmax(0, 1fr) 20px; gap: 2px 8px; padding: 6px 14px; }
+  .day .what { grid-area: 1 / 2; justify-self: start; } .day:not(.wet) .what { grid-area: 1 / 2 / 2 / 4; display: grid; grid-template-columns: 68px 1fr; gap: 8px; } .day.wet .what > span { position: absolute; opacity: 0; } /* the bar takes the room of the word */
+  .day .much { grid-area: 1 / 3; grid-template-columns: minmax(0, 1fr) 54px; gap: 4px; } .day .chev { grid-area: 1 / 4 / 3 / 5; }
+  .day .range { grid-area: 2 / 2 / 3 / 4; grid-template-columns: 68px minmax(0, 1fr) 54px; gap: 0; } .day .range .track { margin: 0 4px 0 8px; }
+  .day .winds { grid-area: 2 / 1; justify-content: flex-start; gap: 4px; } .day .winds .chip { min-width: 0; padding: 0 4px; border-radius: 4px; line-height: 1.2; } .day .chance { grid-area: 1 / 2; justify-self: end; }
   .segment button { padding: 0 2px; } .ticks small { display: none; }
   .hours { --head: 136px; --mini: 37px; --cut: 99px; } .hours th[scope="row"] { padding: 4px 6px 4px 12px; } .corner .iconbtn { margin-left: 1px; }
 }
@@ -468,8 +468,8 @@ footer p { max-width: 68ch; margin-bottom: 12px; }
   .hours .icon { width: 18px; height: 18px; } .hours .temp td { font-size: .8125rem; } .hours .wide { min-width: max(60px, calc((100vw - 126px) / 4)); } .hours td .chip { min-width: 26px; padding: 0 1px; border-radius: 5px; line-height: 1.35; } .hours .chip .arrow { width: 10px; height: 10px; margin-left: 1px; }
   .hours .after > * { padding-top: 5px; } .hours .windy.windy td { height: 104px; } .hours .falls td { height: 124px; padding: 0 0 2px; } .col { --bars: 78px; width: 14px; height: calc(var(--bars) + 26px); } .col.gale { --bars: 56px; height: calc(var(--bars) + 26px); } .windy .odds .arrow { width: 13px; height: 13px; } .hours .measures { margin-left: 17px; font-size: .625rem; } .hours .falls .oddsname { bottom: 2px; font-size: .6875rem; } .col b, .hours .lines td { font-size: .625rem; } .odds { margin-top: 1px; font-size: .6875rem; }
   .hours .gap .icon { width: 13px; height: 13px; }
-  .day { padding: 4px 8px 4px 12px; grid-template-columns: 104px 54px minmax(0, 1fr) 17px; gap: 1px 5px; } .day .chev { width: 17px; height: 17px; } .day .much { grid-template-columns: minmax(0, 1fr) 40px; gap: 5px; } .day b { font-size: 1.3125rem; line-height: 1.35; } .day b small { font-size: .75rem; } .day .what.what { gap: 6px; font-size: .875rem; } .day:not(.wet) .what { grid-template-columns: 54px 1fr; } .day .range { grid-template-columns: 54px minmax(0, 1fr) 40px; } .day .what .icon { width: 20px; height: 20px; }
-  .day .range b { font-size: .875rem; } .day .range .track { margin: 0 5px 0 5px; height: 8px; } .day .typebar { height: 8px; } .track s { width: 4px; height: 4px; } .day .much small { font-size: .75rem; } .day .winds { font-size: .75rem; gap: 3px; } .winds .icon { width: 15px; height: 15px; } .day .chance { font-size: .75rem; }
+  .day { padding: 4px 8px 4px 12px; grid-template-columns: 102px 60px minmax(0, 1fr) 17px; gap: 1px 5px; } .day .chev { width: 17px; height: 17px; } .day .much { grid-template-columns: minmax(0, 1fr) 46px; gap: 5px; } .day b { font-size: 1.3125rem; line-height: 1.35; } .day b small { font-size: .75rem; } .day .what.what { gap: 6px; font-size: .875rem; } .day:not(.wet) .what { grid-template-columns: 60px 1fr; } .day .range { grid-template-columns: 60px minmax(0, 1fr) 46px; } .day .what .icon { width: 20px; height: 20px; }
+  .day .range b { font-size: calc(.875rem - 1pt); } .day .range .track { margin: 0 5px 0 5px; height: 8px; } .day .typebar { height: 8px; } .track s { width: 4px; height: 4px; } .day .much small { font-size: .875rem; } .day .winds { font-size: .75rem; gap: 3px; } .winds .icon { width: 15px; height: 15px; } .day .chance { font-size: .875rem; }
   .later { padding: 10px 12px 2px; font-size: .8125rem; }
 }
 @media (max-width: 520px) { .cams .camlist button { font-size: .75rem; } .cams .camlist small { font-size: .6875rem; } }
