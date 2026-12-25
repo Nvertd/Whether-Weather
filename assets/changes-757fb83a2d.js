@@ -1,6 +1,10 @@
 // The change log, newest first: { version, date, text }. Small changes that nobody would miss are left out.
 // Every release adds its entry here (test/changes.test.js checks the order).
 export const CHANGES = [
+  [82, "2026-12-25", "The map of resorts zooms smoothly and closer in. An area opens by itself when there is room for its resorts and their names"],
+  [81, "2026-12-25", "On the map of resorts, an area stays together and shows its name only once. Search results with the match nearer to the front of the name come first"],
+  [80, "2026-12-25", "The map of resorts goes round the world without an edge, and moving it never scrolls the page"],
+  [79, "2026-12-25", "Pin resorts to the top of the list. On the map, lines tie the resorts of an area to its name. The first visit starts with the resorts, later ones with the last resort you opened, on Now. A search shows areas first, then words that start with what you typed, marks the matching letters, and always has its clear button. The map credit folds into an info button"],
   [78, "2026-12-25", "Resort search: 125 more resorts in Japan, not available yet. The map zooms in further and spreads out resorts that are close together. On phones it is square, and the keyboard waits for a tap"],
   [77, "2026-12-25", "Resort search: a larger map on computers, and resorts of one area stand together under its name. A search for one of them moves the map to the area"],
   [76, "2026-12-25", "A mountain icon on the Now button, white like its border"],

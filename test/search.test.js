@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { areaOf, findResorts, markMatches, nameFor, oneArea, shared } from "../js/areas.js";
-import { groups, onMap } from "../js/worldmap.js";
+import { onMap } from "../js/worldmap.js";
+import { layout, unitsOf } from "../js/spread.js";
 import { SIZE } from "../js/world.js";
 import { RESORTS } from "../js/resorts.js";
 import { SOON } from "../js/soon.js";
@@ -36,14 +37,25 @@ test("the matching letters are marked", () => {
 });
 test("an empty search shows all", () => assert.equal(names("").length, RESORTS.length + SOON.length));
 
+test("an area opens once and as a whole, and all are open when fully zoomed in", () => {
+  const units = unitsOf([...RESORTS, ...SOON].map((r) => { const [x, y] = onMap(r.at); return { r, x, y }; })), wide = (name) => name.length * 7.1 + 12;
+  const areas = units.filter((u) => u.members.length > 1).map((u) => u.key), all = RESORTS.length + SOON.length;
+  for (const [w, h] of [[378, 378], [1476, 928]]) {
+    let old;
+    for (let k = 0.1; k < 60; k *= 1.05) {
+      old = layout(units, k, { w, h }, wide, nameFor, old);
+      assert.equal(old.marks.reduce((sum, m) => sum + m.members.length, 0), all); // none is missing or there twice
+      for (const area of areas) assert.equal(old.marks.filter((m) => m.members.length > 1 && m.members.some((p) => p.r.area === area)).length + old.hubs.filter((o) => o.name === area).length, 1);
+    }
+    assert.equal(old.hubs.length, areas.length);
+  }
+});
 test("the map puts places where they belong", () => {
   assert.equal(onMap([0, 0])[0], SIZE / 2);
   const [happo, teine] = [RESORTS[0].at, SOON.find((r) => r.name === "Sapporo Teine").at].map(onMap);
   assert.ok(teine[0] > happo[0] && teine[1] < happo[1]); // Hokkaido is to the north-east
 });
 test("close resorts share a mark, named after what they have in common", () => {
-  const all = groups([{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 90, y: 0 }], 30);
-  assert.deepEqual(all.map((g) => [g.x, g.members.length]), [[5, 2], [90, 1]]);
   assert.equal(shared(["Hakuba, Nagano, Japan", "Iiyama, Nagano, Japan"]), "Nagano");
   assert.equal(shared(["Hakuba, Nagano, Japan", "Sapporo, Hokkaido, Japan"]), "Japan");
   assert.equal(shared(["Hakuba, Nagano, Japan", "Hakuba, Nagano, Japan"]), "Hakuba");
