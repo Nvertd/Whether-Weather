@@ -23,7 +23,6 @@ const ART = {
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.12-1.3l2-1.55-2-3.46-2.35.95a7 7 0 0 0-2.25-1.3L13.900 3h-3.800l-.38 2.340a7 7 0 0 0-2.250 1.300l-2.350-.950-2 3.460 2 1.550a7 7 0 0 0 0 2.600l-2 1.550 2 3.460 2.350-.950a7 7 0 0 0 2.250 1.300L10.100 21h3.800l.380-2.340a7 7 0 0 0 2.250-1.300l2.350.950 2-3.460-2-1.550A7 7 0 0 0 19 12z"/>',
   wind: '<path d="M3 9h11a2.8 2.8 0 1 0-2.700-3.600M3 13.500h15a2.800 2.800 0 1 1-2.700 3.600M3 18h7"/>',
   plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>',
-  home: '<path d="M3 19L10 6l4 7 2-3 5 9z"/>',
   // A cabin with windows and a door, a chair from the side, and a moving carpet with a rider. No cables, so that they differ at a small size.
   gondola: '<path d="M12 2v3.500"/><rect x="3" y="5.500" width="18" height="16" rx="4.500"/><path class="f" d="M3 14h18v3a4.500 4.500 0 0 1-4.500 4.500h-9A4.500 4.500 0 0 1 3 17z"/><path d="M12 5.500V14"/>',
   person: '<circle cx="12" cy="6.500" r="4"/><path d="M4.500 21.500c0-5.500 3-8.500 7.500-8.500s7.500 3 7.500 8.500z"/>',

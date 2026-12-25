@@ -89,7 +89,7 @@ async function list(square) {
 
 const MARGIN = 0.12; // of the resort's width and height, on each side
 /**
- * The frame of the picture. It is turned like the trail map: up is the way one looks from the 3D model's first viewpoint.
+ * The frame of the picture. It is turned like the 3D model: up is the way one looks from the 3D model's first viewpoint.
  * `at` gives where a place is, as shares of the width and height. `ground` turns such shares into latitude and longitude.
  */
 export function frameOf({ origin: [lat0, lon0], perDegree: [perLat, perLon], view, edge }) {

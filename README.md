@@ -67,7 +67,7 @@ The credits in the model's `asset.copyright` (Copernicus, OpenStreetMap, ESA Wor
   - At three valley and lake stations that measure visibility (Oku-Nikko, Karuizawa, Lake Kawaguchi) it was no better than the average at giving the chance of less than 1 km.
   - The test used the first hours of each model run, not forecasts made days ahead, and no station on Happo One.
 - **Visibility:** one value for the grid cell, so it is the same at every altitude and can disagree with the fog chance. It is only in the hourly table.
-- **Snow line and 0° line:** drawn in the ground's shader in `js/mountain.js`. The cut sides and slopes that face away from the trail map's viewpoint have none. Their labels are painted into the 3D picture right after the ground, so everything else covers them; the see-through buttons over them carry the notes.
+- **Snow line and 0° line:** drawn in the ground's shader in `js/mountain.js`. The cut sides and slopes that face away from the first viewpoint have none. Their labels are painted into the 3D picture right after the ground, so everything else covers them; the see-through buttons over them carry the notes.
 - **Sun:** `js/moon.js` gives its direction (within 0.02° of PyEphem, December 2026 to May 2027). The 3D view draws it and its way over the sky on a dome that is not to scale.
 - **When 3D can't start:** `startModel()` in `js/app.js` tries again with less (no smooth edges). If that fails too, the altitudes become a list with the reason above it.
 - **Web page:** GitHub Pages can serve this folder as it is. It is the same as the file for download.

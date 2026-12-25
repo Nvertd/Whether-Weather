@@ -58,7 +58,7 @@ const along = () => { const [e, s] = view.scaleAt(chosen()[0]).right, a = lead()
 const rows = {
   view: [
     ["Looking from", 0, 359, 1, () => now.turn, (v) => ({ turn: v }), (v) => `${Math.round(v)}° ${["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(v / 45) % 8]}`],
-    ["Height of the viewpoint", 7, 61, 0.5, () => now.tilt, (v) => ({ tilt: v }), (v) => `${v.toFixed(1)}°`],
+    ["Height of the viewpoint", 0, 61, 0.5, () => now.tilt, (v) => ({ tilt: v }), (v) => `${v.toFixed(1)}°`],
     ["Zoom", 0.5, 2.5, 0.01, () => now[pick.screen].zoom, (v) => ({ [pick.screen]: { zoom: v } }), (v) => `${Math.round(v * 100)}%`],
     ["Pan, left to right", -0.5, 0.5, 0.005, () => now[pick.screen].x, (v) => ({ [pick.screen]: { x: v } }), (v) => `${(v * 100).toFixed(1)}%`],
     ["Pan, up to down", -0.5, 0.5, 0.005, () => now[pick.screen].y, (v) => ({ [pick.screen]: { y: v } }), (v) => `${(v * 100).toFixed(1)}%`],
@@ -180,7 +180,7 @@ function listen(scene) {
     e.stopPropagation();
     const dx = e.clientX - last[0], dy = e.clientY - last[1];
     last = [e.clientX, e.clientY];
-    if (pick.drag === "turn") set({ turn: (now.turn + dx * 0.25 + 360) % 360, tilt: Math.min(61, Math.max(7, now.tilt + dy * 0.2)) });
+    if (pick.drag === "turn") set({ turn: (now.turn + dx * 0.25 + 360) % 360, tilt: Math.min(61, Math.max(0, now.tilt + dy * 0.2)) });
     else if (pick.drag === "pan") { const s = now[pick.screen]; set({ [pick.screen]: { x: s.x + dx / scene.clientWidth, y: s.y + dy / scene.clientHeight } }); }
     else { const { meters, right, up } = view.scaleAt(chosen()[0]); set(shift(dx * meters * right[0], dx * meters * right[1], (-dy * meters) / Math.cos((now.tilt * Math.PI) / 180) / up)); }
   }, true);

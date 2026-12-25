@@ -220,9 +220,6 @@ mountain.innerHTML = `<div class="title"><h2 class="sr">The mountain</h2>${info(
     <div class="liftsync" role="status"></div><div class="ltags"></div><div class="liftcard" hidden></div>
     <div class="views" hidden>
       <button class="iconbtn viewmenu" aria-expanded="false" aria-controls="viewbody" aria-label="View options">${icon("tune")}</button><div class="viewbody" id="viewbody">
-      <button class="iconbtn" data-look="1.25" aria-label="Closer">${icon("plus")}</button>
-      <button class="iconbtn" data-look="0.8" aria-label="Farther">${icon("minus")}</button>
-      <button class="iconbtn" data-look="home" aria-label="First view">${icon("home")}</button>
       ${options("wind", "Wind", "wind", "radio", [["wind", "all", "Arrows and labels"], ["wind", "arrows", "Arrows only"], ["wind", "off", "Off"]])}
       <button class="iconbtn partbtn" role="switch" data-set="lines" data-value="" aria-label="0° and snow line">${icon("levels")}<span>0° and snow line</span></button>
       <button class="iconbtn partbtn" role="switch" data-set="sun" data-value="" aria-label="Sun and its path">${icon("sun")}<span>Sun and its path</span></button>
@@ -929,8 +926,6 @@ $("app").addEventListener("click", (event) => {
   const step = event.target.closest("[data-step]");
   if (step) return showHour(shownIndex() - state.view.nowIndex + +step.dataset.step);
   if (event.target.closest("[data-tonow]")) { showHour(0); return $("time").focus({ preventScroll: true }); }
-  const look = event.target.closest("[data-look]");
-  if (look) return model.look(look.dataset.look === "home" ? "home" : +look.dataset.look);
   const band = event.target.closest("[data-band]"), day = event.target.closest("[data-day]");
   if (band) {
     state.band = +band.dataset.band;
