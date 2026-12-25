@@ -1,6 +1,6 @@
 // The newest picture of the resort from space: Sentinel-2, about every 2 to 5 days, 10 m for each dot.
 // Earth Search lists the pictures. The pictures lie in Amazon's open data as files whose parts can be read alone
-// (cloud optimized GeoTIFF), so the page reads only the square of 100 km² around the resort, once for red, green and blue.
+// (cloud optimized GeoTIFF), so the page reads only the squares of 10 × 10 km that hold the resort, once for red, green and blue.
 // The ready-made color picture of each date is no use here: snow in the sun is plain white in it.
 const LIST = "https://earth-search.aws.element84.com/v1/search";
 const FILES = "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs";
@@ -87,19 +87,34 @@ async function list(square) {
   return (await res.json()).features;
 }
 
-/** Where a place is in the picture, as shares of its width and height. */
-export function spot({ square, at, wide, high }, [lat, lon]) {
-  const zone = +square.slice(0, 2), mid = utm(...at, zone), p = utm(lat, lon, zone);
-  return [(p[0] - mid[0]) / wide + 0.5, (mid[1] - p[1]) / high + 0.5];
+const MARGIN = 0.12; // of the resort's width and height, on each side
+/**
+ * The frame of the picture. It is turned like the trail map: up is the way one looks from the 3D model's first viewpoint.
+ * `at` gives where a place is, as shares of the width and height. `ground` turns such shares into latitude and longitude.
+ */
+export function frameOf({ origin: [lat0, lon0], perDegree: [perLat, perLon], view, edge }) {
+  const long = Math.hypot(...view), up = view.map((v) => -v / long), right = [-up[1], up[0]];
+  const turn = (x, z) => [x * right[0] + z * right[1], x * up[0] + z * up[1]];
+  const line = Array.from({ length: edge.length / 2 }, (_, i) => turn(edge[2 * i], edge[2 * i + 1]));
+  const [s0, s1, t0, t1] = [0, 1].flatMap((k) => [Math.min(...line.map((p) => p[k])), Math.max(...line.map((p) => p[k]))]);
+  const wide = (s1 - s0) * (1 + 2 * MARGIN), high = (t1 - t0) * (1 + 2 * MARGIN), left = s0 - (s1 - s0) * MARGIN, top = t1 + (t1 - t0) * MARGIN;
+  const share = ([s, t]) => [(s - left) / wide, (top - t) / high];
+  return {
+    wide, high, edge: line.map(share), north: (Math.atan2(-right[1], -up[1]) * 180) / Math.PI, // how far north is turned from up, to the right
+    at: ([lat, lon]) => share(turn((lon - lon0) * perLon, (lat0 - lat) * perLat)),
+    ground: ([u, v]) => { const s = left + u * wide, t = top - v * high; return [lat0 - (s * right[1] + t * up[1]) / perLat, lon0 + (s * right[0] + t * up[0]) / perLon]; },
+  };
 }
 
 /** Draws the newest picture on the canvas and tells when it was taken. Gives null if the newest ones don't cover the resort. */
-export async function newest(canvas, area, fine) {
-  const { square, at, wide, high } = area, [e, n] = utm(...at, +square.slice(0, 2)), [west, north] = CORNER[square];
-  const box = { x: Math.round((e - west - wide / 2) / 20) * 2, y: Math.round((north - n - high / 2) / 20) * 2, w: wide / 10, h: high / 10 };
+export async function newest(canvas, space, fine) {
+  const { square } = space, zone = +square.slice(0, 2), [west, north] = CORNER[square], frame = frameOf(space);
+  const [a, b, c, d] = [[0, 0], [1, 0], [0, 1], [1, 1]].map((p) => { const [e, n] = utm(...frame.ground(p), zone); return [(e - west) / 10, (north - n) / 10]; }); // in dots of 10 m
+  const [x0, x1, y0, y1] = [0, 1].flatMap((k) => { const v = [a, b, c, d].map((p) => p[k]); return [Math.floor(Math.min(...v) / 2) * 2 - 2, Math.ceil(Math.max(...v) / 2) * 2 + 2]; });
+  const box = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
   for (const { id, properties: about } of await list(square)) {
     const [, , day] = id.split("_");
-    const url = `${FILES}/${+square.slice(0, 2)}/${square[2]}/${square.slice(3)}/${day.slice(0, 4)}/${+day.slice(4, 6)}/${id}`, level = fine ? 0 : 1;
+    const url = `${FILES}/${zone}/${square[2]}/${square.slice(3)}/${day.slice(0, 4)}/${+day.slice(4, 6)}/${id}`, level = fine ? 0 : 1;
     const colors = await Promise.all(["B04", "B03", "B02"].map((name) => band(`${url}/${name}.tif`, level, box)));
     let empty = 0;
     for (const value of colors[0]) if (!value) empty++;
@@ -108,9 +123,16 @@ export async function newest(canvas, area, fine) {
     const w = box.w / 2 ** level, image = new ImageData(w, box.h / 2 ** level);
     colors.forEach((values, c) => { for (let i = 0; i < values.length; i++) image.data[i * 4 + c] = tone(values[i] - lift); });
     for (let i = 3; i < image.data.length; i += 4) image.data[i] = 255;
-    canvas.width = w;
-    canvas.height = image.height;
-    canvas.getContext("2d").putImageData(image, 0, 0);
+    const flat = Object.assign(document.createElement("canvas"), { width: w, height: image.height });
+    flat.getContext("2d").putImageData(image, 0, 0);
+    // Turn it into the frame: the frame's corners a, b and c go to the corners of the canvas
+    const W = canvas.width = Math.round(frame.wide / 5), H = canvas.height = Math.round(frame.high / 5), pen = canvas.getContext("2d"), dot = 2 ** level;
+    const [bx, by, cx, cy] = [b[0] - a[0], b[1] - a[1], c[0] - a[0], c[1] - a[1]], area = bx * cy - by * cx;
+    pen.imageSmoothingQuality = "high";
+    pen.setTransform((W * cy) / area, (-H * by) / area, (-W * cx) / area, (H * bx) / area, 0, 0);
+    pen.translate(box.x - a[0], box.y - a[1]);
+    pen.scale(dot, dot);
+    pen.drawImage(flat, 0, 0);
     return { taken: about.datetime, clouds: about["eo:cloud_cover"] };
   }
   return null;

@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { utm, levels, unstep, tone, spot } from "../js/satellite.js";
+import fs from "node:fs";
+import { utm, levels, unstep, tone, frameOf } from "../js/satellite.js";
+import { edgeOf } from "../tools/edge.mjs";
 import { RESORTS } from "../js/resorts.js";
 
 test("places in a UTM zone", () => {
@@ -30,6 +32,16 @@ test("snow in the sun stays below plain white", () => {
   assert.equal(tone(20000), 255);
 });
 
-test("the resort's altitudes lie inside its picture", () => {
-  for (const { space, bands } of RESORTS) if (space) for (const b of bands) for (const x of spot(space, b.at)) assert.ok(x > 0.02 && x < 0.98, `${b.name} ${x}`);
+test("the picture is turned like the trail map, with the resort in the middle and 12% around it", () => {
+  for (const { space, bands, model } of RESORTS) if (space) {
+    const frame = frameOf(space), [base, , top] = bands.map((b) => frame.at(b.at));
+    assert.ok(top[1] < base[1] - 0.2, "the mountain is not up");
+    for (const k of [0, 1]) {
+      const v = frame.edge.map((p) => p[k]);
+      assert.ok(Math.abs(Math.min(...v) - 0.12 / 1.24) < 1e-6 && Math.abs(Math.max(...v) - 1.12 / 1.24) < 1e-6);
+    }
+    const back = frame.at(frame.ground([0.3, 0.8]));
+    assert.ok(Math.hypot(back[0] - 0.3, back[1] - 0.8) < 1e-9);
+    assert.deepEqual(space.edge, edgeOf(JSON.parse(fs.readFileSync(new URL(`../${model}`, import.meta.url)))).flat());
+  }
 });

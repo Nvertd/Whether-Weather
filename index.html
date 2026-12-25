@@ -8,7 +8,7 @@
 <script>
   try { document.documentElement.dataset.theme = localStorage.getItem("weather:theme") || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"); } catch { document.documentElement.dataset.theme = "dark"; }
 </script>
-<meta name="version" content="33">
+<meta name="version" content="34">
 <meta name="saving" content="on">
 <title>Whether Weather: Happo One</title>
 <meta name="description" content="Snow, rain or a mix, hour by hour and at every altitude of the mountain.">
@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://www.jma.go.jp" crossorigin>
 <link rel="preload" href="assets/red-hat-display-f7a7830b81.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/happo-one-bb1762c911.webp" as="image" type="image/webp">
-<link rel="stylesheet" href="assets/style-4aeaad7c8a.css">
+<link rel="stylesheet" href="assets/style-5676280129.css">
 <link rel="modulepreload" href="assets/api-5d78f5d1f5.js">
 <link rel="modulepreload" href="assets/gfx-fa5ed6f450.js">
 <link rel="modulepreload" href="assets/icons-2c10bec9b5.js">
@@ -27,16 +27,16 @@
 <link rel="modulepreload" href="assets/moon-492f299088.js">
 <link rel="modulepreload" href="assets/pack-a146277cbe.js">
 <link rel="modulepreload" href="assets/physics-0e52766f37.js">
-<link rel="modulepreload" href="assets/resorts-f809f32866.js">
+<link rel="modulepreload" href="assets/resorts-6ad4a0884b.js">
 <link rel="modulepreload" href="assets/scales-3eaec5557d.js">
 <link rel="modulepreload" href="assets/saving-ab4c956d64.js">
-<link rel="modulepreload" href="assets/search-3efe3bdab5.js">
+<link rel="modulepreload" href="assets/search-ac6efd5770.js">
 <link rel="modulepreload" href="assets/units-ac0e581982.js">
 <!-- The 3D view: these come with the page, but the numbers go first -->
 <link rel="modulepreload" href="assets/mountain-2d679556c2.js" fetchpriority="low">
 <link rel="modulepreload" href="assets/three-60d70deb82.js" fetchpriority="low">
 <link rel="preload" href="assets/happo-one-a0a8c9aad8.json" as="fetch" crossorigin fetchpriority="low">
-<script type="module" src="assets/app-17877e8ecc.js"></script>
+<script type="module" src="assets/app-d54c4808d1.js"></script>
 </head>
 <body>
 <section id="search" aria-label="Resorts" hidden></section>
@@ -77,7 +77,7 @@
     <p>Visibility is one forecast value for the whole resort. It is forecast separately from the fog estimate, so the two can disagree. The slider under the mountain reads the same hours as the Forecast tab.</p>
     <p>Snow on the ground is an estimate. It adds up the season’s snowfall at each altitude, then lets it settle and melt. It knows nothing about grooming, snowmaking, drifting or skiers.</p>
     <p>In the sun and moon circle, the whole circle is 24 hours and the arc above the horizon is the share of daylight. Each body’s place shows how much of its time between rise and set has passed, not its height in the sky. Moon times are calculated here for a flat horizon, good to a few minutes. The large moon is drawn from NASA’s maps of its colors and heights (<a href="https://svs.gsfc.nasa.gov/4720">CGI Moon Kit</a>), lit for the phase, with north up.</p>
-    <p>The cameras are the live streams on the resort’s camera page, played by YouTube. The replay moves through the stream in steps of 5 minutes, and the page keeps no pictures. The satellite picture is the newest one of the resort from Sentinel-2, with 10 m for each dot (20 m on small screens), found through <a href="https://element84.com/earth-search/">Earth Search</a>. Its brightness is set so that snow in the sun keeps its shape. It contains modified Copernicus Sentinel data.</p>
+    <p>The cameras are the live streams on the resort’s camera page, played by YouTube. The replay moves through the stream in steps of 5 minutes, and the page keeps no pictures. The satellite picture is the newest one of the resort from Sentinel-2, with 10 m for each dot, turned like the resort’s trail map, found through <a href="https://element84.com/earth-search/">Earth Search</a>. Its brightness is set so that snow in the sun keeps its shape. It contains modified Copernicus Sentinel data.</p>
     <p>This is not avalanche or safety advice. Check the resort for open lifts and runs.</p>
   </details>
 </footer>

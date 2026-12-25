@@ -2,7 +2,7 @@
 // The cameras are the resort's own YouTube streams, shown in YouTube's own player. YouTube's terms don't allow taking
 // frames out of a stream or keeping them, so the last hours are played by moving the player itself through the stream.
 import { icon } from "./icons.js";
-import { newest, spot } from "./satellite.js";
+import { frameOf, newest } from "./satellite.js";
 
 const BACK = 6 * 3600, STEP = 300; // seconds: how far back the replay starts, and how far it moves each time
 const LONGEST = 10000; // ms to wait for a picture before moving on: most take 0.3 s, but now and then YouTube loads for some seconds
@@ -28,6 +28,7 @@ export function camsTab(resort) {
   const root = Object.assign(document.createElement("section"), { className: "cams" });
   root.setAttribute("aria-label", "Cameras and satellite");
   const clock = (date, more) => new Intl.DateTimeFormat("en-GB", { timeZone: resort.timezone, hour: "2-digit", minute: "2-digit", ...more }).format(date);
+  const frame = resort.space && frameOf(resort.space), percent = (list) => list.map((v) => (v * 100).toFixed(1));
   let cam = resort.streams?.[0], player = null, run = 0, back = 0;
 
   root.innerHTML = `${cam ? `<article class="live">
@@ -41,9 +42,9 @@ export function camsTab(resort) {
     <p class="muted">Live streams on YouTube, as on the resort’s camera page. <a href="${resort.cams}">All cameras on the resort’s page</a></p>
   </article>` : ""}${resort.space ? `<article class="space">
     <h2>From space</h2>
-    <div class="shot"><canvas role="img" aria-label="Satellite picture of the resort"></canvas><div class="pins" hidden>${resort.bands.filter((b) => !b.folded).map((b) => {
-      const [x, y] = spot(resort.space, b.at);
-      return `<span${x < 0.4 ? ' class="west"' : ""} style="left:${(x * 100).toFixed(1)}%;top:${(y * 100).toFixed(1)}%">${b.m.toLocaleString("en-US")} m</span>`;
+    <div class="shot" style="aspect-ratio:${(frame.wide / frame.high).toFixed(4)}"><canvas role="img" aria-label="Satellite picture of the resort"></canvas><div class="pins" hidden><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${["rim", "cut"].map((cls) => `<path class="${cls}" d="M${frame.edge.map((p) => percent(p).join(" ")).join("L")}z"/>`).join("")}</svg><svg class="compass" viewBox="0 0 44 44" role="img" aria-label="North" style="--turn:${frame.north.toFixed(1)}deg"><g class="rose"><path d="M22 14l6 17-6-4-6 4z"/><text x="22" y="11">N</text></g></svg>${resort.bands.filter((b) => !b.folded).map((b) => {
+      const [x, y] = percent(frame.at(b.at));
+      return `<span${x > 70 ? ' class="west"' : ""} style="left:${x}%;top:${y}%">${b.m.toLocaleString("en-US")} m</span>`;
     }).join("")}</div><div class="empty"></div></div>
     <p class="taken"></p>
     <p class="muted">The newest picture from Sentinel-2. A new one comes every 2 to 5 days, and clouds often hide the mountain. Contains modified Copernicus Sentinel data ${new Date().getFullYear()}.</p>
@@ -180,9 +181,8 @@ export function camsTab(resort) {
         const taken = new Date(got.taken), days = Math.round((Date.parse(new Date().toLocaleDateString("en-CA", { timeZone: resort.timezone })) - Date.parse(taken.toLocaleDateString("en-CA", { timeZone: resort.timezone }))) / 864e5);
         $(".taken").innerHTML = `<b>${clock(taken, { weekday: "short", day: "numeric", month: "short" })} ${resort.clock}</b>, ${days < 1 ? "today" : days === 1 ? "yesterday" : `${days} days ago`}. Clouds over ${Math.round(got.clouds)}% of the 110 km around.`;
       };
-      await show(false);
+      await show(!navigator.connection?.saveData); // about 5 MB, or 1.4 MB with half the detail
       looked = Date.now();
-      if (matchMedia("(min-width: 700px)").matches && !navigator.connection?.saveData) await show(true).catch(() => {}); // 4 MB more, for big screens
     } catch (error) {
       if (!looked) empty.innerHTML = `${icon("satellite", "big")}<b>The picture didn’t load</b><span>${error instanceof TypeError ? "The picture store can’t be reached from here." : ""}</span><button class="again">Try again</button>`;
       console.warn("Satellite picture:", error);

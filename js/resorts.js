@@ -38,8 +38,12 @@ export const RESORTS = [
       { id: "hMY3VnL4Pyk", name: "Gondola", m: 770 },
       { id: "BHo4tHKIDow", name: "Car Park 3", m: 737 },
     ],
-    // The part of the satellite picture to show: its map square, the middle, and the size in meters.
-    space: { square: "54STF", at: [36.7025, 137.817], wide: 6000, high: 4500 },
+    // The satellite picture: its map square, and the frame around the resort. Origin, scale, first view (east and south) and
+    // edge are those of the 3D model; tools/edge.mjs prints the edge.
+    space: {
+      square: "54STF", origin: [36.7025, 137.817], perDegree: [110973.05, 89357.34], view: [0.91, -0.42],
+      edge: [1924, 654, 1992, 633, 2039, 579, 2073, 515, 2113, 402, 2116, 331, 2081, 270, 1923, 124, 1807, -87, 1676, -258, 1649, -350, 1643, -470, 1588, -576, 1567, -694, 1534, -756, 1417, -841, 1310, -970, 1229, -1021, 1182, -1031, 1062, -1026, 968, -1046, 824, -1042, 754, -1056, 668, -1099, 632, -1131, 533, -1294, 516, -1309, 471, -1326, 400, -1336, 335, -1309, 247, -1195, 157, -1116, 55, -983, 11, -898, -63, -803, -144, -752, -280, -706, -418, -611, -448, -573, -547, -381, -617, -202, -682, -102, -732, -50, -833, 15, -893, 89, -965, 152, -1140, 230, -1234, 339, -1293, 381, -1406, 419, -1526, 427, -1657, 484, -1701, 539, -1720, 609, -1708, 678, -1657, 728, -1612, 741, -1540, 737, -1450, 703, -1380, 691, -1164, 673, -996, 682, -901, 674, -640, 720, -528, 762, -412, 792, -220, 779, -80, 806, 155, 761, 395, 768, 533, 806, 772, 783, 939, 807, 1080, 783, 1441, 786, 1511, 772, 1642, 712, 1831, 680],
+    },
     // A Japan Meteorological Agency station: temperature, wind, precipitation and snow depth.
     station: { id: "48141", name: "Hakuba village", m: 701 },
   },
