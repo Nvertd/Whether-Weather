@@ -1,6 +1,7 @@
 // The change log, newest first: { version, date, text }. Small changes that nobody would miss are left out.
 // Every release adds its entry here (test/changes.test.js checks the order).
 export const CHANGES = [
+  [100, "2026-12-25", "Every 3D model except Happo One opens close to how the resort’s own trail map shows it, or from the base towards the peak where no map was at hand, now also with its own height of view. A resort that shares a mountain is shown closer up while the linked areas are gray"],
   [99, "2026-12-25", "The page speaks Japanese and Traditional Chinese. It opens in the language of your device, and Settings has a switch. The search knows the names of all resorts in all three languages"],
   [98, "2026-12-25", "Every 3D model opens at the angle that shows the most of its runs, from as low as at Happo One. On a shared mountain each resort has its own angle, and the button for the linked areas turns to the best one for all of them"],
   [97, "2026-12-25", "Lift view: twisting two fingers turns the mountain around its upright axis and no longer rolls the picture. The snow and 0° lines hide when they are above the top of the mountain"],

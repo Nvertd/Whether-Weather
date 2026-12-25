@@ -21,7 +21,7 @@ export default {
   main: 1730,
   fogSpot: [36.731, 138.50431],
 
-  view3d: { turn: 230 },
+  view3d: { turn: 237, tilt: 18, wind: { east: -426, south: -2, altitude: 1625, size: 0.5 } },
   pictures: { dark: "resorts/nishidateyama/dark.webp", light: "resorts/nishidateyama/light.webp" }, // of the shared mountain, with the areas of the others gray
   report: "https://www.shigakogen.gr.jp/ski-info-jpn.html",
   cams: "https://www.shigakogen.gr.jp/live/index.html",
@@ -35,5 +35,5 @@ export default {
     ],
   },
   station: { source: "jma", id: "42121", name: "Kusatsu", word: "town", m: 1224 }, // the nearest with rain, snow, wind and temperature, on the other side of the ridge
-  done: { pictures: 98 },
+  done: { pictures: 100 },
 };

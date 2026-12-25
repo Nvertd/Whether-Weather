@@ -21,7 +21,7 @@ export default {
   main: 1140,
   fogSpot: [36.77724, 137.85745],
 
-  view3d: { turn: 150 },
+  view3d: { turn: 151, tilt: 18, wind: { east: -12, south: 540, altitude: 1087, size: 0.5 } },
   pictures: { dark: "resorts/hakuba-norikura/dark.webp", light: "resorts/hakuba-norikura/light.webp" }, // of the shared mountain, with the areas of the others gray
   report: "https://www.hakunori.com/en/",
   // Lengths: surfsnow.jp/guide/htm/r0010gc1.htm; it has none for Alps 11, so that one is measured on the map. The ones called high-speed let go of the cable.
@@ -40,5 +40,5 @@ export default {
     ],
   },
   station: { source: "jma", id: "48141", archive: "a0396", name: "Hakuba village", word: "village", m: 701 },
-  done: { pictures: 98 },
+  done: { pictures: 100 },
 };

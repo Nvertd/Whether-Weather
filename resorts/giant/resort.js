@@ -20,7 +20,7 @@ export default {
   main: 1590,
   fogSpot: [36.71252, 138.49659],
 
-  view3d: { turn: 355 },
+  view3d: { turn: 350, tilt: 10, wind: { east: -966, south: 1270, altitude: 1492, size: 0.5 } },
   pictures: { dark: "resorts/giant/dark.webp", light: "resorts/giant/light.webp" }, // of the shared mountain, with the areas of the others gray
   report: "https://www.shigakogen.gr.jp/ski-info-jpn.html",
   cams: "https://www.shigakogen.gr.jp/live/index.html",
@@ -34,5 +34,5 @@ export default {
     ],
   },
   station: { source: "jma", id: "42121", name: "Kusatsu", word: "town", m: 1224 }, // the nearest with rain, snow, wind and temperature, on the other side of the ridge
-  done: { pictures: 98 },
+  done: { pictures: 100 },
 };

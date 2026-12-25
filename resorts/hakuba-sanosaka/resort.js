@@ -25,7 +25,7 @@ export default {
   model: "resorts/hakuba-sanosaka/model.json",
   pictures: { dark: "resorts/hakuba-sanosaka/dark.webp", light: "resorts/hakuba-sanosaka/light.webp" },
   view3d: {
-    turn: 60,
+    turn: 65, tilt: 20,
     wind: { east: 69, south: 95, altitude: 1120, size: 0.5 },
   },
   space: {
@@ -45,5 +45,5 @@ export default {
     ],
   },
   station: { source: "jma", id: "48141", archive: "a0396", name: "Hakuba village", word: "village", m: 701 },
-  done: { view: 98, pictures: 98 },
+  done: { view: 100, pictures: 100 },
 };

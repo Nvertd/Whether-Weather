@@ -20,7 +20,7 @@ export default {
   main: 2300,
   fogSpot: [36.67031, 138.52503],
 
-  view3d: { turn: 110 },
+  view3d: { turn: 116, tilt: 10, wind: { east: 1474, south: 738, altitude: 2280, size: 0.5 } },
   pictures: { dark: "resorts/shibutoge/dark.webp", light: "resorts/shibutoge/light.webp" }, // of the shared mountain, with the areas of the others gray
   report: "https://yokoteyama2307.com/",
   cams: "https://yokoteyama2307.com/live_camera/",
@@ -32,5 +32,5 @@ export default {
     ],
   },
   station: { source: "jma", id: "42121", name: "Kusatsu", word: "town", m: 1224 }, // the nearest with rain, snow, wind and temperature, on the other side of the ridge
-  done: { pictures: 98 },
+  done: { pictures: 100 },
 };

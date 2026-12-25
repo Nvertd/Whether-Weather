@@ -24,7 +24,7 @@ export default {
   model: "resorts/jiigatake/model.json",
   pictures: { dark: "resorts/jiigatake/dark.webp", light: "resorts/jiigatake/light.webp" },
   view3d: {
-    turn: 120,
+    turn: 123, tilt: 10,
     wind: { east: 145, south: -39, altitude: 1180, size: 0.5 },
   },
   space: {
@@ -45,5 +45,5 @@ export default {
     ],
   },
   station: { source: "jma", id: "48191", name: "Omachi", word: "city", m: 783 },
-  done: { view: 98, pictures: 98 },
+  done: { view: 100, pictures: 100 },
 };

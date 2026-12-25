@@ -20,7 +20,7 @@ export default {
   main: 1700,
   fogSpot: [36.7406, 138.50738],
 
-  view3d: { turn: 65 },
+  view3d: { turn: 149, tilt: 34, wind: { east: 361, south: -1311, altitude: 1651, size: 0.5 } },
   pictures: { dark: "resorts/ichinose-diamond/dark.webp", light: "resorts/ichinose-diamond/light.webp" }, // of the shared mountain, with the areas of the others gray
   report: "https://www.shigakogen.gr.jp/ski-info-jpn.html",
   cams: "https://www.shigakogen.gr.jp/live/index.html",
@@ -33,5 +33,5 @@ export default {
     ],
   },
   station: { source: "jma", id: "42121", name: "Kusatsu", word: "town", m: 1224 }, // the nearest with rain, snow, wind and temperature, on the other side of the ridge
-  done: { pictures: 98 },
+  done: { pictures: 100 },
 };

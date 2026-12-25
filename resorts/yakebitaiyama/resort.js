@@ -20,7 +20,7 @@ export default {
   main: 2000,
   fogSpot: [36.76082, 138.51192],
 
-  view3d: { turn: 175 },
+  view3d: { turn: 137, tilt: 34, wind: { east: -304, south: 1101, altitude: 1773, size: 0.5 } },
   pictures: { dark: "resorts/yakebitaiyama/dark.webp", light: "resorts/yakebitaiyama/light.webp" }, // of the shared mountain, with the areas of the others gray
   report: "https://www.princehotels.co.jp/ski/shiga/winter/",
   cams: "https://www.shigakogen.gr.jp/live/index.html",
@@ -36,5 +36,5 @@ export default {
     ],
   },
   station: { source: "jma", id: "42121", name: "Kusatsu", word: "town", m: 1224 }, // the nearest with rain, snow, wind and temperature, on the other side of the ridge
-  done: { pictures: 98 },
+  done: { pictures: 100 },
 };

@@ -55,16 +55,22 @@ A chain of linked resorts that is too large for one model is split where its par
 
 ### The best angle
 
-`node tools/look.mjs view` does the same for every model, in a few seconds. With ids it does only those.
+`node tools/look.mjs view` does the same for every model, in about ten seconds. With ids it does only those. The look should feel like the resort's own trail map, so the search stays close to it.
 
-1. It looks at the model from 72 directions, 5° apart, from as high above the horizon as the page does.
-2. From each it counts the area of the runs in sight. Slopes that face away or lie behind others don't count.
-3. That area times how large the page can show the whole model from there is the score. A model seen from its long side has to be shown smaller.
-4. The answer is the middle of the angles that reach at least 97% of the best score.
+1. The usual direction comes from the trail map. In `tools/maps.json`, note for each lift on the map where its lower and its upper end are, in dots of the picture. The difference between where a lift points on the map and where it points on the ground is the direction that the map looks in. The tool takes the average, and long lifts count more.
+2. Without a map that is easy to get, the usual direction is from the base towards the peak: against the way that the lifts go up.
+3. The tool tries views up to 60° to the left and right of it, and 10° to 35° above the horizon. Lower hides what lies behind, and higher looks flat like a plan.
+4. The score of a view is the part of the picture that the runs in sight fill. Slopes that face away or lie behind others don't count. The farther from the usual direction, the less it counts: 30% less at 60°.
+5. The best score wins, and `turn` and `tilt` go into `resort.js`.
 
-On a shared mountain it does this once for all runs, written to the shared folder, and once for the runs of each member, written to the member's own `resort.js`. The page takes the member's angle while the other areas are gray, and turns to the shared one when they get their colors.
+On a shared mountain it does this once for the whole, written to the shared folder, and once for each member, written to the member's own `resort.js` together with a place for its wind arrow. Each member's direction comes from its own lifts, because a painted map bends the ground to show every slope from the front. The page shows a member closer up while the other areas are gray, with more margin where they go on (`SIDE` and `LINKED` in `js/mountain.js`), and turns to the whole when they get their colors.
 
-The height above the horizon is the same for all, `tilt` in `js/resorts.js`: 11.5°, that of Happo One. After a change of it, run the tool again. A view with `byHand: true` is never overwritten. Happo One's was set by hand to 82.2°, where the tool proposes 65°. New angles need new pictures: `node tools/look.mjs pictures <ids>`, then raise `done.view` and `done.pictures`.
+A view with `byHand: true` is never overwritten: that of Happo One, 82.2° and 11.5°. New angles need new pictures: `node tools/look.mjs pictures <ids>`, then raise `done.view` and `done.pictures`.
+
+| Direction from | Resorts |
+|---|---|
+| Trail map | Hakuba Goryu, Hakuba47, Hakuba Cortina, Hakuba Norikura, Hakuba Iwatake, Tsugaike, and the 13 areas in the middle of Shiga Kogen |
+| Base to peak | Hakuba Sanosaka, Kashimayari, Jiigatake, Yakebitaiyama, Okushiga Kogen, Yokoteyama, Shibutoge, Kumanoyu |
 
 ### Languages
 

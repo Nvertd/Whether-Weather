@@ -21,7 +21,7 @@ export default {
   main: 1950,
   fogSpot: [36.76279, 138.5113],
 
-  view3d: { turn: 35 },
+  view3d: { turn: 57, tilt: 34, wind: { east: -155, south: -792, altitude: 1852, size: 0.5 } },
   pictures: { dark: "resorts/okushiga-kogen/dark.webp", light: "resorts/okushiga-kogen/light.webp" }, // of the shared mountain, with the areas of the others gray
   report: "https://okushigakogenresort.com/winter",
   // Lengths and ride times come with the status. A lift that is faster than 2.6 m/s lets go of the cable in the stations.
@@ -38,5 +38,5 @@ export default {
     ],
   },
   station: { source: "jma", id: "42121", name: "Kusatsu", word: "town", m: 1224 }, // the nearest with rain, snow, wind and temperature, on the other side of the ridge
-  done: { pictures: 98 },
+  done: { pictures: 100 },
 };

@@ -40,17 +40,17 @@ const USUAL = {
   timezone: "Asia/Tokyo",
   seasonStart: "11-01", // the snowpack estimate starts from bare ground on this day
   seasonEnd: "06-30",
-  view3d: { // the first view of the 3D model: `arrange` in js/mountain.js. Each resort has its own `turn`, found by tools/look.mjs. The tilt is the same for all, that of Happo One
+  view3d: { // the first view of the 3D model: `arrange` in js/mountain.js. Each resort has its own `turn` and `tilt`, found by tools/look.mjs; these are only for one without
     turn: 65, tilt: 11.5, wide: { zoom: 1, x: 0, y: 0 }, phone: { zoom: 1, x: 0, y: 0 },
     colors: { dark: { trees: "#062312", forest: "#32493c", runs: "#ffffff" }, light: { trees: "#0f2f1c", forest: "#396a4e", runs: "#eef5ff" } },
   },
 };
 /** Each has one model, view and satellite picture for all of its `members`. A chain of linked resorts that is too large for one model has several of these. */
 export const SHARED = [goryu47, cortinaNorikura, shigaCentral, yakebitaiyamaOkushiga, yokoteyamaKumanoyu];
-/** Fills in what is usual and what the resort shares with those that it is linked to (`linked`: the id of their mountain), and turns the satellite picture like the first view of the 3D model, on a shared mountain that of all its areas (`whole`): `view` points from the middle to the viewer, as east and south. */
+/** Fills in what is usual and what the resort shares with those that it is linked to (`linked`: the id of their mountain), and turns the satellite picture like the first view of the 3D model, on a shared mountain that of all its areas (`whole`, which also has the place of their wind arrow): `view` points from the middle to the viewer, as east and south. */
 export function complete(resort) {
   const { id: linked, model, space, view3d, done } = SHARED.find((m) => m.members.includes(resort.id)) ?? {};
-  const all = { ...USUAL, ...(linked && { linked, model, space }), ...resort, view3d: { ...USUAL.view3d, ...view3d, ...(linked && { whole: view3d.turn }), ...resort.view3d }, done: { ...done, ...resort.done } }, turn = ((all.view3d.whole ?? all.view3d.turn) * Math.PI) / 180;
+  const all = { ...USUAL, ...(linked && { linked, model, space }), ...resort, view3d: { ...USUAL.view3d, ...view3d, ...(linked && { whole: { turn: view3d.turn, tilt: view3d.tilt ?? USUAL.view3d.tilt, wind: view3d.wind } }), ...resort.view3d }, done: { ...done, ...resort.done } }, turn = ((all.view3d.whole ?? all.view3d).turn * Math.PI) / 180;
   if (all.space) all.space = { ...all.space, view: [Math.sin(turn), -Math.cos(turn)].map((v) => +v.toFixed(3)) };
   return all;
 }

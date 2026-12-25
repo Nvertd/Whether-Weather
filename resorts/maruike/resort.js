@@ -20,7 +20,7 @@ export default {
   main: 1565,
   fogSpot: [36.71404, 138.48922],
 
-  view3d: { turn: 35 },
+  view3d: { turn: 358, tilt: 20, wind: { east: -1662, south: 1364, altitude: 1507, size: 0.5 } },
   pictures: { dark: "resorts/maruike/dark.webp", light: "resorts/maruike/light.webp" }, // of the shared mountain, with the areas of the others gray
   report: "https://www.shigakogen.gr.jp/ski-info-jpn.html",
   cams: "https://www.shigakogen.gr.jp/live/index.html",
@@ -33,5 +33,5 @@ export default {
     ],
   },
   station: { source: "jma", id: "42121", name: "Kusatsu", word: "town", m: 1224 }, // the nearest with rain, snow, wind and temperature, on the other side of the ridge
-  done: { pictures: 98 },
+  done: { pictures: 100 },
 };
