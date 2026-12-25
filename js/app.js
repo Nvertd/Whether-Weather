@@ -132,11 +132,11 @@ function rainPart(band, at) {
 }
 
 /** What is measured and what is worked out in the temperature of now. */
-function tempFrom({ follows, m, now: { capped } }) {
+function tempFrom({ follows, m }) {
   const { station } = resort, read = state.station?.newest;
   if (!station || !read) return "";
   const at = momentOf(read.time), said = `${deg(read.temp, 1)} in ${station.name} (${metres(station.m)}) at ${zoned(at, clock(hereAt(at)))}`;
-  return `<b>Measured:</b> ${said}. <b>At ${metres(m)}:</b> ${capped ? "as cold as the base, because the falling snow and rain cool the air to about 0°. The forecast alone is warmer" : follows === 1 ? "worked out from that reading" : follows ? "the forecast, partly moved toward that reading" : "the forecast. The valley’s reading isn’t used this high up, because cold air often stays below"}.`;
+  return `<b>Measured:</b> ${said}. <b>At ${metres(m)}:</b> ${follows === 1 ? "worked out from that reading" : follows ? "the forecast, partly moved toward that reading" : "the forecast. The valley’s reading isn’t used this high up, because cold air often stays below"}.`;
 }
 
 function nowPart(n) {

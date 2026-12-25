@@ -41,25 +41,16 @@ export function stationMoves(raw, metres, station, readings, newest = null) {
   });
 }
 
-/* Snow that falls through air just above freezing melts and cools it toward 0°. So while it rains or snows on cold air in the valley,
-   no altitude above is warmer than the lowest one, or than 0°. On 25 December 2026 it snowed and rained all day, the snow meter at 1,390 m
-   stayed between 0 and 1 °C, and the forecast there rose to 2.2 °C. In dry hours the air above may be warmer. */
-const FALLS = 0.2; // mm in an hour
-const LINGERS = 3; // hours that the cooled air stays afterwards
-const wetAt = (mm, i) => (mm ?? []).slice(Math.max(0, i - LINGERS), i + 2).some((v) => v >= FALLS); // the hour before it starts counts too
-/** The warmest that the altitudes above can be, for each hour, or null. `low` are the hours of the lowest one. */
-const capsFrom = (low, moves, mm) => low.map((h, i) => (h.temp != null && moves[i]?.by < 0 && wetAt(mm, i) ? Math.max(0, h.temp) : null));
-
-function readHours(raw, metres, moves = null, near = 0, caps = null) {
+function readHours(raw, metres, moves = null, near = 0) {
   const h = raw.hourly;
   return h.time.map((time, i) => {
     const at = (key) => h[key]?.[i] ?? null, move = near > 0 ? moves?.[i] : null, part = move ? move.part * near : 0;
-    const model = at("temperature_2m"), cap = caps?.[i] ?? Infinity, first = move ? move.by * near : 0, capped = model != null && model + first > cap, shift = capped ? cap - model : first, plus = (v) => (v == null ? null : v + shift);
+    const model = at("temperature_2m"), shift = move ? move.by * near : 0, plus = (v) => (v == null ? null : v + shift);
     const temp = plus(model), rh = move?.rh == null || at("relative_humidity_2m") == null ? at("relative_humidity_2m") : at("relative_humidity_2m") + (move.rh - at("relative_humidity_2m")) * part, mm = at("precipitation");
     const split = temp == null || rh == null || mm == null
       ? { tw: null, snowMm: null, rainMm: null, snowCm: null } : splitHour(temp, rh, mm, metres);
     return {
-      time, temp, rh, mm, ...split, model, moved: Boolean(shift), capped, share: split.tw == null ? null : snowShare(split.tw),
+      time, temp, rh, mm, ...split, model, moved: Boolean(shift), share: split.tw == null ? null : snowShare(split.tw),
       phase: split.snowMm == null ? null : phaseOf(split.snowMm, split.rainMm),
       // What would fall in this air, wet or dry.
       kind: split.tw == null ? "snow" : phaseOf(snowShare(split.tw), 1 - snowShare(split.tw)),
@@ -232,8 +223,7 @@ export function build(resort, forecast, season, now, clouds = null, spreads = nu
   const metres = resort.bands.map((b) => b.m);
   const { station } = resort, moves = station && measured ? stationMoves(forecast[0], metres[0], station, measured.hours, measured.newest) : null;
   const near = (m) => Math.max(0, Math.min(1, 1 - (m - metres[0]) / (station.m + REACH - metres[0]))); // all of it at the lowest altitude
-  const read = [readHours(forecast[0], metres[0], moves, moves ? 1 : 0)], caps = moves && capsFrom(read[0], moves, forecast[0].hourly.precipitation);
-  for (let n = 1; n < metres.length; n++) read.push(readHours(forecast[n], metres[n], moves, moves ? near(metres[n]) : 0, caps));
+  const read = resort.bands.map((band, n) => readHours(forecast[n], band.m, moves, moves ? near(band.m) : 0));
   if (moves) keepMelted(read);
   const bands = resort.bands.map((band, n) => {
     const hours = read[n], follows = moves?.some(Boolean) ? near(band.m) : 0; // how much the station says about its temperature, 0 to 1

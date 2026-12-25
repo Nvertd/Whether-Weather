@@ -68,9 +68,9 @@ test("a bar's number belongs to the type that makes up most of it", () => {
 
 test("the lowest altitude follows the station, less with time and height, and rain stays rain under warm air", () => {
   const time = Array.from({ length: 48 }, (_, i) => `2026-12-${25 + Math.floor(i / 24)}T${String(i % 24).padStart(2, "0")}:00`), of = (v) => time.map(() => v);
-  const raw = (temp, mm) => ({ hourly: { time, temperature_2m: of(temp), relative_humidity_2m: of(91), precipitation: of(mm) } });
-  const resort = { bands: [{ m: 760 }, { m: 1210 }, { m: 1400 }], station: { m: 701 } };
-  const view = (readings, mm = 0.1) => build(resort, [raw(6.3, mm), raw(3.4, mm), raw(2.2, mm)], null, "2026-12-25T18:10", null, null, undefined, readings && { hours: readings }).bands.map((b) => b.hours);
+  const raw = (temp) => ({ hourly: { time, temperature_2m: of(temp), relative_humidity_2m: of(91), precipitation: of(2) } });
+  const resort = { bands: [{ m: 760 }, { m: 1210 }, { m: 1400 }], station: { m: 701 } }, forecast = [raw(6.3), raw(3.4), raw(2.2)];
+  const view = (readings) => build(resort, forecast, null, "2026-12-25T18:10", null, null, undefined, readings && { hours: readings }).bands.map((b) => b.hours);
   const plain = view(null), moved = view({ "2026-12-25T17:00": { temp: 0.6, rh: 96 } });
   assert.deepEqual(plain.map((h) => h[17].temp), [6.3, 3.4, 2.2]);
   assert.ok(Math.abs(moved[0][17].temp - 0.2) < 0.05); // the reading, 59 m higher up
@@ -80,9 +80,4 @@ test("the lowest altitude follows the station, less with time and height, and ra
   assert.ok(moved[0][18].temp > moved[0][17].temp && moved[0][40].temp > 3 && moved[0][40].temp < 5);
   assert.equal(moved[0][16].temp, 6.3); // before the first reading
   assert.ok(moved[0][17].snowMm <= moved[1][17].snowMm + 1e-9 && moved[1][17].snowMm <= moved[2][17].snowMm + 1e-9);
-  // Snow and rain cool the air on their way down, so nothing above is warmer than the base then.
-  const wet = view({ "2026-12-25T17:00": { temp: 0.6, rh: 96 } }, 2), below = view({ "2026-12-25T17:00": { temp: -3, rh: 96 } }, 2);
-  assert.ok(wet[1][17].temp === wet[0][17].temp && wet[2][17].temp === wet[0][17].temp && wet[2][17].capped && wet[2][17].snowMm > 1);
-  assert.equal(below[2][17].temp, 0);
-  assert.equal(wet[2][16].temp, 2.2); // no reading yet
 });
