@@ -31,7 +31,8 @@ The release also writes `sw.js` from `tools/sw.js`, a service worker that keeps 
 | `js/resorts.js` | Loads a resort when it opens, and what holds for all that don't say otherwise |
 | `js/list.js` | The short list of all resorts for the search and the map, made by `tools/list.mjs`. `tools/resorts.mjs` has the full one, for the tools and tests |
 | `js/ahead.js` | Loads the likely resorts while one types in the search |
-| `js/sources/` | One file for each kind of source that resorts can name: `jma.js` for stations, `gelandemap.js` and `shigakogen.js` for lifts |
+| `js/sources/` | One file for each kind of source that resorts can name: `jma.js` for stations, `gelandemap.js`, `shigakogen.js` and `hakubavalley.js` for lifts, `hasuike.js` for snow depth |
+| `worker/` | A small Cloudflare Worker that reads what the page can't read itself: [worker/README.md](worker/README.md) |
 | `js/api.js`, `js/net.js` | Requests and the browser cache |
 | `js/about.js` | The words under "How these numbers are made" |
 | `tools/altitudes.py` | Lifts, runs and buildings of a resort with their altitudes, to choose `bands` from |

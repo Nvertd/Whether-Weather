@@ -4,6 +4,8 @@ import { readFileSync } from "node:fs";
 import { STATUS, readLifts, loadLifts } from "../js/lifts.js";
 import { remark } from "../js/sources/gelandemap.js";
 import { RESORTS } from "../tools/resorts.mjs";
+import { statusOf } from "../js/sources/hakubavalley.js";
+import { lifts as tableOf } from "../worker/helper.js";
 
 const happo = RESORTS.find((r) => r.id === "happo-one");
 
@@ -86,4 +88,16 @@ test("remarks in English", () => {
 });
 test("each lift of a resort has its own id", () => {
   for (const r of RESORTS) assert.equal(new Set(r.lifts.list.map((l) => l.id)).size, r.lifts.list.length, r.id);
+});
+
+test("the lifts of Iimori come from the helper, and without it they are unknown", () => {
+  const html = `<p id="y-updateDateLift-230" class="detail_date">\n 2026/12/26 00:08 現在 </p><table id="y-lift-table"><tr><th>リフト名</th></tr><tr class="status_open"><td>いいもり第1高速ペアリフト</td><td>運行中</td><td class="br_none">※上り最終15：00</td>
+</tr><tr class="status_closed"><td>ミルキーフォーリフト</td><td>運休中</td><td class="br_none"></td></tr></table>`;
+  const answer = tableOf(html), resort = RESORTS.find((r) => r.id === "hakuba-goryu"), feed = { enabled: true, fetchedAt: "2026-12-25T15:10:00Z", lifts: { 553: { status: "OPERATING", comment: "" } } };
+  assert.equal(answer.updatedAt, "2026-12-25T15:08:00.000Z");
+  const of = (more) => Object.fromEntries(readLifts(resort, feed, "", more).lifts.map((l) => [l.id, l])), now = { ...answer, updatedAt: new Date().toISOString() }, live = of(now);
+  assert.deepEqual([live[553], live["iimori-1"], live.milky, live.cosmo].map((l) => l.status), ["OPERATING", "OPERATING", "SUSPENDED", "UNKNOWN"]);
+  assert.equal(live["iimori-1"].comment, "Last ride up 15:00");
+  for (const none of [null, { error: "x" }, { ...answer, updatedAt: "2026-12-20T00:00:00Z" }]) assert.equal(of(none)["iimori-1"].status, "UNKNOWN");
+  assert.deepEqual(["運行準備中", "減速運行中", "一時運休", "営業時間外", "運行中", "?"].map(statusOf), ["STANDBY", "OPERATION_SLOWED", "OPERATION_TEMPORARILY_SUSPENDED", "TODAY_CLOSED", "OPERATING", "UNKNOWN"]);
 });

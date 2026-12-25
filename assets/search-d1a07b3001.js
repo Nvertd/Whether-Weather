@@ -1,11 +1,12 @@
 // The page that finds a resort. It covers the rest of the page while it is open.
-import { t } from "./lang-fd9ff0ddb3.js";
-import { RESORTS } from "./resorts-84e4b593eb.js";
-import { placeWords } from "./places-abb8d613ea.js";
-import { SOON } from "./soon-b59ec3774b.js";
-import { areaOf, findResorts, markMatches, oneArea, shared } from "./areas-e61bd74107.js";
-import { icon } from "./icons-18a56623e7.js";
+import { t } from "./lang-d6b02be5de.js";
+import { RESORTS } from "./resorts-15873950f3.js";
+import { placeWords } from "./places-10f60a1135.js";
+import { SOON } from "./soon-2f6a6ece97.js";
+import { areaOf, findResorts, markMatches, oneArea, shared } from "./areas-666574981a.js";
+import { icon } from "./icons-def6b54d62.js";
 import { pane } from "./pane-46d902dbb2.js";
+import { loadAhead } from "./ahead-71372f73fa.js";
 
 const KEY = "weather:pins"; // the English names of the pinned resorts, first pinned first
 const readPins = () => { try { return JSON.parse(localStorage.getItem(KEY)) ?? []; } catch { return []; } };
@@ -19,13 +20,13 @@ export function startSearch(box, choose) {
   let map = null; // comes the first time that the page opens, because its coasts are a large file
   const getMap = async () => {
     try {
-      const { startMap } = await import("./worldmap-12f13c786e.js");
+      const { startMap } = await import("./worldmap-11888c2a0b.js");
       map ??= startMap(box.querySelector(".worldmap"), all);
       list();
     } catch (error) { console.warn(error); } // the list works without it
   };
   const input = box.querySelector("input"), found = box.querySelector(".found");
-  const all = [...RESORTS, ...SOON];
+  const all = [...RESORTS, ...SOON], single = all.map((r) => ({ ...r, linked: null })); // `single`: without those that only come along because they are linked
   const names = (name, place, more = "") => { const [a, b] = markMatches(input.value, name, place); return `<span><b>${a}</b><small>${b}${more}</small></span>`; };
   let pins = readPins();
   /** A resort's row. `next` is the row below it: a link joins the two when one can ski between them. */
@@ -42,6 +43,7 @@ export function startSearch(box, choose) {
     write(hits);
     const area = asked && oneArea(hits, all);
     map?.show(area || hits, asked, hits);
+    loadAhead(asked ? findResorts(input.value, single).filter((r) => r.id).map((r) => r.id) : []);
   }
   /** Writes the list. The pinned resorts stand above it, but not above the results of a search. */
   function write(hits) {
@@ -93,7 +95,7 @@ export function startSearch(box, choose) {
       open[on ? "add" : "delete"](area.dataset.area);
       return;
     }
-    if (pick) choose(pick.dataset.resort); else if (e.target.closest("[data-back]")) choose();
+    if (pick) choose(pick.dataset.resort); else if (e.target.closest("[data-back]")) { loadAhead([]); choose(); }
   });
   addEventListener("keydown", (e) => { if (e.key === "Escape" && !box.hidden) choose(); });
   return { /** `back`: there is a resort to go back to. */ open(back) { box.querySelector("[data-back]").hidden = !back; input.value = ""; box.classList.remove("typing"); pins = readPins(); list(); if (fine.matches) input.focus({ preventScroll: true }); /* on a phone the keyboard would cover the map */ if (!map) getMap(); } };

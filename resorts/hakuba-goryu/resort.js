@@ -23,12 +23,12 @@ export default {
 
   view3d: { turn: 79, tilt: 10, wind: { east: 90, south: 908, altitude: 1184, size: 0.5 } },
   pictures: { dark: "resorts/hakuba-goryu/dark.webp", light: "resorts/hakuba-goryu/light.webp" }, // of the shared mountain, with the areas of the others gray
-  report: "https://www.hakubaescal.com/winter-en/",
-  cams: "https://www.hakubaescal.com/winter-en/live/",
+  report: "https://www.hakubagoryu.jp/en/?season=winter",
+  cams: "https://www.hakubagoryu.jp/en/live-camera/",
   // Lengths: surfsnow.jp/guide/htm/r0041gc1.htm. How the cable holds the chairs: skiresort.com. The feed has one entry for Alps 2 and 4, several for the Toomi Sky Four by time of day,
-  // and none for the lifts of Iimori, which show on the resort's own page only.
+  // and none for the lifts of Iimori: `helper` reads those from `page`, where they are `written` like this.
   lifts: {
-    source: "gelandemap", area: 230, page: "https://www.hakubavalley.com/en/weather_en/detail_goryu_en/",
+    source: "gelandemap", area: 230, helper: "goryu", page: "https://www.hakubavalley.com/en/weather_en/detail_goryu_en/",
     list: [
       { id: 553, name: "Goryu Telecabine", type: "gondola", seats: 8, grip: "detachable", length: 2013 },
       { id: 554, name: "Toomi Sky Four", type: "chair", seats: 4, grip: "detachable", length: 913, entries: [554, 840, 839] },
@@ -38,10 +38,10 @@ export default {
       { id: "alps-2", name: "Alps 2", type: "chair", seats: 2, grip: "fixed", length: 574, entries: [558] },
       { id: "alps-4", name: "Alps 4", type: "chair", seats: 2, grip: "fixed", length: 740, entries: [558] },
       { id: 559, name: "Alps 3", type: "chair", seats: 2, grip: "fixed", length: 672 },
-      { id: "iimori-1", name: "Iimori 1", type: "chair", seats: 2, grip: "detachable", length: 537, without: { comment: "Its status is only on the resort’s own page" } },
-      { id: "iimori-6", name: "Iimori 6", type: "chair", seats: 2, grip: "fixed", length: 648, without: { comment: "Its status is only on the resort’s own page" } },
-      { id: "milky", name: "Milky Four", type: "chair", seats: 4, grip: "fixed", length: 521, without: { comment: "Its status is only on the resort’s own page" } },
-      { id: "cosmo", name: "Cosmo Four", type: "chair", seats: 4, grip: "detachable", length: 934, without: { comment: "Its status is only on the resort’s own page" } },
+      { id: "iimori-1", name: "Iimori 1", type: "chair", seats: 2, grip: "detachable", length: 537, written: "いいもり第1高速ペアリフト", without: { comment: "Its status is only on the resort’s own page" } },
+      { id: "iimori-6", name: "Iimori 6", type: "chair", seats: 2, grip: "fixed", length: 648, written: "いいもり第6ペアリフト", without: { comment: "Its status is only on the resort’s own page" } },
+      { id: "milky", name: "Milky Four", type: "chair", seats: 4, grip: "fixed", length: 521, written: "ミルキーフォーリフト", without: { comment: "Its status is only on the resort’s own page" } },
+      { id: "cosmo", name: "Cosmo Four", type: "chair", seats: 4, grip: "detachable", length: 934, written: "LAND ROVER コスモフォーリフト", without: { comment: "Its status is only on the resort’s own page" } },
     ],
   },
   station: { source: "jma", id: "48141", archive: "a0396", name: "Hakuba village", word: "village", m: 701 },

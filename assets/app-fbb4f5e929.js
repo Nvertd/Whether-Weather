@@ -1,25 +1,24 @@
-import "./taps-22ce17e157.js"; // first, so that it sees a click before the others
 import { pane } from "./pane-46d902dbb2.js";
-import { t, lang, gap as space, both, dateWords, shortDay as shortDate, setLanguage, LANGUAGES, CODES } from "./lang-fd9ff0ddb3.js";
-import { placeWords } from "./places-abb8d613ea.js";
-import { RESORTS } from "./resorts-84e4b593eb.js";
-import { loadForecast, loadSeason, loadSpread, loadRecorded, addDays } from "./api-3e768d0b31.js";
-import { CHANGES } from "./changes-c8a5671c43.js";
+import { t, lang, gap as space, both, dateWords, shortDay as shortDate, setLanguage, LANGUAGES, CODES } from "./lang-d6b02be5de.js";
+import { placeWords } from "./places-10f60a1135.js";
+import { RESORTS, openResort } from "./resorts-15873950f3.js";
+import { loadForecast, loadSeason, loadSpread, loadRecorded, loadSnow, snowPlace, addDays } from "./api-4c6660559a.js";
+import { CHANGES } from "./changes-a2fd8b07ef.js";
 import { localTime, momentOf as momentIn, offsetName, sameClock, zoneCode } from "./zones-0a0b4f3398.js";
-import { build, recordedHour, snowAt, amounts, mainType, parts, allParts, steps, DAY_ENDS } from "./model-8ba424670c.js";
-import { reachAt } from "./temperature-016e3312ae.js";
-import { icon, sky, notHere } from "./icons-18a56623e7.js";
-import { startSearch } from "./search-4ebd3eb153.js";
+import { build, recordedHour, snowAt, amounts, mainType, parts, allParts, steps, DAY_ENDS } from "./model-80ffb0b9e5.js";
+import { reachAt } from "./temperature-d50fe30730.js";
+import { icon, sky, notHere } from "./icons-def6b54d62.js";
+import { startSearch } from "./search-d1a07b3001.js";
 import { load as loadPacked } from "./pack-a146277cbe.js";
-import { about } from "./about-73acc061c9.js";
-import { keepFiles } from "./saving-ab4c956d64.js";
-import { tempColor, windColor, tempInk, windInk, UV } from "./scales-0d94b35275.js";
-import { CHOICES, units, setUnit, unit, deg, metres, roughly, roughNumber, far, farNumber, farUnit, windNumber, snowAmount, rainAmount, snowNumber, rainNumber, depthIn, deep, clock, hourName } from "./units-ff9d364d29.js";
+import { about } from "./about-ba18792f79.js";
+import { keepFiles } from "./saving-775796dae0.js";
+import { tempColor, windColor, tempInk, windInk, UV } from "./scales-eff65fd445.js";
+import { CHOICES, units, setUnit, unit, deg, metres, roughly, roughNumber, far, farNumber, farUnit, windNumber, snowAmount, rainAmount, snowNumber, rainNumber, depthIn, deep, clock, hourName } from "./units-4e013b5a30.js";
 import { moonEvents, moonHeight, moonPhase, sunAt, sunPath } from "./moon-492f299088.js";
-import { loadLifts, unknownLifts, sourceOf } from "./lifts-c27cc565dc.js";
-import { liftPanel, liftCard, liftTag, liftTimes, showing, LIFT_COLORS } from "./liftview-0bec33eb91.js";
+import { loadLifts, unknownLifts, sourceOf } from "./lifts-1dd4a8afdb.js";
+import { liftPanel, liftCard, liftTag, liftTimes, showing, LIFT_COLORS } from "./liftview-dcdc5b81ee.js";
 import { wheelSideways } from "./wheel-b3f22357da.js";
-import { ring, skyCircle, moonFace, phaseName, rainBars, typeBar, typeNumber, typeUnit, fallWords, depthChart } from "./gfx-97a1ec4d07.js";
+import { ring, skyCircle, moonFace, phaseName, rainBars, typeBar, typeNumber, typeUnit, fallWords, depthChart } from "./gfx-357ccd3c54.js";
 
 const LOOK_BACK = 4; // hours before now that today opens on
 const HOURLY = 3; // days from today that show every hour
@@ -27,8 +26,8 @@ const $ = (id) => document.getElementById(id);
 const read = (key) => { try { return localStorage.getItem(`weather:${key}`); } catch { return null; } };
 const save = (key, value) => { try { localStorage.setItem(`weather:${key}`, value); } catch { /* private window */ } };
 
-let last = read("last"); // the resort that the person opened last
-const resort = RESORTS.find((r) => r.id === last) ?? RESORTS[0];
+let last = read("last") ?? window.picked; // the resort that the person opened last. `picked`: just now, in js/start.js
+const resort = await openResort((RESORTS.find((r) => r.id === last) ?? RESORTS[0]).id);
 const bandAt = (m) => resort.bands.findIndex((b) => b.m === m);
 const state = {
   hour: null, // the time that the slider shows, or null for now
@@ -39,6 +38,7 @@ const state = {
   shut: new Set(), // the tables of hours that show only the icons of their rows
   scroll: null, // how far the table of hours is scrolled
   view: null, station: null, // the recorded hours, once they are in
+  snow: null, // the depth measured nearer to the resort than at the station
   spread: null, // how far apart the runs of the ensemble are
   waiting: true, // for both
   at: 0, stale: false,
@@ -211,7 +211,7 @@ const rightNow = () => clock(localTime(undefined));
 const nearestHour = () => Math.round(Date.now() / 36e5);
 let hourOfNow = nearestHour(), loadedAt = Date.now(); // the station has a new reading every 10 minutes
 setInterval(() => {
-  if (document.visibilityState !== "visible" || !state.view) return;
+  if (document.visibilityState !== "visible" || !state.view || state.searching) return;
   if (hourOfNow !== nearestHour() || Date.now() - loadedAt > 15 * 60e3) { hourOfNow = nearestHour(); load(); } // now is at the next hour, so everything moves along
   if (!state.hour) sayWhen(Date.now(), t("Now, {time}", { time: rightNow() }));
 }, 1000);
@@ -335,8 +335,15 @@ function liftList() {
   const now = localTime(resort.timezone);
   return list.map((l) => showing(l, now, l.updatedAt && localTime(resort.timezone, new Date(l.updatedAt))));
 }
+let near = []; // the linked resorts, once their areas have been in color
+/** Loads the linked resorts when their areas are in color. */
+async function meetNeighbors() {
+  if (!resort.linked || !visible.linked || near.length) return;
+  near = (await Promise.all(RESORTS.filter((r) => r.linked === resort.linked && r.id !== resort.id).map((r) => openResort(r.id)))).filter((r) => r.lifts);
+  drawLifts();
+}
 /** The linked resorts whose lifts show too: those on the same mountain, while their areas are in color. */
-const neighbors = () => (resort.linked && visible.linked ? RESORTS.filter((r) => r.linked === resort.linked && r.id !== resort.id && r.lifts) : []);
+const neighbors = () => (visible.linked ? near : []);
 function drawLifts() {
   if (!resort.lifts) { liftBox.innerHTML = `<h2>${t("Lift status")}</h2>${notHere("lift")}`; return; }
   const list = liftList(), focus = document.activeElement?.closest?.("[data-lift]"), where = focus?.closest(".lifts, .ltags, .liftcard");
@@ -362,6 +369,7 @@ async function syncLifts() {
     lifts.error = error;
     if (lifts.data && Date.now() - Date.parse(lifts.data.syncedAt) > KEEP) lifts.data = null;
   }
+  await meetNeighbors().catch((error) => console.warn(error)); // the next sync tries again
   await Promise.all(neighbors().map(async (r) => { lifts.others.set(r.id, await loadLifts(r).then((d) => d.lifts, () => null)); }));
   lifts.busy = false;
   drawLifts();
@@ -432,17 +440,24 @@ function fillMountain() {
   blows.hidden = !wind;
   if (wind) blows.innerHTML = `${t("Wind")} ${windChip(h.wind)} ${unit("wind")}`;
   blows.dataset.tip = NOTES.Wind;
-  const m = state.station?.latest;
-  const depth = m && { place: resort.station.name, height: metres(resort.station.m), time: zoned(momentOf(m.time), clock(hereAt(momentOf(m.time)))), depth: snowAmount(m.depth) };
   mountain.querySelector(".about").innerHTML = [
     at === nowIndex && tempFrom(bands[state.band]),
     { cls: "aboutfog", words: `${t("<b>Fog:</b> a full bar is 100%.")}${space}${NOTES.Fog}` }, // not on phones, which show no bar
     t("<b>Sun:</b> the dotted line is its way across the sky that day."),
     resort.lifts && t("<b>Lifts:</b> the colors show their status right now, whatever hour you choose. Gray means unknown."),
     t("<b>Slider:</b> changes the hour for everything on this page."),
-    [m && t("<b>Snow depth measured</b> in {place} ({height}) at {time}: <b>{depth}</b>.", depth), resort.report && t("See also the {link}.", { link: `<a href="${resort.report}">${t("resort’s own report")}</a>` })].filter(Boolean).join(space),
+    [measuredDepth(), resort.report && t("See also the {link}.", { link: `<a href="${resort.report}">${t("resort’s own report")}</a>` })].filter(Boolean).join(space),
   ].filter(Boolean).map((it) => (it.cls ? `<p class="${it.cls}">${it.words}</p>` : `<p>${it}</p>`)).join("");
   model?.update({ line, freezing, wind, sky: skyAt(at === nowIndex ? null : h.ms) });
+}
+/** The snow depth that someone or something measured nearest to the resort. */
+function measuredDepth() {
+  const near = state.snow, m = near ?? state.station?.latest;
+  if (!m) return "";
+  const at = momentOf(m.time), here = hereAt(at), values = { time: zoned(at, clock(here)), depth: snowAmount(m.depth) };
+  if (!near) return t("<b>Snow depth measured</b> in {place} ({height}) at {time}: <b>{depth}</b>.", { ...values, place: resort.station.name, height: metres(resort.station.m) });
+  const words = t("<b>Snow depth measured</b> by the {center} in Hasuike ({height}), {day}, {time}: <b>{depth}</b>.", { ...values, center: `<a href="${snowPlace(resort).link}">${t("visitor center")}</a>`, height: metres(snowPlace(resort).m), day: fmt(here.slice(0, 10), { weekday: "short", day: "numeric", month: "short" }) });
+  return near.new3 == null || near.new7 == null ? words : words + space + t("New snow there: {few} in 3 days, {week} in 7 days.", { few: snowAmount(near.new3), week: snowAmount(near.new7) });
 }
 /** What this browser is, in short, for the note that 3D couldn't start. */
 function browserFacts() {
@@ -479,7 +494,7 @@ async function startModel() {
     const file = loadPacked(resort.model); // at the same time as the program
     file.catch(() => {}); // startMountain tells
     import("./three-60d70deb82.js"); // mountain.js asks for it, but only once it is here itself
-    const { startMountain } = await import("./mountain-4c3dce9df9.js");
+    const { startMountain } = await import("./mountain-6f20583d07.js");
     await file.catch(() => {});
     await Promise.race([forecastShown, new Promise((go) => setTimeout(go, 4000))]); // building takes a slow phone a second, and the numbers come first
     return startMountain(scene, resort, file, { step: say, plain });
@@ -733,7 +748,7 @@ async function camsAhead() {
   if (navigator.connection?.saveData) return; // then only when they are asked for
   await Promise.all([forecastShown, modelDone]);
   try {
-    const { camsTab } = await import("./cams-2b0da6653b.js");
+    const { camsTab } = await import("./cams-ce56b37a59.js");
     cams ??= camsTab(resort, zoned);
     cams.ahead();
   } catch (error) { console.warn(error); } // opening the tab tries again
@@ -742,7 +757,7 @@ async function showCams() {
   if (cams) return cams.show($("app"));
   $("app").innerHTML = `<p class="notice">${t("Loading the cameras…")}</p>`;
   try {
-    const { camsTab } = await import("./cams-2b0da6653b.js");
+    const { camsTab } = await import("./cams-ce56b37a59.js");
     cams ??= camsTab(resort, zoned);
   } catch { $("app").innerHTML = `<p class="notice bad">${t("The cameras didn’t load. Reload the page to try again.")}</p>`; return; }
   if (state.tab === "cams" && !state.searching) cams.show($("app"));
@@ -1117,6 +1132,7 @@ document.addEventListener("scroll", hideTip, { capture: true, passive: true });
 
 /* ---- Loading ---- */
 let loading = false;
+const EVERY = 10 * 60e3; // ms between looks for new weather
 async function load(force = false) {
   if (loading) return;
   loading = true;
@@ -1126,6 +1142,7 @@ async function load(force = false) {
   // The season and the station may fail on their own; the forecast still shows.
   const quiet = (promise) => promise.catch((error) => { console.warn(error); return null; });
   const season = quiet(loadSeason(resort)), station = quiet(loadRecorded(resort)), spread = quiet(loadSpread(resort));
+  quiet(loadSnow(resort)).then((found) => { if (found) { state.snow = found; if (state.view) draw(); } }); // only a line in a note waits for it, so nothing else does
   try {
     const forecast = await loadForecast(resort, { force });
     const show = (past) => {
@@ -1243,16 +1260,16 @@ function showSearch(on) {
   draw();
   pane().scrollTop = place;
   $("resort").focus({ preventScroll: true });
+  if (Date.now() - loadedAt > EVERY) load(); // nothing loads while the page of resorts is open
 }
 $("resort").addEventListener("click", () => {
   try { history.pushState({ resorts: true }, "", "#resorts"); } catch { /* not allowed in some previews */ }
   showSearch(true);
 });
 addEventListener("popstate", () => { if (other) location.reload(); else showSearch(Boolean(history.state?.resorts)); });
-// The first visit starts on the page of resorts, which then stays behind the picked resort for the browser's back button. Later visits start on the last resort.
-const landing = location.hash === "#resorts" || (!last && state.tab !== "cams");
-if (!(landing && history.state?.resorts)) try { history.replaceState(landing ? { resorts: true, first: true } : null, "", location.pathname + location.search); } catch { /* not allowed in some previews */ }
-if (landing) showSearch(true); else document.documentElement.classList.remove("first");
+// Loading on the page of resorts is up to js/start.js.
+if (history.state?.resorts) try { history.replaceState(null, "", location.pathname + location.search); } catch { /* not allowed in some previews */ }
+document.documentElement.classList.remove("first");
 
 $("refresh").addEventListener("click", () => load(true));
 $("theme").addEventListener("click", () => {
@@ -1386,7 +1403,7 @@ $("app").addEventListener("click", (event) => {
     toggleDay(day.dataset.day);
   }
 });
-const wake = () => { if (document.visibilityState === "visible") load(); };
+const wake = () => { if (document.visibilityState === "visible" && !state.searching) load(); };
 document.addEventListener("visibilitychange", wake);
 /** Coming back with the browser's back button can bring the page from memory. It then starts over like a new visit. */
 addEventListener("pageshow", (event) => {
@@ -1399,7 +1416,7 @@ addEventListener("pageshow", (event) => {
   if (!state.view) return;
   if (state.tab === "now" && !state.searching) { showHour(0); model?.follow(); } else draw();
 });
-setInterval(wake, 10 * 60e3);
+setInterval(wake, EVERY);
 showTab(state.tab);
 load();
 if (state.tab === "now" && !state.searching) { // the 3D view starts while the forecast is on its way
