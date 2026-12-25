@@ -1,37 +1,38 @@
 import "./taps-22ce17e157.js"; // first, so that it sees a click before the others
 import { pane } from "./pane-46d902dbb2.js";
-import { RESORTS } from "./resorts-0c72e7d3f5.js";
+import { RESORTS } from "./resorts-f0a3ff31d4.js";
 import { loadForecast, loadSeason, loadSpread, loadRecorded, addDays } from "./api-fde76ae5bd.js";
-import { CHANGES } from "./changes-7b63c37040.js";
+import { CHANGES } from "./changes-0b2232b02a.js";
 import { localTime, momentOf as momentIn, offsetName, sameClock, zoneCode } from "./zones-0a0b4f3398.js";
 import { build, recordedHour, snowAt, amounts, mainType, parts, allParts, steps, DAY_ENDS } from "./model-a14d9d17c4.js";
 import { reachAt } from "./temperature-6f4a04eed0.js";
-import { icon, sky } from "./icons-977e50d492.js";
-import { startSearch } from "./search-c3404c20e3.js";
+import { icon, sky } from "./icons-368f9561d5.js";
+import { startSearch } from "./search-a683a8134d.js";
 import { load as loadPacked } from "./pack-a146277cbe.js";
 import { keepFiles } from "./saving-ab4c956d64.js";
 import { tempColor, windColor, tempInk, windInk, UV } from "./scales-b1f601e718.js";
 import { CHOICES, units, setUnit, unit, deg, metres, roughly, roughNumber, far, farNumber, farUnit, windNumber, snowAmount, rainAmount, snowNumber, rainNumber, depthIn, deep, clock, hourName } from "./units-1275b4359a.js";
 import { moonEvents, moonHeight, moonPhase, sunAt, sunPath } from "./moon-492f299088.js";
 import { loadLifts, LIFTS, LIFT_PAGE } from "./lifts-79c71b9d5a.js";
-import { liftPanel, liftCard, liftTag, liftTimes, showing, LIFT_COLORS } from "./liftview-8769c2de67.js";
+import { liftPanel, liftCard, liftTag, liftTimes, showing, LIFT_COLORS } from "./liftview-4b9bc9a907.js";
 import { wheelSideways } from "./wheel-b3f22357da.js";
 import { ring, skyCircle, moonFace, phaseName, rainBars, typeBar, typeNumber, typeUnit, fallWords, depthChart } from "./gfx-298568a584.js";
 
-const resort = RESORTS[0];
 const LOOK_BACK = 4; // hours before now that today opens on
 const HOURLY = 3; // days from today that show every hour
 const $ = (id) => document.getElementById(id);
 const read = (key) => { try { return localStorage.getItem(`weather:${key}`); } catch { return null; } };
 const save = (key, value) => { try { localStorage.setItem(`weather:${key}`, value); } catch { /* private window */ } };
 
+let last = read("last"); // the resort that the person opened last
+const resort = RESORTS.find((r) => r.id === last) ?? RESORTS[0];
 const bandAt = (m) => resort.bands.findIndex((b) => b.m === m);
 for (const old of ["span", `${resort.id}:band`]) try { localStorage.removeItem(`weather:${old}`); } catch { /* private window */ } // up to version 59 these were kept
 const state = {
   hour: null, // the time that the slider shows, or null for now
   band: bandAt(resort.main), // each visit starts there
   open: null, // the date of the day that is unfolded
-  tab: ["forecast", "cams"].find((t) => location.hash === `#${t}`) ?? "now",
+  tab: location.hash === "#cams" ? "cams" : "now", // each visit starts there, except from the link in js/cams.js
   searching: false, // the page of resorts is open
   shut: new Set(), // the tables of hours that show only the icons of their rows
   scroll: null, // how far the table of hours is scrolled
@@ -696,7 +697,7 @@ async function camsAhead() {
   if (navigator.connection?.saveData) return; // then only when they are asked for
   await Promise.all([forecastShown, modelDone]);
   try {
-    const { camsTab } = await import("./cams-a78024f54b.js");
+    const { camsTab } = await import("./cams-00aa780f58.js");
     cams ??= camsTab(resort, zoned);
     cams.ahead();
   } catch (error) { console.warn(error); } // opening the tab tries again
@@ -705,7 +706,7 @@ async function showCams() {
   if (cams) return cams.show($("app"));
   $("app").innerHTML = '<p class="notice">Loading the cameras…</p>';
   try {
-    const { camsTab } = await import("./cams-a78024f54b.js");
+    const { camsTab } = await import("./cams-00aa780f58.js");
     cams ??= camsTab(resort, zoned);
   } catch { $("app").innerHTML = '<p class="notice bad">The cameras didn’t load. Reload the page to try again.</p>'; return; }
   if (state.tab === "cams" && !state.searching) cams.show($("app"));
@@ -1112,17 +1113,20 @@ sheet.addEventListener("click", (event) => {
 let place = 0; // how far the weather was scrolled
 const search = startSearch($("search"), (id) => {
   // With more than one resort, a new `id` has to load that resort here.
-  if (history.state?.resorts) { history.back(); return; }
-  try { history.replaceState(null, "", location.pathname + location.search); } catch { /* not allowed in some previews */ }
+  if (!id && !last) return; // the first visit has no resort to go back to
+  if (id) save("last", last = id);
+  if (history.state?.resorts && !history.state.first) { history.back(); return; }
+  try { history[history.state?.first ? "pushState" : "replaceState"](null, "", location.pathname + location.search); } catch { /* not allowed in some previews */ }
   showSearch(false);
 });
 function showSearch(on) {
   if (on === state.searching) return;
   if (on) { keepScrolls(); place = pane().scrollTop; hideTip(); }
   state.searching = on;
+  document.documentElement.classList.remove("first");
   $("search").hidden = !on;
   $("page").hidden = on;
-  if (on) { pane().scrollTop = 0; search.open(); return; }
+  if (on) { pane().scrollTop = 0; search.open(Boolean(last)); return; }
   $("hours")?.remove(); // its place is already kept
   draw();
   pane().scrollTop = place;
@@ -1133,7 +1137,10 @@ $("resort").addEventListener("click", () => {
   showSearch(true);
 });
 addEventListener("popstate", () => showSearch(Boolean(history.state?.resorts)));
-if (location.hash === "#resorts") showSearch(true);
+// The first visit starts on the page of resorts, which then stays behind the picked resort for the browser's back button. Later visits start on the last resort.
+const landing = location.hash === "#resorts" || (!last && state.tab !== "cams");
+if (!(landing && history.state?.resorts)) try { history.replaceState(landing ? { resorts: true, first: true } : null, "", location.pathname + location.search); } catch { /* not allowed in some previews */ }
+if (landing) showSearch(true); else document.documentElement.classList.remove("first");
 
 $("refresh").addEventListener("click", () => load(true));
 $("theme").addEventListener("click", () => {
@@ -1154,7 +1161,6 @@ $("tabs").addEventListener("click", (event) => {
 function chooseTab(name) {
   if (name === state.tab) return placeTabs(TABS.indexOf(name));
   showTab(name);
-  try { history.replaceState(null, "", `#${state.tab}`); } catch { /* not allowed in some previews */ }
 }
 const swipe = { id: null, moved: false, done: false }; // `done` tells the click that follows a swipe apart from a real one
 $("tabs").addEventListener("pointerdown", (e) => {
@@ -1276,6 +1282,7 @@ addEventListener("pageshow", (event) => {
   state.hour = null;
   span = SPAN;
   unfold(false);
+  if (state.tab !== "now") showTab("now");
   if (!state.view) return;
   if (state.tab === "now" && !state.searching) { showHour(0); model?.follow(); } else draw();
 });

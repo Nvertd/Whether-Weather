@@ -4,23 +4,31 @@ import { AREAS } from "./resorts.js";
 /** Lower case, without accents, hyphens and spaces, so that "happoone" and "Happo-One" are the same. */
 const plain = (text) => text.normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 const wordsOf = (query) => query.split(/\s+/).map(plain).filter(Boolean);
-/** How well a text holds all the words: 2 when each one starts a word of it, 1 when it only holds them, 0 when it doesn't. */
+/** How well a text holds all the words. `how`: 2 when each one starts a word of it, 1 when it only holds them, 0 when it doesn't. `at`: how many letters stand before the match. */
 function fit(words, text) {
   const parts = text.split(/[^\p{L}\p{M}\p{N}]+/u).map(plain), all = parts.join("");
-  if (!words.every((w) => all.includes(w))) return 0;
-  return words.every((w) => parts.some((_, i) => parts.slice(i).join("").startsWith(w))) ? 2 : 1;
+  if (!words.every((w) => all.includes(w))) return { how: 0, at: 0 };
+  const starts = parts.map((_, i) => parts.slice(0, i).join("").length), at = words.map((w) => starts.find((s) => all.startsWith(w, s)));
+  return at.includes(undefined) ? { how: 1, at: Math.min(...words.map((w) => all.indexOf(w))) } : { how: 2, at: Math.min(...at) };
 }
 /** The resorts that hold every word of the query in their name, place, area or other names. The best come first: by the area's name,
-    then where the words start a word (in the name, then elsewhere), then where they are only inside of one. Equal ones keep their order. */
+    then where the words start a word (in the name, then elsewhere), then where they are only inside of one. Among those, the match that
+    is nearer to the front of the name comes first, also between the resorts of one area. Equal ones keep their order. */
 export function findResorts(query, list) {
   const words = wordsOf(query);
   if (!words.length) return list;
   const rank = (r) => {
-    const area = r.area ? fit(words, r.area) * 2 || fit(words, `${r.area} ${AREAS[r.area] ?? ""}`) : 0, name = fit(words, r.name);
-    const rest = fit(words, `${r.name} ${r.place} ${r.also ?? ""} ${r.area ?? ""} ${AREAS[r.area] ?? ""}`);
-    return area ? 4 - area : name === 2 ? 4 : rest === 2 ? 5 : name ? 6 : rest ? 7 : null; // 4: the area's name starts with it, 2: it holds it, or its other names start with it
+    const area = r.area ? fit(words, r.area) : { how: 0 }, called = r.area && !area.how ? fit(words, `${r.area} ${AREAS[r.area] ?? ""}`) : { how: 0 };
+    const name = fit(words, r.name), rest = fit(words, `${r.name} ${r.place} ${r.also ?? ""} ${r.area ?? ""} ${AREAS[r.area] ?? ""}`);
+    if (!rest.how) return null;
+    const part = r.place.split(", ").findIndex((p) => fit(words, p).how); // the town comes before the prefecture
+    const inside = [name.how ? 2 - name.how : 2, name.at]; // the order in the area
+    if (area.how) return [2 - area.how, area.at, ...inside];
+    if (called.how) return [4 - called.how, called.at, ...inside];
+    return name.how === 2 ? [4, name.at] : rest.how === 2 ? [5, part < 0 ? 9 : part] : name.how ? [6, name.at] : [7, part < 0 ? 9 : part];
   };
-  return list.map((r) => [rank(r), r]).filter(([n]) => n != null).sort((a, b) => a[0] - b[0]).map(([, r]) => r);
+  const before = (a, b) => { const i = a.findIndex((v, n) => v !== b[n]); return i < 0 ? 0 : a[i] - b[i]; };
+  return list.map((r) => [rank(r), r]).filter(([n]) => n).sort((a, b) => before(a[0], b[0])).map(([, r]) => r);
 }
 /** The texts with the letters that a query matches in <mark>. A word is only marked in the first text that holds it, at the start of a word if it can. */
 export function markMatches(query, ...texts) {

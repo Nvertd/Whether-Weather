@@ -21,6 +21,13 @@ test("areas come first, then words that start with the search, then the rest", (
   assert.deepEqual(names("iwa", list), ["Two", "One", "Big Iwatake", "Three", "Moiwa"]);
   assert.equal(names("kogen").indexOf("Giant") < names("kogen").indexOf("Akakura Kanko"), true); // Shiga Kogen before Myoko, which is only also called Myoko Kogen
 });
+test("a match nearer to the front comes first", () => {
+  const areas = [...new Set(findResorts("shig", SOON).map((r) => r.area))];
+  assert.deepEqual(areas.slice(0, 2), ["Shiga Kogen", "Kita-Shiga"]);
+  const list = [{ name: "Oze Iwa", place: "A" }, { name: "Iwa", place: "A" }, { name: "Kamoiwa", place: "A" }, { name: "Moiwa", place: "A" }];
+  assert.deepEqual(names("iwa", list), ["Iwa", "Oze Iwa", "Moiwa", "Kamoiwa"]);
+  assert.equal(findResorts("hakuba", [...RESORTS, ...SOON])[0].name, "Hakuba Cortina"); // in its area, the names with the match first
+});
 test("the matching letters are marked", () => {
   assert.deepEqual(markMatches("happoone", "Happo One", "Hakuba, Nagano"), ["<mark>Happo One</mark>", "Hakuba, Nagano"]);
   assert.deepEqual(markMatches("nag hak", "Hakuba Goryu", "Hakuba, Nagano"), ["<mark>Hak</mark>uba Goryu", "Hakuba, <mark>Nag</mark>ano"]);

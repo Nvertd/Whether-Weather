@@ -7,7 +7,7 @@ import { nameFor } from "./areas.js";
 const north = (lat) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
 /** Where a [latitude, longitude] is on the map, in its own units. */
 export const onMap = ([lat, lon]) => [((lon + 180) / 360) * SIZE, ((north(TOP) - north(lat)) / (2 * Math.PI)) * SIZE];
-const HIGH = onMap([BOTTOM, 0])[1], NOTCH = 2.5, ROW = 25, CLOSE = 200, NEAREST = 4.5 * NOTCH ** 2, FANS = (NEAREST / NOTCH) * 0.99; // px for each unit when fully zoomed in, and from where on marks fan out
+const HIGH = onMap([BOTTOM, 0])[1], NOTCH = 2.5, ROW = 25, CLOSE = 200, SIDE = 170, NEAREST = 4.5 * NOTCH ** 2, FANS = (NEAREST / NOTCH) * 0.99; // px for each unit when fully zoomed in, and from where on marks fan out
 
 const CREDIT = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, <a href="https://openskimap.org/">OpenSkiMap</a>';
 
@@ -24,6 +24,16 @@ export function groups(points, gap) {
   }
   for (const g of all) for (const k of ["x", "y"]) g[k] = g.members.reduce((sum, p) => sum + p[k], 0) / g.members.length;
   return all;
+}
+/** The same, but an area counts as one point, so that all its resorts are in one group. The points are { r, x, y }. */
+export function byArea(points, gap) {
+  const units = new Map();
+  for (const p of points) { const key = p.r.area ?? p; units.set(key, [...(units.get(key) ?? []), p]); }
+  const mean = (some, k) => some.reduce((sum, p) => sum + p[k], 0) / some.length;
+  return groups([...units.values()].map((some) => ({ some, x: mean(some, "x"), y: mean(some, "y") })), gap).map((g) => {
+    const members = g.members.flatMap((u) => u.some);
+    return { members, x: mean(members, "x"), y: mean(members, "y") };
+  });
 }
 /** Fills `box` with the map. `list` holds the resorts, and those with an `id` can be opened. Returns { show(resorts, near, hits) }. */
 export function startMap(box, list) {
@@ -61,21 +71,25 @@ export function startMap(box, list) {
     return lengths.get(name);
   }
   /** The members of a group in rows with their names: on the left of it, on the right, or on both sides, wherever they cover the least of what is `taken`. */
-  function fanOf({ members }, taken, w) {
-    const xs = members.map((m) => m.x), ys = members.map((m) => m.y), x0 = (Math.min(...xs) + Math.max(...xs)) / 2, y0 = (Math.min(...ys) + Math.max(...ys)) / 2, half = Math.ceil(members.length / 2);
+  function fanOf({ members, x: middle }, taken, w) {
+    const xs = members.map((m) => m.x), ys = members.map((m) => m.y), x0 = (Math.min(...xs) + Math.max(...xs)) / 2, y0 = (Math.min(...ys) + Math.max(...ys)) / 2, half = Math.ceil(members.length / 2), inside = middle > 0 && middle < w; // only what is in sight stays off the edges
     const areas = [...new Set(members.map((m) => m.r.area).filter(Boolean))], high = (m) => { const same = m.r.area ? members.filter((o) => o.r.area === m.r.area) : [m]; return same.reduce((sum, o) => sum + o.y, 0) / same.length; };
     const byY = (a, b) => high(a) - high(b) || (a.r.area ?? "").localeCompare(b.r.area ?? "") || a.y - b.y || a.x - b.x; // an area stays together
     const off = Math.max(0, ...areas.map((name) => wide(name) / 2 + 16)); // room for the area's name in the middle
-    const column = (some, left) => {
-      const long = Math.max(...some.map((m) => wide(m.r.name)));
-      const x = left ? Math.max(long, Math.min(Math.min(...xs) - 30, x0 - off)) : Math.min(w - long, Math.max(Math.max(...xs) + 30, x0 + off));
-      return [...some].sort(byY).map((m, i) => {
-        const y = y0 + (i - (some.length - 1) / 2) * ROW;
-        return { left, x, y, from: m, members: [m], room: left ? [x - long, y - 12, x + 9, y + 12] : [x - 9, y - 12, x + long, y + 12] };
+    /** Some to the left of the middle and some to the right. Near an edge both columns move over together, as far as there is room. */
+    const columns = (some, others) => {
+      const [long, far] = [some, others].map((all) => Math.max(0, ...all.map((m) => wide(m.r.name))));
+      let left = Math.min(Math.min(...xs) - 30, x0 - off), right = Math.max(Math.max(...xs) + 30, x0 + off);
+      if (inside && others.length && right + far > w) { left -= right + far - w; right = w - far; }
+      if (inside && some.length && left < long) { right = Math.min(Math.max(right, w - far), right + long - left); left = long; }
+      const column = (all, x, on) => [...all].sort(byY).map((m, i) => {
+        const y = y0 + (i - (all.length - 1) / 2) * ROW;
+        return { left: on, x, y, from: m, members: [m], room: on ? [x - long, y - 12, x + 9, y + 12] : [x - 9, y - 12, x + far, y + 12] };
       });
+      return [...column(some, left, true), ...column(others, right, false)];
     };
-    const across = [...members].sort((a, b) => a.x - b.x), both = [...column(across.slice(0, half), true), ...column(across.slice(half), false)];
-    const ways = members.length > 5 ? [both] : [column(members, true), column(members, false), both], costs = ways.map((fan) => taken.filter((t) => meet(fan, t.rooms)).length);
+    const across = [...members].sort((a, b) => a.x - b.x), both = columns(across.slice(0, half), across.slice(half));
+    const ways = members.length > 5 ? [both] : [columns(members, []), columns([], members), both], costs = ways.map((fan) => taken.filter((t) => meet(fan, t.rooms)).length);
     return ways[costs.indexOf(Math.min(...costs))];
   }
   const meet = (fan, rooms) => fan.some(({ room: a }) => rooms.some((b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]));
@@ -83,10 +97,11 @@ export function startMap(box, list) {
   const bounds = (rooms) => [0, 1, 2, 3].map((k) => Math[k < 2 ? "min" : "max"](...rooms.map((a) => a[k])));
   const hull = (fan) => [{ room: bounds([...fan.map((f) => f.room), ...fan.map(({ from: m }) => [m.x, m.y, m.x, m.y])]) }];
   const middleOf = (members) => ({ members, x: members.reduce((sum, m) => sum + m.x, 0) / members.length, y: members.reduce((sum, m) => sum + m.y, 0) / members.length });
-  /** Fans out every group on the screen. Those that would reach into each other become one. */
+  /** Fans out every group on the screen, and those with other resorts of an area that is on it. Those that would reach into each other become one. */
   function spread(all, w, h) {
-    const near = (g) => g.x > 0 && g.x < w && g.y > 0 && g.y < h, most = Math.floor((h - 60) / ROW) * 2; // rows that fit on both sides
-    const joins = (a, b) => a.members.length + b.members.length <= most && bounds([...a.members, ...b.members].map((m) => [m.x, m.y, m.x, m.y])).every((v, i, [x0, y0]) => i < 2 || v - [x0, y0][i - 2] < CLOSE);
+    const last = view.k >= NEAREST * 0.99, areas = (g) => g.members.map((m) => m.r.area).filter(Boolean), kin = (a, b) => areas(a).some((name) => areas(b).includes(name));
+    const seen = (g) => g.members.some((m) => m.x > -SIDE && m.x < w + SIDE && m.y > -20 && m.y < h + 20), inSight = all.filter(seen), near = (g) => seen(g) || inSight.some((o) => kin(o, g)), most = Math.floor((h - 60) / ROW) * 2; // rows that fit on both sides
+    const joins = (a, b) => a.members.length + b.members.length <= most && ((!last && kin(a, b)) || bounds([...a.members, ...b.members].map((m) => [m.x, m.y, m.x, m.y])).every((v, i, [x0, y0]) => i < 2 || v - [x0, y0][i - 2] < CLOSE));
     const away = all.filter((g) => !near(g));
     let here = all.filter(near);
     for (;;) {
@@ -96,7 +111,7 @@ export function startMap(box, list) {
         if (g.members.length === 1) continue;
         const fan = fanOf(g, done, w), hit = done.filter((d) => meet(hull(fan), d.rooms)), other = hit.find((d) => joins(d.g, g));
         if (other) { pair = [g, other.g]; break; }
-        if ((hit.length || g.members.length > most) && view.k < NEAREST * 0.99) { done.push({ g, rooms: [[g.x - 15, g.y - 15, g.x + 15, g.y + 15]], marks: [g] }); continue; } // no room: it stays one mark until the map is nearer
+        if ((hit.length || g.members.length > most) && !last) { done.push({ g, rooms: [[g.x - 15, g.y - 15, g.x + 15, g.y + 15]], marks: [g] }); continue; } // no room: it stays one mark until the map is nearer
         done.push({ g, rooms: [hull(fan)[0].room], marks: fan });
       }
       if (!pair) for (const d of done) { // one alone whose name has no room beside a fan joins it
@@ -107,7 +122,11 @@ export function startMap(box, list) {
         const fan = spots.flatMap(hit).find((o) => o.g.members.length > 1 && joins(o.g, d.g));
         if (fan) { pair = [d.g, fan.g]; break; }
       }
-      if (!pair) return [...away, ...done.flatMap((d) => d.marks)];
+      if (!pair) for (const d of done) { // what stays one mark takes in the rest of its areas, so that no area shows twice
+        const rest = d.g.members.length > 1 && d.marks[0] === d.g && done.find((o) => o !== d && kin(o.g, d.g));
+        if (rest) { pair = [d.g, rest.g]; break; }
+      }
+      if (!pair) return [...away, ...done.flatMap((d) => (d.g.members.length > 1 && d.marks[0] === d.g ? byArea(d.g.members, 30) : d.marks))];
       here = [...here.filter((g) => !pair.includes(g)), { ...middleOf(pair.flatMap((g) => g.members)) }];
     }
   }
@@ -138,7 +157,7 @@ export function startMap(box, list) {
     again.style.display = over ? "" : "none";
     again.setAttribute("transform", `translate(${over} 0)`);
     const points = shown.map((r) => { const [x, y] = onMap(r.at); return { r, x: (nearTo(x, view.x) - view.x) * view.k + w / 2, y: (y - view.y) * view.k + h / 2 }; });
-    let all = groups(points, 30), lines = "", ties = [];
+    let all = view.k < FANS ? byArea(points, 30) : groups(points, 30), lines = "", ties = [];
     if (view.k >= FANS) {
       all = spread(all, w, h);
       ties = centers(all, all.map((g) => g.room ?? [g.x - 15, g.y - 15, g.x + 15, g.y + 15]), w, h);
@@ -209,7 +228,7 @@ export function startMap(box, list) {
   /** Goes to these resorts, near enough that none is hidden behind another, unless they lie too far apart for that. */
   function focus(resorts) {
     const to = around(resorts), k = Math.min(NEAREST, to.k);
-    const together = resorts.length > 1 && groups(resorts.map((r) => { const [x, y] = onMap(r.at); return { x: x * k, y: y * k }; }), 30).length < resorts.length;
+    const together = resorts.length > 1 && byArea(resorts.map((r) => { const [x, y] = onMap(r.at); return { r, x: x * k, y: y * k }; }), 30).length < resorts.length;
     go({ ...to, k: together && to.k > FANS / 1.6 ? Math.max(k, FANS * 1.02) : k });
   }
   /** Zooms while the place under a point of the box stays there. */
