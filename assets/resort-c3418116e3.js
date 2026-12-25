@@ -1,0 +1,49 @@
+// Everything about Hakuba Goryu that no other resort shares. docs/new-resort.md tells what each entry is, resorts/happo-one/resort.js shows them all, and
+// `node tools/checklist.mjs` lists what is still missing here.
+import words from "./words-e8641920d1.js";
+
+export default {
+  words,
+  id: "hakuba-goryu",
+  name: "Hakuba Goryu",
+  also: "白馬五竜",
+  place: "Hakuba, Nagano, Japan",
+  area: "Hakuba Valley",
+  at: [36.6631, 137.8333],
+
+  // Published altitudes (sources: docs/resorts.md). The marked ones are read from terrain data at the mapped lift or run, right to about 10 m: tools/altitudes.py
+  bands: [
+    { m: 820, name: "Toomi", lift: "gondola base", at: [36.66367, 137.83498] }, // the published top less the published rise
+    { m: 1120, name: "Iimori", lift: "Cosmo Four top", at: [36.66704, 137.82648] }, // from the terrain data
+    { m: 1515, name: "Alps-daira", lift: "gondola top", known: "Alps-daira (Gondola Top)", at: [36.66351, 137.81452] },
+    { m: 1640, name: "Upper Alps-daira", lift: "Alps 4 top", at: [36.65917, 137.81107] }, // from the terrain data
+  ],
+  main: 1515,
+  fogSpot: [36.65917, 137.81107],
+
+  view3d: { turn: 70 },
+  pictures: { dark: "assets/dark-75a9719577.webp", light: "assets/light-ff4e8c32c8.webp" }, // of the shared mountain, with the areas of the others gray
+  report: "https://www.hakubaescal.com/winter-en/",
+  cams: "https://www.hakubaescal.com/winter-en/live/",
+  // Lengths: surfsnow.jp/guide/htm/r0041gc1.htm. How the cable holds the chairs: skiresort.com. The feed has one entry for Alps 2 and 4, several for the Toomi Sky Four by time of day,
+  // and none for the lifts of Iimori, which show on the resort's own page only.
+  lifts: {
+    source: "gelandemap", area: 230, page: "https://www.hakubavalley.com/en/weather_en/detail_goryu_en/",
+    list: [
+      { id: 553, name: "Goryu Telecabine", type: "gondola", seats: 8, grip: "detachable", length: 2013 },
+      { id: 554, name: "Toomi Sky Four", type: "chair", seats: 4, grip: "detachable", length: 913, entries: [554, 840, 839] },
+      { id: 555, name: "Toomi 1", type: "chair", seats: 2, grip: "fixed", length: 358 },
+      { id: 556, name: "Toomi 2", type: "chair", seats: 2, grip: "fixed", length: 745, entries: [556, 841] },
+      { id: 557, name: "Alps 1", type: "chair", seats: 2, grip: "fixed", length: 616 },
+      { id: "alps-2", name: "Alps 2", type: "chair", seats: 2, grip: "fixed", length: 574, entries: [558] },
+      { id: "alps-4", name: "Alps 4", type: "chair", seats: 2, grip: "fixed", length: 740, entries: [558] },
+      { id: 559, name: "Alps 3", type: "chair", seats: 2, grip: "fixed", length: 672 },
+      { id: "iimori-1", name: "Iimori 1", type: "chair", seats: 2, grip: "detachable", length: 537, without: { comment: "Its status is only on the resort’s own page" } },
+      { id: "iimori-6", name: "Iimori 6", type: "chair", seats: 2, grip: "fixed", length: 648, without: { comment: "Its status is only on the resort’s own page" } },
+      { id: "milky", name: "Milky Four", type: "chair", seats: 4, grip: "fixed", length: 521, without: { comment: "Its status is only on the resort’s own page" } },
+      { id: "cosmo", name: "Cosmo Four", type: "chair", seats: 4, grip: "detachable", length: 934, without: { comment: "Its status is only on the resort’s own page" } },
+    ],
+  },
+  station: { source: "jma", id: "48141", archive: "a0396", name: "Hakuba village", word: "village", m: 701 },
+  done: { pictures: 98 },
+};

@@ -1,18 +1,19 @@
 // The lifts of a resort: facts that never change, and their live status. The facts are in the resort's own file, and what reads the
 // status is a source like js/sources/gelandemap.js. Every source gives the same: page, address, EVERY, CREDIT and read. Times are ISO, UTC; opening and closing are the resort's.
+import { t } from "./lang.js";
 import * as gelandemap from "./sources/gelandemap.js";
 import * as shigakogen from "./sources/shigakogen.js";
 
 const SOURCES = { gelandemap, shigakogen };
 
 export const STATUS = {
-  OPERATING: "Running",
-  OPERATION_SLOWED: "Running slowly",
-  STANDBY: "Not started yet",
-  OPERATION_TEMPORARILY_SUSPENDED: "On hold",
-  SUSPENDED: "Not running",
-  TODAY_CLOSED: "Finished for today",
-  UNKNOWN: "Unknown",
+  OPERATING: t("Running"),
+  OPERATION_SLOWED: t("Running slowly"),
+  STANDBY: t("Not started yet"),
+  OPERATION_TEMPORARILY_SUSPENDED: t("On hold"),
+  SUSPENDED: t("Not running"),
+  TODAY_CLOSED: t("Finished for today"),
+  UNKNOWN: t("Unknown"),
 };
 
 const SPEED = { detachable: 4, fixed: 2 }; // m/s, typical for lifts whose chairs let go of the cable in the stations and for those that don't. Not measured here

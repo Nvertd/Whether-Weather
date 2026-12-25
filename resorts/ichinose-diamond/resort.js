@@ -1,6 +1,9 @@
 // Everything about Ichinose Diamond that no other resort shares. docs/new-resort.md tells what each entry is, resorts/happo-one/resort.js shows them all, and
 // `node tools/checklist.mjs` lists what is still missing here.
+import words from "./words.js";
+
 export default {
+  words,
   id: "ichinose-diamond",
   name: "Ichinose Diamond",
   also: "一の瀬ダイヤモンド",

@@ -27,6 +27,7 @@ import tannenomoriOkojo from "../resorts/tannenomori-okojo/resort.js";
 import terakoya from "../resorts/terakoya/resort.js";
 import yakebitaiyama from "../resorts/yakebitaiyama/resort.js";
 import yokoteyama from "../resorts/yokoteyama/resort.js";
+import { areaIn, areaNames, named } from "./places.js";
 // Mountains that several linked resorts share
 import goryu47 from "../resorts/goryu-47/resort.js";
 import cortinaNorikura from "../resorts/cortina-norikura/resort.js";
@@ -59,11 +60,11 @@ export const RESORTS = [
   hakubaCortina, hakubaGoryu, hakubaIwatake, hakubaNorikura, hakubaSanosaka, hakuba47, jiigatake, kashimayari, tsugaike,
   giant, hasuike, higashidateyama, hoppoBunadaira, ichinoseDiamond, ichinoseFamily, ichinoseYamanokami, kumanoyu, maruike, nishidateyama,
   okushigaKogen, shibutoge, sunValley, takamagaharaMammoth, tannenomoriOkojo, terakoya, yakebitaiyama, yokoteyama,
-].map(complete);
+].map(complete).map((r) => named(r));
 
 /** Other names of an area that the search finds. An area without any needs no entry here. */
-export const AREAS = {
+export const AREAS = Object.fromEntries(Object.entries({
   "Hakuba Valley": "白馬バレー", "Shiga Kogen": "志賀高原", "Lake Shirakaba": "白樺湖 Shirakabako", Myoko: "妙高高原 Myoko Kogen", Madarao: "斑尾", Niseko: "ニセコ Niseko United",
   Sapporo: "札幌", Yuzawa: "越後湯沢 Echigo-Yuzawa", Minamiuonuma: "南魚沼", "Sugadaira Kogen": "菅平高原", Gujo: "郡上", Katashina: "片品", Minakami: "みなかみ", Tsumagoi: "嬬恋",
   Bandai: "磐梯 裏磐梯 Urabandai", Minamiaizu: "南会津 会津高原 Aizu Kogen", Itoigawa: "糸魚川", "Kita-Shiga": "北志賀",
-};
+}).map(([area, more]) => [areaIn(area), `${areaNames(area)} ${more}`]));

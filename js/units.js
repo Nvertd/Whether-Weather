@@ -1,11 +1,13 @@
 // The units the person picked. Everything is kept in °C, km/h, cm, mm, metres and hPa, and only turned into words here.
+import { t } from "./lang.js";
+
 export const CHOICES = {
-  temp: { name: "Temperature", options: { c: "°C", f: "°F" } },
-  wind: { name: "Wind", options: { kmh: "km/h", ms: "m/s", mph: "mph", kn: "knots" } },
-  snow: { name: "Snow", options: { cm: "cm", in: "in" } },
-  rain: { name: "Rain", options: { mm: "mm", in: "in" } },
-  height: { name: "Altitude and distance", options: { m: "m", ft: "ft" } },
-  clock: { name: "Time", options: { h24: "24-hour", h12: "12-hour" } },
+  temp: { name: t("Temperature"), options: { c: "°C", f: "°F" } },
+  wind: { name: t("Wind"), options: { kmh: "km/h", ms: "m/s", mph: "mph", kn: t("knots") } },
+  snow: { name: t("Snow"), options: { cm: "cm", in: "in" } },
+  rain: { name: t("Rain"), options: { mm: "mm", in: "in" } },
+  height: { name: t("Altitude and distance"), options: { m: "m", ft: "ft" } },
+  clock: { name: t("Time"), options: { h24: t("24-hour"), h12: t("12-hour") } },
 };
 const KEY = "weather:units";
 export const units = Object.fromEntries(Object.entries(CHOICES).map(([key, c]) => [key, Object.keys(c.options)[0]]));
@@ -45,8 +47,8 @@ export function farNumber(m) {
   return v >= 9.95 ? String(Math.round(v)) : v >= 0.05 ? v.toFixed(1) : v.toFixed(2);
 }
 
-const amount = (v, name) => (v >= 9.95 ? `${Math.round(v)} ${name}` : v >= 0.95 ? `${+v.toFixed(1)} ${name}` : `under 1 ${name}`);
-const inches = (v, digits) => { const least = 10 ** -digits; return v < least ? `under ${least} in` : `${+v.toFixed(digits)} in`; };
+const amount = (v, name) => (v >= 9.95 ? `${Math.round(v)} ${name}` : v >= 0.95 ? `${+v.toFixed(1)} ${name}` : t("under {amount}", { amount: `1 ${name}` }));
+const inches = (v, digits) => { const least = 10 ** -digits; return v < least ? t("under {amount}", { amount: `${least} in` }) : `${+v.toFixed(digits)} in`; };
 export const snowAmount = (cm) => (cm < 0.05 ? `0 ${unit("snow")}` : units.snow === "in" ? inches(cm / 2.54, cm >= 25 ? 0 : 1) : amount(cm, "cm"));
 export const rainAmount = (mm) => (mm < 0.05 ? `0 ${unit("rain")}` : units.rain === "in" ? inches(mm / 25.4, 2) : amount(mm, "mm"));
 /** Numbers for the narrow columns of the hourly table. */

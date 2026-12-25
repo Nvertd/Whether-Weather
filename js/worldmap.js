@@ -2,6 +2,7 @@
 // When that changes, they glide to their new places. Thin lines tie the resorts of an open area to its name.
 import { SIZE, TOP, BOTTOM, LAND, BORDERS } from "./world.js";
 import { icon } from "./icons.js";
+import { t } from "./lang.js";
 import { nameFor } from "./areas.js";
 import { bounds, layout, unitsOf } from "./spread.js";
 import { startRelief } from "./relief.js";
@@ -21,7 +22,7 @@ const nearTo = (x, to) => x - Math.round((x - to) / SIZE) * SIZE;
 /** Fills `box` with the map. `list` holds the resorts, and those with an `id` can be opened. Returns { show(resorts, near, hits) }. */
 export function startMap(box, list) {
   box.innerHTML = `<svg aria-hidden="true">${WORLD}${WORLD}<g class="japan"></g></svg><canvas aria-hidden="true"></canvas><svg class="water" aria-hidden="true"><g></g></svg><svg class="fan" aria-hidden="true"></svg><div class="marks"></div><div class="marks hubs" aria-hidden="true"></div>
-    <div class="views"><button class="iconbtn" data-zoom="${STEP}" aria-label="Closer">${icon("plus")}</button><button class="iconbtn" data-zoom="${1 / STEP}" aria-label="Farther">${icon("minus")}</button><button class="iconbtn" data-zoom="0" aria-label="Whole world">${icon("globe")}</button></div><div class="from"><span>${CREDIT}</span><details class="info up"><summary class="iconbtn" aria-label="Map credits">${icon("info")}</summary><div class="note"><p>Resorts: ${CREDIT}</p><p>Lakes and rivers: OpenStreetMap, through <a href="https://overturemaps.org/">Overture Maps</a>. Coast and borders: Natural Earth</p><p>Mountains: made with Copernicus WorldDEM-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved</p></div></details></div>`;
+    <div class="views"><button class="iconbtn" data-zoom="${STEP}" aria-label="${t("Closer")}">${icon("plus")}</button><button class="iconbtn" data-zoom="${1 / STEP}" aria-label="${t("Farther")}">${icon("minus")}</button><button class="iconbtn" data-zoom="0" aria-label="${t("Whole world")}">${icon("globe")}</button></div><div class="from"><span>${CREDIT}</span><details class="info up"><summary class="iconbtn" aria-label="${t("Map credits")}">${icon("info")}</summary><div class="note"><p>${t("Resorts: {source}", { source: CREDIT })}</p><p>${t("Lakes and rivers: OpenStreetMap, through {source}. Coast and borders: Natural Earth", { source: '<a href="https://overturemaps.org/">Overture Maps</a>' })}</p><p>Mountains: made with Copernicus WorldDEM-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved</p></div></details></div>`;
   const svg = box.querySelector("svg"), marks = box.querySelector(".marks"), hubs = box.querySelector(".hubs"), fan = box.querySelector(".fan"), water = box.querySelector(".water");
   const relief = startRelief(svg.querySelector(".japan"), box.querySelector("canvas"), water.firstElementChild, () => run());
   let shown = list, hits = list, view = null, aim = null, asked = ""; // view: the middle { x, y } in map units, and k pixels for each unit. aim: the view that a glide ends at. asked: the area that was tapped or searched for
@@ -72,9 +73,9 @@ export function startMap(box, list) {
     const { r } = members[0], many = members.length > 1, ready = members.some((m) => m.r.id), el = document.createElement(many || r.id ? "button" : "span");
     el.className = `mark${ready ? "" : " soon"}${many ? " many" : ""}`;
     el.innerHTML = `<i${members.length > 99 ? ' class="much"' : ""}>${many ? members.length : ""}</i><b>${many ? name : r.name}</b>`;
-    if (many) { el.setAttribute("aria-label", `${members.length} resorts, ${name}. Show them`); el.members = members.map((m) => m.r); }
+    if (many) { el.setAttribute("aria-label", t("{n} resorts, {area}. Show them", { n: members.length, area: name })); el.members = members.map((m) => m.r); }
     else if (r.id) el.dataset.resort = r.id;
-    else el.dataset.tip = "Not available yet";
+    else el.dataset.tip = t("Not available yet");
     marks.append(el);
     return { el };
   }

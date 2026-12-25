@@ -9,6 +9,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { RESORTS } from "../js/resorts.js";
 import { SOON } from "../js/soon.js";
 import { spaceOf } from "./space.mjs";
+import { untranslated } from "../js/places.js";
 
 const root = new URL("../", import.meta.url), json = (path) => JSON.parse(readFileSync(new URL(path, root)));
 const files = (...paths) => paths.filter((path) => !path || !existsSync(new URL(path, root))).map((path) => `the file ${path ?? "is not named"}`);
@@ -29,6 +30,7 @@ export const PARTS = [
     ...(SOON.some((s) => s.name === r.name) ? ["take it out of js/soon.js"] : []),
   ] },
   { name: "Lift station of each altitude", asked: 3, until: "the name stands alone", open: (r) => (r.bands.every((b) => b.lift) ? [] : r.bands.filter((b) => !b.lift).map((b) => `\`lift\` at ${b.m} m`)) },
+  { name: "Names in Japanese and Chinese", asked: 99, until: "the English name", open: (r) => untranslated(r).map((name) => `“${name}” in words.js`) },
   { name: "3D model", asked: 3, until: "“Unavailable for now”, with the altitudes as a list", open: (r) => {
     if (!r.model) return null;
     const missing = files(r.model);

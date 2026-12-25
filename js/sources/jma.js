@@ -1,9 +1,10 @@
 // Readings of a station of the Japan Meteorological Agency (AMeDAS), from the files behind the agency's own map. They may change without notice.
 // `station` of a resort holds the station's number there (`id`).
+import { t } from "../lang.js";
 import { localTime } from "../zones.js";
 import { store, getTwice } from "../net.js";
 
-export const CREDIT = '<a href="https://www.jma.go.jp/bosai/amedas/">Japan Meteorological Agency</a>';
+export const CREDIT = `<a href="https://www.jma.go.jp/bosai/amedas/">${t("Japan Meteorological Agency")}</a>`;
 
 /**
  * Hourly readings of the station near the resort, from the first hour the page shows up to now:

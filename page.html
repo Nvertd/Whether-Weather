@@ -6,6 +6,12 @@
 <meta name="theme-color" content="#36393f">
 <script>
   try { if (!localStorage.getItem("weather:last")) document.documentElement.classList.add("first"); } catch { document.documentElement.classList.add("first"); } // js/app.js opens the page of resorts then
+  // The language: the one picked in the settings, else the first of the device's that the page speaks, else English. js/lang.js reads it from here.
+  const SPEAKS = { en: "en", ja: "ja", zh: "zh-Hant" };
+  window.deviceLanguage = (navigator.languages ?? [navigator.language]).map((l) => l.slice(0, 2).toLowerCase()).find((l) => SPEAKS[l]) ?? "en";
+  let speaks = deviceLanguage;
+  try { const picked = localStorage.getItem("weather:lang"); if (SPEAKS[picked]) speaks = picked; } catch { /* private window */ }
+  document.documentElement.lang = SPEAKS[speaks];
   try { document.documentElement.dataset.theme = localStorage.getItem("weather:theme") || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"); } catch { document.documentElement.dataset.theme = "dark"; }
 </script>
 <meta name="version" content="">
@@ -17,12 +23,19 @@
 <link rel="preconnect" href="https://www.jma.go.jp" crossorigin>
 <link rel="preload" href="vendor/red-hat-display.woff2" as="font" type="font/woff2" crossorigin>
 <script>
-  // The resort that opens shows its name and its picture before the program is here. tools/release.mjs writes in every resort's, from js/resorts.js.
-  const LOOKS = {};
+  // The resort that opens shows its name and its picture before the program is here. tools/release.mjs writes in every resort's, from js/resorts.js,
+  // and the words of this file in the other languages, from js/words.js.
+  const LOOKS = {}, PAGE_WORDS = {};
   let look = null;
   try { look = LOOKS[localStorage.getItem("weather:last")]; } catch { /* private window */ }
   look ??= Object.values(LOOKS)[0];
-  /** Sets the title and the picture that stands in for the 3D view: { name, place, dark, light, model }. js/app.js does it where nothing is written in. */
+  if (look) look = { ...look, ...look.names[speaks] };
+  /** Puts the words of this file into the language of the page: `say` translates the English ones. */
+  function wordPage(say) {
+    for (const el of document.querySelectorAll("[data-t]")) el.textContent = say(el.dataset.t);
+    for (const el of document.querySelectorAll("[data-label]")) el.setAttribute("aria-label", say(el.dataset.label));
+  }
+  /** Sets the title and the picture that stands in for the 3D view: { names: { en: { name, place }, … }, dark, light, model }. js/app.js does it where nothing is written in. */
   function showLook({ name, dark, light, model }) {
     document.title = `Whether Weather: ${name}`;
     if (dark) document.head.append(Object.assign(document.createElement("style"), { id: "look", textContent: `.poster { background-image: url("${dark}"); } [data-theme="light"] .poster { background-image: url("${light}"); }` }));
@@ -36,6 +49,7 @@
 <link rel="modulepreload" href="js/api.js">
 <link rel="modulepreload" href="js/gfx.js">
 <link rel="modulepreload" href="js/icons.js">
+<link rel="modulepreload" href="js/lang.js">
 <link rel="modulepreload" href="js/lifts.js">
 <link rel="modulepreload" href="js/liftview.js">
 <link rel="modulepreload" href="js/net.js">
@@ -43,18 +57,20 @@
 <link rel="modulepreload" href="js/moon.js">
 <link rel="modulepreload" href="js/pack.js">
 <link rel="modulepreload" href="js/physics.js">
+<link rel="modulepreload" href="js/places.js">
 <link rel="modulepreload" href="js/resorts.js">
 <link rel="modulepreload" href="js/scales.js">
 <link rel="modulepreload" href="js/saving.js">
 <link rel="modulepreload" href="js/search.js">
 <link rel="modulepreload" href="js/units.js">
+<link rel="modulepreload" href="js/words.js">
 <!-- The 3D view: these come with the page, but the numbers go first -->
 <link rel="modulepreload" href="js/mountain.js" fetchpriority="low">
 <link rel="modulepreload" href="vendor/three.js" fetchpriority="low">
 <script type="module" src="js/app.js"></script>
 </head>
 <body>
-<section id="search" aria-label="Resorts" hidden></section>
+<section id="search" data-label="Resorts" aria-label="Resorts" hidden></section>
 <div id="page">
 <header class="top">
   <div>
@@ -63,30 +79,31 @@
     <script>if (look) { document.getElementById("resort").textContent = look.name; document.getElementById("place").textContent = look.place; }</script>
   </div>
   <div class="tools">
-    <button class="iconbtn" id="refresh" aria-label="Refresh"></button>
+    <button class="iconbtn" id="refresh" data-label="Refresh" aria-label="Refresh"></button>
     <button class="iconbtn" id="theme"></button>
-    <button class="iconbtn" id="settings" aria-label="Settings" aria-haspopup="dialog"></button>
+    <button class="iconbtn" id="settings" data-label="Settings" aria-label="Settings" aria-haspopup="dialog"></button>
   </div>
 </header>
 <div class="segment tabs" id="tabs" data-on="now">
-  <div role="tablist" aria-label="View">
-  <button role="tab" id="tab-now" data-tab="now" aria-controls="app" aria-selected="true" aria-label="The mountain now"><span class="full">The mountain now</span><span class="brief">Now</span></button>
-  <button role="tab" id="tab-forecast" data-tab="forecast" aria-controls="app" aria-selected="false" tabindex="-1" aria-label="The mountain forecast"><span class="full">The mountain forecast</span><span class="brief">Forecast</span></button>
-    <button role="tab" id="tab-cams" data-tab="cams" aria-controls="app" aria-selected="false" tabindex="-1" aria-label="The mountain cams"><span class="full">The mountain cams</span><span class="brief">Cams</span></button>
+  <div role="tablist" data-label="View|tabs" aria-label="View">
+  <button role="tab" id="tab-now" data-tab="now" aria-controls="app" aria-selected="true" data-label="The mountain now" aria-label="The mountain now"><span class="full" data-t="The mountain now">The mountain now</span><span class="brief" data-t="Now">Now</span></button>
+  <button role="tab" id="tab-forecast" data-tab="forecast" aria-controls="app" aria-selected="false" tabindex="-1" data-label="The mountain forecast" aria-label="The mountain forecast"><span class="full" data-t="The mountain forecast">The mountain forecast</span><span class="brief" data-t="Forecast">Forecast</span></button>
+    <button role="tab" id="tab-cams" data-tab="cams" aria-controls="app" aria-selected="false" tabindex="-1" data-label="The mountain cams" aria-label="The mountain cams"><span class="full" data-t="The mountain cams">The mountain cams</span><span class="brief" data-t="Cams">Cams</span></button>
   </div>
-  <button class="liftbtn" id="lifts" aria-label="Lift status" aria-pressed="false"></button>
+  <button class="liftbtn" id="lifts" data-label="Lift status" aria-label="Lift status" aria-pressed="false"></button>
 </div>
-<div class="backbar"><button id="back">Back to now</button></div>
-<main id="app" role="tabpanel" aria-labelledby="tab-now"><div class="nowtop"><div class="mountain"><div class="title"><h2 class="sr">The mountain</h2></div>
-  <div class="scene solid loading empty"><div class="poster"></div><div class="wait">Loading the 3D view…</div><div class="credits"><span>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, Copernicus, ESA</span></div></div><div class="time"></div></div>
-  <div class="side"><p class="notice">Loading the forecast…</p></div></div></main>
+<div class="backbar"><button id="back" data-t="Back to now">Back to now</button></div>
+<main id="app" role="tabpanel" aria-labelledby="tab-now"><div class="nowtop"><div class="mountain"><div class="title"><h2 class="sr" data-t="The mountain">The mountain</h2></div>
+  <div class="scene solid loading empty"><div class="poster"></div><div class="wait" data-t="Loading the 3D view…">Loading the 3D view…</div><div class="credits"><span>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, Copernicus, ESA</span></div></div><div class="time"></div></div>
+  <div class="side"><p class="notice" data-t="Loading the forecast…">Loading the forecast…</p></div></div></main>
 <div id="tip" role="tooltip" hidden></div>
 <footer>
   <details>
-    <summary>How these numbers are made</summary>
+    <summary data-t="How these numbers are made">How these numbers are made</summary>
     <div id="about"></div>
   </details>
 </footer>
 </div>
+<script>if (PAGE_WORDS[speaks]) wordPage((words) => PAGE_WORDS[speaks][words] ?? words);</script>
 </body>
 </html>

@@ -2,6 +2,7 @@
 // The camera plays by itself, without sound, each time the tab is opened.
 // The cameras are the resort's own YouTube streams, shown in YouTube's own player. YouTube's terms don't allow taking
 // frames out of a stream or keeping them, so the last hours are played by moving the player itself through the stream.
+import { t, dateWords } from "./lang.js";
 import { icon, notHere } from "./icons.js";
 import { CLOUDY, finished, frameOf, newest, madeFor } from "./satellite.js";
 
@@ -15,36 +16,36 @@ let ready;
 const youtube = () => ready ??= new Promise((done, fail) => {
   window.onYouTubeIframeAPIReady = () => done(window.YT);
   const script = Object.assign(document.createElement("script"), { src: "https://www.youtube.com/iframe_api" });
-  script.onerror = () => { ready = null; script.remove(); fail(new Error("YouTube didn’t answer")); };
+  script.onerror = () => { ready = null; script.remove(); fail(new Error(t("YouTube didn’t answer."))); };
   document.head.append(script);
 });
 
 /** "5 h 20 min ago", in steps of the replay. */
 const ago = (seconds) => {
   const min = Math.round(seconds / 60), h = Math.floor(min / 60);
-  return min < 1 ? "Live" : `${[h && `${h} h`, min % 60 && `${min % 60} min`].filter(Boolean).join(" ")} ago`;
+  return min < 1 ? t("Live") : t("{time} ago", { time: [h && t("{n} h", { n: h }), min % 60 && t("{n} min", { n: min % 60 })].filter(Boolean).join(" ") });
 };
 
 export function camsTab(resort, zoned) {
   const root = Object.assign(document.createElement("section"), { className: "cams" });
-  root.setAttribute("aria-label", "Cameras and satellite");
-  const clock = (date, more) => new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", ...more }).format(date);
+  root.setAttribute("aria-label", t("Cameras and satellite"));
+  const clock = (date, more) => dateWords(date, { hour: "2-digit", minute: "2-digit", hourCycle: "h23", ...more });
   const frame = resort.space && frameOf(resort.space), percent = (list) => list.map((v) => (v * 100).toFixed(1));
   let cam = resort.streams?.at(-1), player = null, run = 0, back = 0;
 
   root.innerHTML = `<article class="live">
-    <div class="title"><h2>Live cameras</h2>${resort.cams ? `<a href="${resort.cams}">Resort’s camera page</a>` : ""}</div>
-    ${cam ? `<div class="segment camlist" role="group" aria-label="Camera">${resort.streams.map((c, i) => `<button data-cam="${i}" aria-pressed="${c === cam}">${c.name}<small>${c.m.toLocaleString("en-US")} m</small></button>`).join("")}</div>
+    <div class="title"><h2>${t("Live cameras")}</h2>${resort.cams ? `<a href="${resort.cams}">${t("Resort’s camera page")}</a>` : ""}</div>
+    ${cam ? `<div class="segment camlist" role="group" aria-label="${t("Camera")}">${resort.streams.map((c, i) => `<button data-cam="${i}" aria-pressed="${c === cam}">${c.name}<small>${c.m.toLocaleString("en-US")} m</small></button>`).join("")}</div>
     <div class="stage"></div>
     <div class="replay">
-      <div class="camgo"><button data-go="live">Live</button><button data-go="back">Last 6 hours</button><output></output>${document.fullscreenEnabled ? `<button class="wide" aria-label="Full screen">${icon("expand")}</button>` : ""}</div>
-      <input type="range" min="${-BACK}" max="0" step="${STEP}" value="0" aria-label="Time in the last 6 hours">
+      <div class="camgo"><button data-go="live">${t("Live")}</button><button data-go="back">${t("Last 6 hours")}</button><output></output>${document.fullscreenEnabled ? `<button class="wide" aria-label="${t("Full screen")}">${icon("expand")}</button>` : ""}</div>
+      <input type="range" min="${-BACK}" max="0" step="${STEP}" value="0" aria-label="${t("Time in the last 6 hours")}">
     </div>
 ` : notHere("camera")}
   </article><article class="space">
-    <div class="title"><h2>From space</h2>${frame ? `<details class="info"><summary class="iconbtn" aria-label="About the satellite picture">${icon("info")}</summary><div class="note"><p>The newest picture from the Sentinel-2 satellite. A new one comes every 2 to 5 days, often with clouds.</p><p><b>Cloud cover</b> is for an area 110 km wide, so the resort can be clearer or cloudier. From ${CLOUDY}% on, a button shows the last clearer picture.</p><p>Contains modified Copernicus Sentinel data ${new Date().getFullYear()}.</p></div></details></div>
+    <div class="title"><h2>${t("From space")}</h2>${frame ? `<details class="info"><summary class="iconbtn" aria-label="${t("About the satellite picture")}">${icon("info")}</summary><div class="note"><p>${t("The newest picture from the Sentinel-2 satellite. A new one comes every 2 to 5 days, often with clouds.")}</p><p>${t("<b>Cloud cover</b> is for an area 110 km wide, so the resort can be clearer or cloudier. From {n}% on, a button shows the last clearer picture.", { n: CLOUDY })}</p><p>${t("Contains modified Copernicus Sentinel data {year}.", { year: new Date().getFullYear() })}</p></div></details></div>
     <div class="taken"><p role="status"></p><button class="clearer" hidden></button></div>
-    <div class="shot" style="aspect-ratio:${(frame.wide / frame.high).toFixed(4)}"><canvas role="img" aria-label="Satellite picture of the resort"></canvas><div class="pins" hidden><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${["rim", "cut"].map((cls) => `<path class="${cls}" d="M${frame.edge.map((p) => percent(p).join(" ")).join("L")}z"/>`).join("")}</svg><svg class="compass" viewBox="0 0 44 44" role="img" aria-label="North" style="--turn:${frame.north.toFixed(1)}deg"><g class="rose"><path d="M22 14l6 17-6-4-6 4z"/><text x="22" y="11">N</text></g></svg>${resort.bands.filter((b) => !b.folded).map((b) => {
+    <div class="shot" style="aspect-ratio:${(frame.wide / frame.high).toFixed(4)}"><canvas role="img" aria-label="${t("Satellite picture of the resort")}"></canvas><div class="pins" hidden><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${["rim", "cut"].map((cls) => `<path class="${cls}" d="M${frame.edge.map((p) => percent(p).join(" ")).join("L")}z"/>`).join("")}</svg><svg class="compass" viewBox="0 0 44 44" role="img" aria-label="${t("North")}" style="--turn:${frame.north.toFixed(1)}deg"><g class="rose"><path d="M22 14l6 17-6-4-6 4z"/><text x="22" y="11">N</text></g></svg>${resort.bands.filter((b) => !b.folded).map((b) => {
       const [x, y] = percent(frame.at(b.at));
       return `<span${x > 70 ? ' class="west"' : ""} style="left:${x}%;top:${y}%">${b.m.toLocaleString("en-US")} m</span>`;
     }).join("")}</div><div class="empty"></div></div>` : `</div>${notHere("satellite")}`}
@@ -60,7 +61,7 @@ export function camsTab(resort, zoned) {
   function tell() {
     slider.value = -back;
     slider.style.setProperty("--w", `${100 - back / BACK * 100}%`);
-    const at = Date.now() - back * 1000, words = back ? `${clock(at)}, ${ago(back)}` : "Live";
+    const at = Date.now() - back * 1000, words = back ? `${clock(at)}${t(", ")}${ago(back)}` : t("Live");
     slider.setAttribute("aria-valuetext", words);
     if (player) out.innerHTML = back ? zoned(at, words) : words; else out.textContent = "";
   }
@@ -72,8 +73,8 @@ export function camsTab(resort, zoned) {
     slider.disabled = true;
     const link = `https://www.youtube.com/watch?v=${cam.id}`;
     stage.innerHTML = online
-      ? `<button class="empty start">${icon("play", "big")}<b>${words ? "Try again" : `Play ${cam.name}`}</b><span>${words}</span></button>`
-      : `<div class="empty">${icon("camera", "big")}<b>Cameras need the web page</b><span>YouTube doesn’t play in a file opened from the computer. <a href="${WEB}">Open the web page</a> or <a href="${link}">watch ${cam.name} on YouTube</a>.</span></div>`;
+      ? `<button class="empty start">${icon("play", "big")}<b>${words ? t("Try again") : t("Play {camera}", { camera: cam.name })}</b><span>${words}</span></button>`
+      : `<div class="empty">${icon("camera", "big")}<b>${t("Cameras need the web page")}</b><span>${t("YouTube doesn’t play in a file opened from the computer. {page} or {video}.", { page: `<a href="${WEB}">${t("Open the web page")}</a>`, video: `<a href="${link}">${t("watch {camera} on YouTube", { camera: cam.name })}</a>` })}</span></div>`;
     for (const b of root.querySelectorAll("[data-go]")) b.disabled = !online;
     if ($(".wide")) $(".wide").disabled = true;
     mark("");
@@ -91,19 +92,19 @@ export function camsTab(resort, zoned) {
   async function start() {
     if (player) return true;
     const mine = ++run;
-    stage.innerHTML = '<div class="empty"><b>Starting the camera…</b></div>';
+    stage.innerHTML = `<div class="empty"><b>${t("Starting the camera…")}</b></div>`;
     try {
       const YT = await youtube();
       if (mine !== run) return false;
       stage.innerHTML = "<div></div>";
       return await new Promise((done) => {
-        const late = setTimeout(() => { if (mine === run) poster("The camera didn’t start."); done(false); }, 20e3);
+        const late = setTimeout(() => { if (mine === run) poster(t("The camera didn’t start.")); done(false); }, 20e3);
         const ended = (words) => { clearTimeout(late); if (mine === run || player === made) poster(words); done(false); };
         const made = player = new YT.Player(stage.firstChild, {
           host: "https://www.youtube-nocookie.com", videoId: cam.id, width: "100%", height: "100%",
           playerVars: { autoplay: 1, mute: 1, playsinline: 1, rel: 0, controls: 0, disablekb: 1, fs: 0, iv_load_policy: 3 }, // the picture alone, as far as YouTube lets a page choose
           events: {
-            onReady: () => { made.getIframe().title = `Live camera: ${cam.name}`; made.mute(); made.playVideo(); },
+            onReady: () => { made.getIframe().title = t("Live camera: {camera}", { camera: cam.name }); made.mute(); made.playVideo(); },
             onStateChange: ({ data }) => {
               if (data !== YT.PlayerState.PLAYING) return;
               clearTimeout(late);
@@ -113,12 +114,12 @@ export function camsTab(resort, zoned) {
               made.moved?.();
               done(made === player);
             },
-            onError: () => ended("This stream is not running. The resort may have started a new one: see its own page above."),
+            onError: () => ended(t("This stream is not running. The resort may have started a new one: see its own page above.")),
           },
         });
       });
     } catch (error) {
-      if (mine === run) poster(`${error.message}.`);
+      if (mine === run) poster(error.message);
       return false;
     }
   }
@@ -131,7 +132,7 @@ export function camsTab(resort, zoned) {
     const mine = ++run;
     mark("back");
     const end = seconds();
-    if (!end) { out.textContent = "This stream can’t go back"; mark("live"); return; }
+    if (!end) { out.textContent = t("This stream can’t go back"); mark("live"); return; }
     for (back = Math.min(from, Math.floor(end / STEP) * STEP); back > 0; back -= STEP) {
       tell();
       await jump(seconds() - back);
@@ -187,23 +188,23 @@ export function camsTab(resort, zoned) {
     to.width = canvas.width; to.height = canvas.height;
     to.getContext("2d").drawImage(canvas, 0, 0);
     const day = (date) => Date.parse(date.toLocaleDateString("en-CA")), days = Math.round((day(new Date()) - day(taken)) / 864e5);
-    $(".taken p").innerHTML = `<b>${zoned(taken.getTime(), clock(taken, { weekday: "short", day: "numeric", month: "short" }))}</b> <span>${days < 1 ? "today" : days === 1 ? "yesterday" : `${days} days ago`}</span><small${clouds >= CLOUDY ? ' class="covered"' : ""}>Cloud cover ${Math.round(clouds)}%</small>`;
+    $(".taken p").innerHTML = `<b>${zoned(taken.getTime(), clock(taken, { weekday: "short", day: "numeric", month: "short" }))}</b> <span>${days < 1 ? t("today") : days === 1 ? t("yesterday") : t("{n} days ago", { n: days })}</span><small${clouds >= CLOUDY ? ' class="covered"' : ""}>${t("Cloud cover")} ${Math.round(clouds)}%</small>`;
     button.hidden = shots.newest.clouds < CLOUDY; // the newest is the last clear one
     button.disabled = false;
     button.dataset.to = which === "newest" ? "clear" : "newest";
-    button.textContent = which === "newest" ? "Last clear picture" : "Newest picture";
+    button.textContent = which === "newest" ? t("Last clear picture") : t("Newest picture");
   }
   async function other(button) {
     const { to } = button.dataset;
     button.disabled = true;
-    button.textContent = "Loading…";
+    button.textContent = t("Loading…");
     try {
       if (!shots[to]) await clear();
       put(to);
     } catch (error) {
       console.warn("Satellite picture:", error);
       button.disabled = false;
-      button.textContent = "Didn’t load, try again";
+      button.textContent = t("Didn’t load, try again");
     }
   }
   root.addEventListener("click", ({ target }) => {
@@ -214,7 +215,7 @@ export function camsTab(resort, zoned) {
     if (!resort.space || looking || Date.now() - looked < 3 * 3600e3) return;
     looking = true;
     const empty = $(".shot .empty");
-    if (!looked) empty.innerHTML = `${icon("satellite", "big")}<b>Loading the picture…</b>`;
+    if (!looked) empty.innerHTML = `${icon("satellite", "big")}<b>${t("Loading the picture…")}</b>`;
     try {
       const shot = await take(null, shots.newest?.taken);
       looked = Date.now();
@@ -227,7 +228,7 @@ export function camsTab(resort, zoned) {
       }
       if (shots.newest.clouds >= CLOUDY) clear().catch((error) => console.warn("Satellite picture:", error)); // else the newest is the last clear one
     } catch (error) {
-      if (!looked) empty.innerHTML = `${icon("satellite", "big")}<b>The picture didn’t load</b><span>${error instanceof TypeError ? "The picture store can’t be reached from here." : ""}</span><button class="again">Try again</button>`;
+      if (!looked) empty.innerHTML = `${icon("satellite", "big")}<b>${t("The picture didn’t load")}</b><span>${error instanceof TypeError ? t("The picture store can’t be reached from here.") : ""}</span><button class="again">${t("Try again")}</button>`;
       console.warn("Satellite picture:", error);
     }
     looking = false;

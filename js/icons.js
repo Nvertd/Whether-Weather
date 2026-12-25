@@ -1,4 +1,6 @@
 // Line icons on a 24 grid. The classes s, r, y and m take the colors of snow, rain, the sun and the moon, and f fills a shape.
+import { t } from "./lang.js";
+
 const CLOUD = '<path d="M7 15a4 4 0 0 1-.4-8A5.500 5.500 0 0 1 17 6.600 4.200 4.200 0 0 1 17.500 15"/>';
 // What falls is the main thing in the icons of rain and snow, under a small cloud.
 const SMALL = '<path d="M8.200 10.200a3.300 3.300 0 0 1-.3-6.600A4.400 4.400 0 0 1 16 3.400a3.450 3.450 0 0 1 .3 6.800"/>';
@@ -60,19 +62,19 @@ export const icon = (name, cls = "", style = "") =>
   `<svg class="icon ${cls}"${style ? ` style="${style}"` : ""} viewBox="0 0 24 24" aria-hidden="true">${ART[name]}</svg>`;
 
 /** Fills a place on the page whose source this resort doesn't have. `what` names it where no heading does. */
-export const notHere = (art, what = "") => `<div class="nothere">${icon(art, "big")}${what && `<b>${what}</b>`}<span>Unavailable for now</span></div>`;
+export const notHere = (art, what = "") => `<div class="nothere">${icon(art, "big")}${what && `<b>${what}</b>`}<span>${t("Unavailable for now")}</span></div>`;
 
 /** Icon and words for the sky, or for what is falling from it. */
 export function sky(phase, code, day = true) {
   if (phase) {
     return {
-      snow: ["snow", "Snow"], rain: ["rain", "Rain"], mix: ["mix", "Slush"],
-      "snow-rain": ["mix", "Snow, then rain"], "rain-snow": ["mix", "Rain, then snow"],
+      snow: ["snow", t("Snow")], rain: ["rain", t("Rain")], mix: ["mix", t("Slush")],
+      "snow-rain": ["mix", t("Snow, then rain")], "rain-snow": ["mix", t("Rain, then snow")],
     }[phase];
   }
-  if (code >= 95) return ["thunder", "Thunder"];
-  if (code === 45 || code === 48) return ["fog", "Fog"];
-  if (code === 0 || code === 1) return [day ? "sun" : "moon", code ? "Mostly clear" : "Clear"];
-  if (code === 2) return [day ? "partly" : "partlynight", "Partly cloudy"];
-  return ["cloud", "Cloudy"];
+  if (code >= 95) return ["thunder", t("Thunder")];
+  if (code === 45 || code === 48) return ["fog", t("Fog")];
+  if (code === 0 || code === 1) return [day ? "sun" : "moon", code ? t("Mostly clear") : t("Clear")];
+  if (code === 2) return [day ? "partly" : "partlynight", t("Partly cloudy")];
+  return ["cloud", t("Cloudy")];
 }

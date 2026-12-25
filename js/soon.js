@@ -1,5 +1,7 @@
 // Resorts that the search and its map show, but that can't be opened yet: [name, town and prefecture, area, other names, latitude, longitude].
 // Places come from OpenStreetMap through OpenSkiMap. docs/resorts.md tells how they were chosen and checked.
+import { named } from "./places.js";
+
 const LIST = [
   ["Aomori Spring", "Ajigasawa, Aomori", "", "青森スプリング", 40.6825, 140.2851],
   ["Appi Kogen", "Hachimantai, Iwate", "", "安比高原", 39.9874, 140.9634],
@@ -107,4 +109,4 @@ const LIST = [
 ];
 // Resorts that one can ski between and that are small enough to share a mountain later (`SHARED` in js/resorts.js). The search shows them together.
 const LINKED = [["Madarao Kogen", "Tangram"], ["Takasu Snow Park", "Dynaland"], ["Akakura Kanko", "Akakura Onsen"], ["GALA Yuzawa", "Ishiuchi Maruyama"]];
-export const SOON = LIST.map(([name, town, area, also, ...at]) => ({ name, place: `${town}, Japan`, area, also, at, linked: LINKED.find((l) => l.includes(name))?.[0] }));
+export const SOON = LIST.map(([name, town, area, also, ...at]) => named({ name, place: `${town}, Japan`, area, also, at, linked: LINKED.find((l) => l.includes(name))?.[0] }));

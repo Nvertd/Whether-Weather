@@ -2,6 +2,7 @@
 // The lines to the labels are drawn in the scene, so that the mountain covers what is behind it.
 // The labels are plain buttons. Without WebGL or the model they show as a list.
 import * as T from "../vendor/three.js";
+import { t } from "./lang.js";
 import { windColor } from "./scales.js";
 import { readModel } from "./pack.js";
 import { LIFT_COLORS } from "./liftview.js";
@@ -26,16 +27,16 @@ const pause = () => new Promise((go) => setTimeout(go)); // lets the forecast sh
  * `file` is the promise of the packed model. `step` hears what it is busy with. `plain` leaves out what asks most of a phone: smooth edges and sharp pixels.
  */
 export async function startMountain(box, resort, file, { step: busy = () => {}, plain = false } = {}) {
-  busy("loading the model");
+  busy(t("loading the model"));
   const data = await file;
   await pause();
-  busy("reading the model");
+  busy(t("reading the model"));
   const { asset, parts: shapes } = readModel(data);
   await pause();
-  busy("starting the graphics");
+  busy(t("starting the graphics"));
   const renderer = new T.WebGLRenderer({ antialias: !plain, alpha: true });
   await pause();
-  busy("building the mountain");
+  busy(t("building the mountain"));
   renderer.setPixelRatio(plain ? 1 : Math.min(devicePixelRatio, 2));
   const canvas = renderer.domElement;
   const { extras = {}, copyright = "" } = asset;
@@ -889,7 +890,7 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
   document.addEventListener("visibilitychange", draw);
 
   canvas.addEventListener("webglcontextrestored", draw); // a phone can take the graphics away for a while
-  busy("drawing the mountain");
+  busy(t("drawing the mountain"));
   box.prepend(canvas);
   box.classList.add("solid");
   arrange(resort.view3d);

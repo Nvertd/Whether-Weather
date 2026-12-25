@@ -1,6 +1,9 @@
 // Everything about Happo One that no other resort shares: its values and its sources. The page itself is the same for every resort.
 // docs/new-resort.md tells what each entry is and how to get it. Whatever has no source is left out, and the page then does without it.
+import words from "./words.js";
+
 export default {
+  words,
   id: "happo-one", // also the name of this folder
   name: "Happo One",
   also: "Hakuba Happo-one 八方尾根", // other names that the search finds

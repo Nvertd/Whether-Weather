@@ -1,5 +1,6 @@
 // Finding resorts, and which of them belong together.
 import { AREAS } from "./resorts.js";
+import { placeWords } from "./places.js";
 
 /** Lower case, without accents, hyphens and spaces, so that "happoone" and "Happo-One" are the same. */
 const plain = (text) => text.normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
@@ -70,4 +71,4 @@ export function oneArea(found, list) {
 }
 
 /** The name for several resorts: their area, or else the smallest place that all share. */
-export const nameFor = (resorts) => (resorts[0].area && resorts.every((r) => r.area === resorts[0].area) ? resorts[0].area : shared(resorts.map((r) => r.place)));
+export const nameFor = (resorts) => (resorts[0].area && resorts.every((r) => r.area === resorts[0].area) ? resorts[0].area : placeWords(shared(resorts.map((r) => r.place))));

@@ -1,4 +1,5 @@
 // Small graphics as SVG strings. Every one also has its value in words next to it.
+import { t, both } from "./lang.js";
 import { clock, hourName, rainAmount, rainNumber, snowAmount, snowNumber, unit, units } from "./units.js";
 import { amounts, mainType, parts } from "./model.js";
 
@@ -23,8 +24,8 @@ export function moonFace(phase) {
 /** The name of a phase. The four main ones hold for about a day around their moment. */
 export function phaseName(phase) {
   const near = Math.round(phase * 4);
-  if (Math.abs(phase * 4 - near) < 0.14) return ["New moon", "First quarter", "Full moon", "Last quarter", "New moon"][near];
-  return ["Waxing crescent", "Waxing gibbous", "Waning gibbous", "Waning crescent"][Math.floor(phase * 4)];
+  if (Math.abs(phase * 4 - near) < 0.14) return [t("New moon"), t("First quarter"), t("Full moon"), t("Last quarter"), t("New moon")][near];
+  return [t("Waxing crescent"), t("Waxing gibbous"), t("Waning gibbous"), t("Waning crescent")][Math.floor(phase * 4)];
 }
 
 /**
@@ -62,7 +63,7 @@ export function rainBars(hours, tail = () => "") {
     }).join("");
     return `${shapes}${most ? `<text x="${mid}" y="${n1(y - 5)}" class="tiny n-${most.kind}">${typeNumber(most)}</text>` : ""}
       <text x="${mid}" y="${base + 17}" class="tiny n-${most?.kind ?? "none"}">${h.chance ?? "–"}</text><text x="${mid}" y="${H - 6}" class="tiny">${units.clock === "h12" && i % 2 ? "" : hourName(h.time)}</text>
-      ${hit(x, 0, step, H, `${clock(h.time)}: ${h.chance ?? "–"}% chance, ${fallWords(h)}${tail(h)}`)}`;
+      ${hit(x, 0, step, H, `${clock(h.time)}: ${t("{n}% chance", { n: h.chance ?? "–" })}${t(", ")}${fallWords(h)}${tail(h)}`)}`;
   }).join("");
   return svg(W, H, `<path d="M${left} ${base + 0.75}H${W}" class="axis"/><path d="M0 ${base + 24.5}H${W}" class="axis"/><text x="0" y="${base + 17}" class="tiny start">%</text>${bars}`);
 }
@@ -72,7 +73,8 @@ export const typeUnit = (kind) => unit(kind === "snow" ? "snow" : "rain");
 /** What falls, in words. */
 export function fallWords(x) {
   const { snow, rain } = amounts(x), most = mainType(x);
-  return (most?.kind === "mix" ? `${rainAmount(most.amount)} of slush, from ` : "") + ([snow != null && `${snowAmount(snow)} of new snow`, rain != null && `${rainAmount(rain)} of rain`].filter(Boolean).join(" and ") || "nothing expected");
+  const all = both([snow != null && t("{amount} of new snow", { amount: snowAmount(snow) }), rain != null && t("{amount} of rain", { amount: rainAmount(rain) })]) || t("nothing expected");
+  return most?.kind === "mix" ? t("{amount} of slush, from {all}", { amount: rainAmount(most.amount), all }) : all;
 }
 /** One bar divided by type. `of` is the amount that fills the whole width, and `gone` what of it has fallen already, which is paler. */
 export function typeBar(p, of = p.snow + p.mix + p.rain, gone = { snow: 0, mix: 0, rain: 0 }) {

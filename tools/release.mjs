@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync, mkdirSync, readdirSync, rmSync, existsSync
 import { createHash } from "node:crypto";
 import { basename, extname, join, posix } from "node:path";
 import { RESORTS } from "../js/resorts.js";
+import { fill } from "./looks.mjs";
 
 const KEEP = 4; // releases whose files stay, for pages that are still open or saved
 const [, , version, saving = "on"] = process.argv;
@@ -31,9 +32,8 @@ function add(path) {
 }
 const asset = (path) => path && `assets/${add(path)}`;
 /** What the first picture of the page needs of each resort. */
-const looks = Object.fromEntries(RESORTS.map(({ id, name, place, pictures, model }) => [id, { name, place, dark: asset(pictures?.dark), light: asset(pictures?.light), model: asset(model) }]));
-const page = readFileSync(join(root, "page.html"), "utf8")
-  .replace("const LOOKS = {};", () => `const LOOKS = ${JSON.stringify(looks).replaceAll("<", "\\u003c")};`)
+const looks = Object.fromEntries(RESORTS.map(({ id, pictures, model }) => [id, { dark: asset(pictures?.dark), light: asset(pictures?.light), model: asset(model) }]));
+const page = fill(readFileSync(join(root, "page.html"), "utf8"), looks)
   .replace(/(href|src)="((?:js|vendor)\/[^"]+|style\.css)"/g, (_, word, path) => `${word}="assets/${add(path)}"`)
   .replace('<meta name="version" content="">', `<meta name="version" content="${version}">`)
   .replace('<meta name="saving" content="">', `<meta name="saving" content="${saving}">`);

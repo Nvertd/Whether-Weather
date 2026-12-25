@@ -1,6 +1,9 @@
 // Everything about Ichinose Family that no other resort shares. docs/new-resort.md tells what each entry is, resorts/happo-one/resort.js shows them all, and
 // `node tools/checklist.mjs` lists what is still missing here.
+import words from "./words.js";
+
 export default {
+  words,
   id: "ichinose-family",
   name: "Ichinose Family",
   also: "一の瀬ファミリー",

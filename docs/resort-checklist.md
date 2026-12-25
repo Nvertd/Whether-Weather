@@ -149,6 +149,7 @@ Nothing is open.
 |---|---|---|---|---|
 | Name, place and altitudes | 3 | 28 | 0 | 0 |
 | Lift station of each altitude | 3 | 28 | 0 | 0 |
+| Names in Japanese and Chinese | 99 | 28 | 0 | 0 |
 | 3D model | 3 | 28 | 0 | 0 |
 | First view, wind arrow and colors | 66 | 28 | 0 | 0 |
 | Pictures shown while the model loads | 66 | 28 | 0 | 0 |
@@ -161,33 +162,33 @@ Nothing is open.
 
 ## All resorts
 
-| Resort | Name, place and altitudes | Lift station of each altitude | 3D model | First view, wind arrow and colors | Pictures shown while the model loads | Lift status and facts | Live cameras | Satellite picture | Weather station | Correction of the temperature | Resort’s own snow report |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| Happo One | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Hakuba Cortina | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
-| Hakuba Goryu | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
-| Hakuba Iwatake | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
-| Hakuba Norikura | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
-| Hakuba Sanosaka | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
-| Hakuba47 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
-| Jiigatake | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
-| Kashimayari | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
-| Tsugaike | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
-| Giant | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
-| Hasuike | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
-| Higashidateyama | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
-| Hoppo Bunadaira | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
-| Ichinose Diamond | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
-| Ichinose Family | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
-| Ichinose Yamanokami | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
-| Kumanoyu | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
-| Maruike | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
-| Nishidateyama | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
-| Okushiga Kogen | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
-| Shibutoge | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
-| Sun Valley | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
-| Takamagahara Mammoth | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
-| Tannenomori Okojo | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
-| Terakoya | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
-| Yakebitaiyama | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
-| Yokoteyama | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
+| Resort | Name, place and altitudes | Lift station of each altitude | Names in Japanese and Chinese | 3D model | First view, wind arrow and colors | Pictures shown while the model loads | Lift status and facts | Live cameras | Satellite picture | Weather station | Correction of the temperature | Resort’s own snow report |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Happo One | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Hakuba Cortina | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
+| Hakuba Goryu | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
+| Hakuba Iwatake | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
+| Hakuba Norikura | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
+| Hakuba Sanosaka | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
+| Hakuba47 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
+| Jiigatake | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
+| Kashimayari | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
+| Tsugaike | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
+| Giant | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
+| Hasuike | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
+| Higashidateyama | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
+| Hoppo Bunadaira | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
+| Ichinose Diamond | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
+| Ichinose Family | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
+| Ichinose Yamanokami | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
+| Kumanoyu | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
+| Maruike | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
+| Nishidateyama | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
+| Okushiga Kogen | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
+| Shibutoge | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
+| Sun Valley | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
+| Takamagahara Mammoth | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
+| Tannenomori Okojo | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
+| Terakoya | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
+| Yakebitaiyama | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
+| Yokoteyama | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |

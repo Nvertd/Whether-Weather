@@ -39,6 +39,7 @@ The release also writes `sw.js` from `tools/sw.js`, a service worker that keeps 
 | `js/model.js` | Raw answers to hours and days for each altitude |
 | `js/search.js` | The page that finds a resort. `js/soon.js` lists the ones without data |
 | `js/worldmap.js` | The map on that page. `js/world.js` is its data, made by `tools/world.mjs` from [Natural Earth](https://www.naturalearthdata.com/) (public domain) |
+| `js/lang.js` | The language of the page. Its words are in `js/words.js`, shared places in `js/places.js`, and what only one resort has in `resorts/<id>/words.js` |
 | `js/units.js` | The chosen units and all numbers as words |
 | `js/moon.js` | Moonrise and moonset, and where the sun is |
 | `js/temperature.js` | Temperature at each altitude, from the station and the corrected forecast |

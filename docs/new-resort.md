@@ -19,7 +19,8 @@ Everything that people see is shared code. A resort is one folder with its value
    };
    ```
 2. Import it in `js/resorts.js` and add it to `RESORTS`. Take it out of `js/soon.js`, and keep its `area` and other names (`also`).
-3. Run `node tools/checklist.mjs`. It lists what the resort still needs.
+3. Make `resorts/<id>/words.js` with the names in Japanese and Traditional Chinese: see [Languages](#languages).
+4. Run `node tools/checklist.mjs`. It lists what the resort still needs.
 
 ### Choosing the altitudes
 
@@ -64,6 +65,20 @@ A chain of linked resorts that is too large for one model is split where its par
 On a shared mountain it does this once for all runs, written to the shared folder, and once for the runs of each member, written to the member's own `resort.js`. The page takes the member's angle while the other areas are gray, and turns to the shared one when they get their colors.
 
 The height above the horizon is the same for all, `tilt` in `js/resorts.js`: 11.5°, that of Happo One. After a change of it, run the tool again. A view with `byHand: true` is never overwritten. Happo One's was set by hand to 82.2°, where the tool proposes 65°. New angles need new pictures: `node tools/look.mjs pictures <ids>`, then raise `done.view` and `done.pictures`.
+
+### Languages
+
+The page speaks English, Japanese and Traditional Chinese. Its words are in three places, and each is there only once:
+
+| Where | What |
+|---|---|
+| `js/words.js` | The words of the page, shared by all resorts. The English text in the code is the key: `t("Lift status")` |
+| `js/places.js` | Towns, prefectures, areas, stations, the resorts that can't be opened yet, and phrases such as "gondola top" |
+| `resorts/<id>/words.js` | What only this resort has: its own name, its altitudes, lifts and cameras |
+
+Names stay English in `resort.js`, because the 3D model, the browser's memory and the tools use them. `named()` in `js/places.js` turns them into the language of the page. "Alpen quad top" needs only "Alpen quad" in `words.js`. `node tools/checklist.mjs` lists names without a translation, and `test/words.test.js` fails when a text of the page has none.
+
+The head of `page.html` chooses the language: the one from the settings, else the first of the device's languages that the page speaks, else English. One more language is one more entry in `LANGUAGES`, `CODES` and `PLACE` in `js/lang.js` and in `SPEAKS` in `page.html`, and one more word in every list.
 
 ## 3. What is shared
 
