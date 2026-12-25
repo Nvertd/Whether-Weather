@@ -54,7 +54,7 @@ export const PARTS = [
     return JSON.stringify(given) === JSON.stringify(spaceOf(json(r.model), given.square)) ? [] : ["`space` again, because the model has changed"];
   } },
   { name: "Weather station", asked: 3, until: "“Unavailable for now” for the hours before now", open: (r) => (!r.station ? null : lacks(r.station, "source", "id", "name", "word", "m")) },
-  { name: "Correction of the temperature", asked: 72, until: "the plain forecast", open: (r) => (!r.station ? null : !r.history ? ["`history`, from tools/temperature.py"] : [...lacks(r.history, "cells", "months", "endsAt", "reaches", "cloud", "wind", "first", "later", "keeps"), ...redo(r, "temperature", 72)]) },
+  { name: "Correction of the temperature", asked: 72, until: "the plain forecast", open: (r) => (!r.station ? null : !r.history ? (r.done.temperature ? [] : ["`history`, from tools/temperature.py"]) /* tested, and the plain forecast is right on average */ : [...lacks(r.history, "cells", "months", "endsAt", "reaches", "cloud", "wind", "first", "later", "keeps"), ...redo(r, "temperature", 72)]) },
   { name: "Resort’s own snow report", asked: 4, until: "no link", open: (r) => (r.report ? [] : null) },
 ];
 

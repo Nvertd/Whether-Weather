@@ -3,8 +3,9 @@
 import { localTime } from "./zones.js";
 import { store, getJson } from "./net.js";
 import * as jma from "./sources/jma.js";
+import * as hasuike from "./sources/hasuike.js";
 
-const STATIONS = { jma };
+const STATIONS = { jma }, SNOW = { hasuike };
 
 const HOURLY = [
   "temperature_2m", "relative_humidity_2m", "dew_point_2m", "apparent_temperature",
@@ -113,3 +114,6 @@ export async function loadSeason(resort) {
 export const measuredBy = ({ station }) => STATIONS[station.source].CREDIT;
 /** The readings of the resort's station, or null without one. Every source in js/sources/ gives the same: see `readings` in js/sources/jma.js. */
 export const loadRecorded = async (resort) => (resort.station ? STATIONS[resort.station.source].readings(resort) : null);
+/** The snow depth measured nearer to the resort than at its station, with `m`, the altitude, and `link`, the page of the readings. Null for a resort without such a place: `snow` in its file. */
+export const snowPlace = ({ snow }) => (snow ? { m: SNOW[snow].PLACE.m, link: SNOW[snow].LINK } : null);
+export const loadSnow = async (resort) => (resort.snow ? SNOW[resort.snow].snow() : null);

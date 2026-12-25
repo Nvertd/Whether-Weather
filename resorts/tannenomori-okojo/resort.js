@@ -32,5 +32,6 @@ export default {
     ],
   },
   station: { source: "jma", id: "42121", name: "Kusatsu", word: "town", m: 1224 }, // the nearest with rain, snow, wind and temperature, on the other side of the ridge
-  done: { pictures: 100 },
+  snow: "hasuike", // js/sources/hasuike.js: the depth read every morning in the middle of Shiga Kogen
+  done: { temperature: 102, pictures: 100 },
 };

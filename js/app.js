@@ -3,7 +3,7 @@ import { pane } from "./pane.js";
 import { t, lang, gap as space, both, dateWords, shortDay as shortDate, setLanguage, LANGUAGES, CODES } from "./lang.js";
 import { placeWords } from "./places.js";
 import { RESORTS } from "./resorts.js";
-import { loadForecast, loadSeason, loadSpread, loadRecorded, addDays } from "./api.js";
+import { loadForecast, loadSeason, loadSpread, loadRecorded, loadSnow, snowPlace, addDays } from "./api.js";
 import { CHANGES } from "./changes.js";
 import { localTime, momentOf as momentIn, offsetName, sameClock, zoneCode } from "./zones.js";
 import { build, recordedHour, snowAt, amounts, mainType, parts, allParts, steps, DAY_ENDS } from "./model.js";
@@ -39,6 +39,7 @@ const state = {
   shut: new Set(), // the tables of hours that show only the icons of their rows
   scroll: null, // how far the table of hours is scrolled
   view: null, station: null, // the recorded hours, once they are in
+  snow: null, // the depth measured nearer to the resort than at the station
   spread: null, // how far apart the runs of the ensemble are
   waiting: true, // for both
   at: 0, stale: false,
@@ -432,17 +433,24 @@ function fillMountain() {
   blows.hidden = !wind;
   if (wind) blows.innerHTML = `${t("Wind")} ${windChip(h.wind)} ${unit("wind")}`;
   blows.dataset.tip = NOTES.Wind;
-  const m = state.station?.latest;
-  const depth = m && { place: resort.station.name, height: metres(resort.station.m), time: zoned(momentOf(m.time), clock(hereAt(momentOf(m.time)))), depth: snowAmount(m.depth) };
   mountain.querySelector(".about").innerHTML = [
     at === nowIndex && tempFrom(bands[state.band]),
     { cls: "aboutfog", words: `${t("<b>Fog:</b> a full bar is 100%.")}${space}${NOTES.Fog}` }, // not on phones, which show no bar
     t("<b>Sun:</b> the dotted line is its way across the sky that day."),
     resort.lifts && t("<b>Lifts:</b> the colors show their status right now, whatever hour you choose. Gray means unknown."),
     t("<b>Slider:</b> changes the hour for everything on this page."),
-    [m && t("<b>Snow depth measured</b> in {place} ({height}) at {time}: <b>{depth}</b>.", depth), resort.report && t("See also the {link}.", { link: `<a href="${resort.report}">${t("resort’s own report")}</a>` })].filter(Boolean).join(space),
+    [measuredDepth(), resort.report && t("See also the {link}.", { link: `<a href="${resort.report}">${t("resort’s own report")}</a>` })].filter(Boolean).join(space),
   ].filter(Boolean).map((it) => (it.cls ? `<p class="${it.cls}">${it.words}</p>` : `<p>${it}</p>`)).join("");
   model?.update({ line, freezing, wind, sky: skyAt(at === nowIndex ? null : h.ms) });
+}
+/** The snow depth that someone or something measured nearest to the resort. */
+function measuredDepth() {
+  const near = state.snow, m = near ?? state.station?.latest;
+  if (!m) return "";
+  const at = momentOf(m.time), here = hereAt(at), values = { time: zoned(at, clock(here)), depth: snowAmount(m.depth) };
+  if (!near) return t("<b>Snow depth measured</b> in {place} ({height}) at {time}: <b>{depth}</b>.", { ...values, place: resort.station.name, height: metres(resort.station.m) });
+  const words = t("<b>Snow depth measured</b> by the {center} in Hasuike ({height}), {day}, {time}: <b>{depth}</b>.", { ...values, center: `<a href="${snowPlace(resort).link}">${t("visitor center")}</a>`, height: metres(snowPlace(resort).m), day: fmt(here.slice(0, 10), { weekday: "short", day: "numeric", month: "short" }) });
+  return near.new3 == null || near.new7 == null ? words : words + space + t("New snow there: {few} in 3 days, {week} in 7 days.", { few: snowAmount(near.new3), week: snowAmount(near.new7) });
 }
 /** What this browser is, in short, for the note that 3D couldn't start. */
 function browserFacts() {
@@ -1126,6 +1134,7 @@ async function load(force = false) {
   // The season and the station may fail on their own; the forecast still shows.
   const quiet = (promise) => promise.catch((error) => { console.warn(error); return null; });
   const season = quiet(loadSeason(resort)), station = quiet(loadRecorded(resort)), spread = quiet(loadSpread(resort));
+  quiet(loadSnow(resort)).then((found) => { if (found) { state.snow = found; if (state.view) draw(); } }); // only a line in a note waits for it, so nothing else does
   try {
     const forecast = await loadForecast(resort, { force });
     const show = (past) => {

@@ -61,6 +61,7 @@ The release also writes `sw.js` from `tools/sw.js`, a service worker that keeps 
 - Open-Meteo historical forecast API: hourly weather since 1 November, kept in the browser for the day.
 - Open-Meteo wind: speed and gusts 10 m above the ground, one value for the grid cell.
 - Japan Meteorological Agency, stations 48141 (Hakuba, 701 m), 48191 (Omachi, 783 m) and 42121 (Kusatsu, 1,224 m): recorded temperature, wind, precipitation and snow depth, every hour. These files serve JMA's own website and may change without notice. The forecast works without them.
+- [Shiga Kogen Visitor Center](https://visitor-center.shigakogen.gr.jp/topics/topics-5543.html/): snow depth and new snow at Hasuike (1,480 m), read every morning at 9:00. Its own page of records loads the same address. No terms for reuse found.
 
 All times are the device's, and a tap on one shows the resort's with its zone (`js/zones.js`). Only the daily snow and rain totals follow the resort's clock, from 18:00 to 18:00.
 

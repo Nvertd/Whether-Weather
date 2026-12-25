@@ -114,13 +114,16 @@ One check on Happo One itself: on 25 December 2026 at 15:36 the resort reported 
 
 It helps in every winter but 2025/26 with the Japanese model, where the cells of Iwatake, Norikura and Tsugaike came out 0.06° worse. The share of the rest that shows at Kusatsu is 0.12 to 0.14, so `reaches` stays 0.1.
 
-**Shiga Kogen: no correction.** Its station is Kusatsu, on the other side of the ridge. With Shiga Kogen's grid cells the forecast is 1.0 to 1.4° too cold there, and correcting that helps at Kusatsu itself (1.76 to 1.89° down to 1.16 to 1.49°). But it doesn't carry over to the resorts:
+**Shiga Kogen: tested, no correction needed.** The visitor center at Hasuike (1,480 m) has [read the temperature every morning at 9:00](https://visitor-center.shigakogen.gr.jp/topics/topics-5543.html/) since 2021, in whole degrees. Against 569 mornings from December 2023 to December 2026, November to April:
 
-- With Kusatsu's own cell, the forecast is only 0.6° too cold. Most of the rest comes from moving a cell on one side of the ridge to a town on the other.
-- At Sugadaira (1,252 m, on Shiga Kogen's side), the forecast was 1.4° too warm from 15 to 25 December 2026, while it was 0.6° too cold at Kusatsu in the same hours. That is the opposite sign, though Sugadaira lies in a hollow and 10 days are few.
-- The visitor center at Hasuike (1,480 m) [gives](https://visitor-center.shigakogen.gr.jp/faq/) -4, -3, -2 and -3° as averages for January, February, March and December 2024. At 9:00, when it reads its instruments, the American model has -4.0, -3.0, -1.9 and -3.4° and the Japanese one -4.5, -3.6, -2.5 and -4.2°. Kusatsu's 1.4° for the American model would make that worse. The page doesn't say how its averages are made, so this is only a hint.
+| | Average miss | Bias | With the average of the other winters taken off | With Kusatsu's error taken off |
+|---|---|---|---|---|
+| Japanese model | 2.14° | 0.5° too cold | 2.02 to 2.21° by winter, no steady gain | 2.12°, 0.6° too warm |
+| American model | 2.01° | 0.2° too warm | 1.93 to 2.12° by winter, no gain | 2.04°, 0.6° too warm |
 
-The visitor center's [daily readings since 2021](https://visitor-center.shigakogen.gr.jp/topics/topics-5543.html/) would give a real test.
+So on average the forecast is right there, and neither correction helps. The error does change with the cloud: about 1° too warm in clear weather and 0.5 to 1.8° too cold when overcast. One reading a day can't tell whether that holds at other hours, so the page doesn't use it.
+
+Kusatsu, the station of these pages, is on the other side of the ridge. With Shiga Kogen's grid cells the forecast is 1.0 to 1.4° too cold there, which says little about the resorts. `done.temperature` without `history` marks a resort where the test found the plain forecast good enough.
 
 ## What to keep in mind
 
@@ -133,7 +136,7 @@ The visitor center's [daily readings since 2021](https://visitor-center.shigakog
 1. Find the nearest station that reports the temperature, and add it as `station` in the resort's file, with its number on the agency's download page as `archive`.
 2. Find a second station on a slope or ridge, not in a hollow, 300 to 600 m higher. It shows where the valley's error ends. If the forecast has a clear error there too, `endsAt` needs another station.
 3. Set `SLOPE` at the top of `tools/temperature.py` to that station, and run `python3 tools/temperature.py <id> --download`. The agency's station numbers are on its download page.
-4. Compare "as forecast" with "corrected", winter by winter. Use the numbers only if they help in most winters. Otherwise leave `history` out, and the resort shows the plain forecast.
+4. Compare "as forecast" with "corrected", winter by winter. Use the numbers only if they help in most winters. Otherwise leave `history` out, and the resort shows the plain forecast. Set `done.temperature` then too, so that the checklist knows it was tested.
 5. Copy the last line that it prints into `history`, set `months`, and set `done.temperature` to the version of the page.
 
 Outside Japan the page needs another model than `jma_msm`, and other readings.

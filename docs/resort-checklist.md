@@ -47,92 +47,74 @@ Nothing is open.
 ## Giant
 
 - [ ] **Live cameras** (asked in version 57): no source yet. Until then: “Unavailable for now”
-- [ ] **Correction of the temperature** (asked in version 72): `history`, from tools/temperature.py
 
 ## Hasuike
 
 - [ ] **Live cameras** (asked in version 57): no source yet. Until then: “Unavailable for now”
-- [ ] **Correction of the temperature** (asked in version 72): `history`, from tools/temperature.py
 
 ## Higashidateyama
 
 - [ ] **Live cameras** (asked in version 57): no source yet. Until then: “Unavailable for now”
-- [ ] **Correction of the temperature** (asked in version 72): `history`, from tools/temperature.py
 
 ## Hoppo Bunadaira
 
 - [ ] **Live cameras** (asked in version 57): no source yet. Until then: “Unavailable for now”
-- [ ] **Correction of the temperature** (asked in version 72): `history`, from tools/temperature.py
 
 ## Ichinose Diamond
 
 - [ ] **Live cameras** (asked in version 57): no source yet. Until then: “Unavailable for now”
-- [ ] **Correction of the temperature** (asked in version 72): `history`, from tools/temperature.py
 
 ## Ichinose Family
 
 - [ ] **Live cameras** (asked in version 57): no source yet. Until then: “Unavailable for now”
-- [ ] **Correction of the temperature** (asked in version 72): `history`, from tools/temperature.py
 
 ## Ichinose Yamanokami
 
 - [ ] **Live cameras** (asked in version 57): no source yet. Until then: “Unavailable for now”
-- [ ] **Correction of the temperature** (asked in version 72): `history`, from tools/temperature.py
 
 ## Kumanoyu
 
 - [ ] **Live cameras** (asked in version 57): no source yet. Until then: “Unavailable for now”
-- [ ] **Correction of the temperature** (asked in version 72): `history`, from tools/temperature.py
 
 ## Maruike
 
 - [ ] **Live cameras** (asked in version 57): no source yet. Until then: “Unavailable for now”
-- [ ] **Correction of the temperature** (asked in version 72): `history`, from tools/temperature.py
 
 ## Nishidateyama
 
 - [ ] **Live cameras** (asked in version 57): no source yet. Until then: “Unavailable for now”
-- [ ] **Correction of the temperature** (asked in version 72): `history`, from tools/temperature.py
 
 ## Okushiga Kogen
 
 - [ ] **Live cameras** (asked in version 57): no source yet. Until then: “Unavailable for now”
-- [ ] **Correction of the temperature** (asked in version 72): `history`, from tools/temperature.py
 
 ## Shibutoge
 
 - [ ] **Live cameras** (asked in version 57): no source yet. Until then: “Unavailable for now”
-- [ ] **Correction of the temperature** (asked in version 72): `history`, from tools/temperature.py
 
 ## Sun Valley
 
 - [ ] **Live cameras** (asked in version 57): no source yet. Until then: “Unavailable for now”
-- [ ] **Correction of the temperature** (asked in version 72): `history`, from tools/temperature.py
 
 ## Takamagahara Mammoth
 
 - [ ] **Live cameras** (asked in version 57): no source yet. Until then: “Unavailable for now”
-- [ ] **Correction of the temperature** (asked in version 72): `history`, from tools/temperature.py
 
 ## Tannenomori Okojo
 
 - [ ] **Live cameras** (asked in version 57): no source yet. Until then: “Unavailable for now”
-- [ ] **Correction of the temperature** (asked in version 72): `history`, from tools/temperature.py
 
 ## Terakoya
 
 - [ ] **Live cameras** (asked in version 57): no source yet. Until then: “Unavailable for now”
-- [ ] **Correction of the temperature** (asked in version 72): `history`, from tools/temperature.py
 
 ## Yakebitaiyama
 
 - [ ] **Live cameras** (asked in version 57): no source yet. Until then: “Unavailable for now”
-- [ ] **Correction of the temperature** (asked in version 72): `history`, from tools/temperature.py
 
 ## Yokoteyama
 
 - [ ] **Live cameras** (asked in version 57): no source yet. Until then: “Unavailable for now”
-- [ ] **Correction of the temperature** (asked in version 72): `history`, from tools/temperature.py
 
 ## All parts
 
@@ -150,7 +132,7 @@ Nothing is open.
 | Live cameras | 57 | 1 | 0 | 27 |
 | Satellite picture | 34 | 28 | 0 | 0 |
 | Weather station | 3 | 28 | 0 | 0 |
-| Correction of the temperature | 72 | 8 | 20 | 0 |
+| Correction of the temperature | 72 | 26 | 2 | 0 |
 | Resort’s own snow report | 4 | 28 | 0 | 0 |
 
 ## All resorts
@@ -167,21 +149,21 @@ Nothing is open.
 | Jiigatake | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
 | Kashimayari | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
 | Tsugaike | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | ✓ | ✓ |
-| Giant | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
-| Hasuike | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
-| Higashidateyama | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
-| Hoppo Bunadaira | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
-| Ichinose Diamond | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
-| Ichinose Family | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
-| Ichinose Yamanokami | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
-| Kumanoyu | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
-| Maruike | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
-| Nishidateyama | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
-| Okushiga Kogen | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
-| Shibutoge | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
-| Sun Valley | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
-| Takamagahara Mammoth | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
-| Tannenomori Okojo | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
-| Terakoya | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
-| Yakebitaiyama | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
-| Yokoteyama | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
+| Giant | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | ✓ | ✓ |
+| Hasuike | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | ✓ | ✓ |
+| Higashidateyama | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | ✓ | ✓ |
+| Hoppo Bunadaira | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | ✓ | ✓ |
+| Ichinose Diamond | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | ✓ | ✓ |
+| Ichinose Family | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | ✓ | ✓ |
+| Ichinose Yamanokami | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | ✓ | ✓ |
+| Kumanoyu | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | ✓ | ✓ |
+| Maruike | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | ✓ | ✓ |
+| Nishidateyama | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | ✓ | ✓ |
+| Okushiga Kogen | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | ✓ | ✓ |
+| Shibutoge | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | ✓ | ✓ |
+| Sun Valley | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | ✓ | ✓ |
+| Takamagahara Mammoth | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | ✓ | ✓ |
+| Tannenomori Okojo | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | ✓ | ✓ |
+| Terakoya | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | ✓ | ✓ |
+| Yakebitaiyama | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | ✓ | ✓ |
+| Yokoteyama | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | ✓ | ✓ |

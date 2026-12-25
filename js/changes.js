@@ -1,6 +1,7 @@
 // The change log, newest first: { version, date, text }. Small changes that nobody would miss are left out.
 // Every release adds its entry here (test/changes.test.js checks the order).
 export const CHANGES = [
+  [102, "2026-12-26", "Shiga Kogen: snow depth and new snow as the visitor center at Hasuike (1,480 m) reads them every morning, in the notes of the 3D view, instead of the depth in Kusatsu on the other side of the ridge"],
   [101, "2026-12-26", "Temperatures at seven more Hakuba resorts are corrected by the forecast’s error in past winters and by the village’s latest reading: Cortina, Goryu, Hakuba47, Iwatake, Norikura, Sanosaka and Tsugaike"],
   [100, "2026-12-25", "Every 3D model except Happo One opens close to how the resort’s own trail map shows it, or from the base towards the peak where no map was at hand, now also with its own height of view. A resort that shares a mountain is shown closer up while the linked areas are gray"],
   [99, "2026-12-25", "The page speaks Japanese and Traditional Chinese. It opens in the language of your device, and Settings has a switch. The search knows the names of all resorts in all three languages"],
