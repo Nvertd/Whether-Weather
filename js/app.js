@@ -417,10 +417,10 @@ function fillMountain() {
   const level = (cls, name, m, note) => {
     const el = mountain.querySelector(cls);
     el.hidden = m == null;
-    if (m != null) el.innerHTML = `${name} <b>${m > bands.at(-1).m ? "above the top" : roughly(m)}</b>`;
+    if (m != null) el.innerHTML = `${name} <b>${roughly(m)}</b>`;
     el.dataset.tip = NOTES[note];
   };
-  // A line that lies below the base is nowhere on the mountain, so it doesn’t show at all.
+  // A line that lies below the base is nowhere on the mountain, so it doesn’t show at all. js/mountain.js hides one above the top.
   const [line, freezing] = [h.line, h.freezing].map((m) => (m < bands[0].m ? null : m));
   level(".tag-snow", 'Snow<span class="long">&nbsp;line</span>', line, "Snow line");
   level(".tag-zero", `${deg(0)}${unit("temp").slice(1)}`, freezing, "Freezing level");
