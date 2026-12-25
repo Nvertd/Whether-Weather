@@ -203,14 +203,14 @@ export function build(resort, forecast, season, now, clouds = null, spreads = nu
       const left = day === today ? hours.slice(nowIndex).filter((h) => h.time.startsWith(day) && h.temp != null) : list;
       const ahead = left.length ? left : list.slice(-1);
       const end = ms(`${day}T00:00`) + DAY_ENDS * 36e5; // the day of skiing, so on the resort's clock
-      const falls = hours.filter((h, i) => i >= nowIndex && h.temp != null && ms(h.local) >= end - 24 * 36e5 && ms(h.local) < end);
-      const over = !falls.length; // late today, when the rest counts for tomorrow
+      const falls = hours.filter((h) => h.temp != null && ms(h.local) >= end - 24 * 36e5 && ms(h.local) < end); // for today also what fell already, estimated like the snow of the last 24 hours
+      const next = falls.filter((h) => hours.indexOf(h) >= nowIndex), total = allParts(falls);
       band.days.push({
-        day, first: hours.indexOf(list[0]), hours: list, over, kind: dayKind(over ? ahead : falls), sky: daySky(ahead), light: ahead.some((h) => h.day),
-        snowCm: sum(falls, "snowCm"), rainMm: sum(falls, "rainMm"), parts: allParts(falls),
+        day, first: hours.indexOf(list[0]), hours: list, kind: dayKind(next.length ? next : ahead), wet: total.snow + total.mix + total.rain >= 0.1, sky: daySky(ahead), light: ahead.some((h) => h.day),
+        snowCm: sum(falls, "snowCm"), rainMm: sum(falls, "rainMm"), parts: total, gone: allParts(falls.filter((h) => !next.includes(h))),
         // The coldest and warmest that is likely at any hour, or that is forecast when the spread is missing.
         low: least(ahead.map((h) => h.likely ?? { low: h.temp }), "low"), high: most(ahead.map((h) => h.likely ?? { high: h.temp }), "high"),
-        chance: most(over ? ahead : falls, "chance"), wind: most(ahead, "wind"),
+        chance: most(next.length ? next : ahead, "chance"), wind: most(ahead, "wind"),
         depth: list.at(-1).depth,
       });
     }

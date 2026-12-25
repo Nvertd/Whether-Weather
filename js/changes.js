@@ -1,0 +1,27 @@
+// The change log, newest first: { version, date, text }. Small changes that nobody would miss are left out.
+// Every release adds its entry here (test/changes.test.js checks the order).
+export const CHANGES = [
+  [54, "2026-12-25", "Settings menu with this change log, and opened days in the middle of the screen"],
+  [53, "2026-12-25", "All times in your device’s time. A tap shows the resort’s"],
+  [52, "2026-12-25", "Slide an open day’s table to go on to the next day"],
+  [51, "2026-12-25", "Fog in color, and gust numbers in the table"],
+  [49, "2026-12-25", "Each day’s temperature as a bar"],
+  [48, "2026-12-25", "Wind speed and gusts in one bar"],
+  [46, "2026-12-25", "A day’s snow counts from 6 pm to 6 pm"],
+  [45, "2026-12-25", "Snowfall in cm of new snow everywhere"],
+  [44, "2026-12-25", "Tabs you can swipe, and snow, slush and rain bars"],
+  [43, "2026-12-25", "Last clear satellite picture, and reasons for the snow condition"],
+  [39, "2026-12-25", "The mountain springs back after you turn it"],
+  [34, "2026-12-25", "Satellite picture turned like the trail map"],
+  [33, "2026-12-25", "Large moon with its phase"],
+  [32, "2026-12-25", "Live cameras and satellite pictures"],
+  [30, "2026-12-24", "Opens faster on return visits"],
+  [27, "2026-12-24", "Likely minimum and maximum for each hour"],
+  [22, "2026-12-24", "Snow in the last 24 hours, and a tighter phone layout"],
+  [17, "2026-12-24", "Live lift status"],
+  [16, "2026-12-24", "Time slider from 12 hours to 14 days"],
+  [7, "2026-12-24", "Resort search"],
+  [6, "2026-12-24", "Choice of units"],
+  [3, "2026-12-24", "3D mountain with the weather at each altitude"],
+  [1, "2026-12-24", "First version"],
+].map(([version, date, text]) => ({ version, date, text }));

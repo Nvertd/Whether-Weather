@@ -1,5 +1,6 @@
 import { RESORTS } from "./resorts.js";
 import { loadForecast, loadSeason, loadSpread, loadRecorded, addDays } from "./api.js";
+import { CHANGES } from "./changes.js";
 import { localTime, momentOf as momentIn, offsetName, sameClock, zoneCode } from "./zones.js";
 import { build, recordedHour, snowAt, amounts, parts, allParts, steps, DAY_ENDS } from "./model.js";
 import { icon, sky } from "./icons.js";
@@ -386,7 +387,7 @@ function fillMountain() {
   if (wind) blows.innerHTML = `Wind ${windChip(h.wind)} ${unit("wind")}`;
   blows.dataset.tip = NOTES.Wind;
   const m = state.station?.latest;
-  mountain.querySelector(".about").innerHTML = `<p class="aboutfog"><b>Fog</b> is a chance, and a full bar is 100%. ${NOTES.Fog} It is weakest low down, where the model’s mountain can be higher than the real one.</p><p><b>The sun</b> is drawn small, in its true direction, with a dotted line for its way over the sky.</p>${resort.lifts ? "<p><b>Lifts</b> have the color of their live status, whatever hour the slider shows. Gray means it is not known. “Lift status” explains the colors.</p>" : ""}<p>The slider changes the time of the boxes and the 3D view. It also changes the snow and the boxes below.${m ? ` Recorded in ${resort.station.name} (${metres(resort.station.m)}) at ${zoned(momentOf(m.time), clock(hereAt(momentOf(m.time))))}: <b>${snowAmount(m.depth)}</b>.` : ""} See also the <a href="${resort.report}">resort’s own report</a>.</p>`;
+  mountain.querySelector(".about").innerHTML = `<p class="aboutfog"><b>Fog</b> is a chance, and a full bar is 100%. ${NOTES.Fog} It is weakest low down, where the model’s mountain can be higher than the real one.</p><p><b>The sun</b> is drawn small on its circle of the day, with a dotted line for its way over the sky. The circle is moved over the middle of the mountain.</p>${resort.lifts ? "<p><b>Lifts</b> have the color of their live status, whatever hour the slider shows. Gray means it is not known. “Lift status” explains the colors.</p>" : ""}<p>The slider changes the time of the boxes and the 3D view. It also changes the snow and the boxes below.${m ? ` Recorded in ${resort.station.name} (${metres(resort.station.m)}) at ${zoned(momentOf(m.time), clock(hereAt(momentOf(m.time))))}: <b>${snowAmount(m.depth)}</b>.` : ""} See also the <a href="${resort.report}">resort’s own report</a>.</p>`;
   model?.update({ line, freezing, wind, sky: skyAt(at === nowIndex ? null : h.ms) });
 }
 /** What this browser is, in short, for the note that 3D couldn't start. */
@@ -624,11 +625,11 @@ function daysPart(band) {
   const rows = days.map((d, i) => {
     const open = i === at;
     const [art, words] = sky(d.kind, d.sky, d.light);
-    const { snow, rain } = amounts({ phase: d.kind && (["snow", "rain"].includes(d.kind) ? d.kind : "mix"), ...d });
     const made = [d.snowCm >= 0.05 && `${snowAmount(d.snowCm)} of snow`, d.rainMm >= 0.1 && `${rainAmount(d.rainMm)} of rain`].filter(Boolean).join(" and ");
-    const much = d.over && d.kind ? `<span class="much late"><small>counts for ${fmt(addDays(d.day, 1), { weekday: "short" })}</small></span>` : d.kind ? `<span class="much" title="${made}">${typeBar(d.parts, most)}<small aria-hidden="true">${[snow != null && `${snowNumber(snow)} ${unit("snow")}`, rain != null && `${rainNumber(rain)} ${unit("rain")}`].filter(Boolean).join("<br>")}</small><span class="sr">${made}</span></span>` : '<span class="much"></span>';
+    const main = d.snowCm >= d.rainMm ? `${snowNumber(d.snowCm)} ${unit("snow")}` : `${rainNumber(d.rainMm)} ${unit("rain")}`; // one number: the larger of the two, because cm of snow and mm of rain can't be added up
+    const much = d.wet ? `<span class="much" title="${made}">${typeBar(d.parts, most, d.gone)}<small aria-hidden="true">${main}</small><span class="sr">${made}</span></span>` : '<span class="much"></span>';
     return `<div class="dayrow">${i === 7 ? '<div class="later"><h3>Second week</h3><p>Only a trend. Amounts and timing will change.</p></div>' : ""}
-      <button class="day${d.kind ? " wet" : ""}" data-day="${d.day}" aria-expanded="${open}" aria-controls="hours">
+      <button class="day${d.wet ? " wet" : ""}" data-day="${d.day}" aria-expanded="${open}" aria-controls="hours">
         <b>${shortDate(d.day)} <small>${i ? fmt(d.day, { weekday: "short" }) : "Today"}</small></b>
         <span class="what">${icon(art)}<span>${words}</span></span>
         <span class="faint chance">${d.chance == null ? "" : `<span class="sr">chance of rain or snow </span>${d.chance}%`}</span>
@@ -639,7 +640,7 @@ function daysPart(band) {
       </button></div>`;
   });
   rows.splice(at + 1 || rows.length, 0, `<div class="hours${state.shut.has("hours") ? " shut" : ""}" id="hours" tabindex="0" role="region" aria-label="Hours of the open day and the days around it" ${at < 0 ? "hidden" : ""}>${at < 0 ? "" : hoursTable("hours")}</div>`);
-  return `<div class="head"><h2>${days.length}-day forecast</h2>${info("About the days", `<p>${state.spread ? "The two temperatures are the lowest and highest that are likely in the day. They come from the Min and Max of its hours." : "The two temperatures are the lowest and highest of the forecast. The likely range didn’t load."} The bars of all days share one scale, and the fine line in them marks freezing.</p><p>Wind is the strongest hourly wind speed of the day, without gusts. The first row leaves out the hours that have passed.</p>${KEY}<p>The bars show how much falls in a day, all on one scale: new snow in ${unit("snow")}, rain in ${unit("rain")}. They count from ${clock(`${DAY_ENDS}:00`)} the evening before to ${clock(`${DAY_ENDS}:00`)} that day${sameClock(resort.timezone, state.at) ? "" : " on the resort’s clock"}, because that is the snow you find on the slopes. The chance covers the same hours. What has already fallen is left out.</p><p>The table of an open day runs from midnight to midnight, so its columns don’t add up to that total.</p><p>Open a day for more, and slide its table sideways to go on to the next day or back to the one before.</p><h3>In an open day</h3>${hoursNote()}`)}</div>
+  return `<div class="head"><h2>${days.length}-day forecast</h2>${info("About the days", `<p>${state.spread ? "The two temperatures are the lowest and highest that are likely in the day. They come from the Min and Max of its hours." : "The two temperatures are the lowest and highest of the forecast. The likely range didn’t load."} The bars of all days share one scale, and the fine line in them marks freezing.</p><p>Wind is the strongest hourly wind speed of the day, without gusts. The first row leaves out the hours that have passed.</p>${KEY}<p>The bars show how much falls in a day, all on one scale: new snow in ${unit("snow")}, rain in ${unit("rain")}. They count from ${clock(`${DAY_ENDS}:00`)} the evening before to ${clock(`${DAY_ENDS}:00`)} that day${sameClock(resort.timezone, state.at) ? "" : " on the resort’s clock"}, because that is the snow you find on the slopes. The chance covers the same hours. For today it only covers what is still to come, and the paler part of the bar has fallen already, estimated from the weather models. The number is the larger of the two when a day has both snow and rain.</p><p>The table of an open day runs from midnight to midnight, so its columns don’t add up to that total.</p><p>Open a day for more, and slide its table sideways to go on to the next day or back to the one before.</p><h3>In an open day</h3>${hoursNote()}`)}</div>
     ${state.spread || state.waiting ? "" : '<p class="norange">The likely minimum and maximum didn’t load, so the hours show one forecast temperature. <button data-retry aria-label="Load the minimum and maximum again">Retry</button></p>'}
     <div class="days">${rows.join("")}</div>`;
 }
@@ -792,7 +793,7 @@ function hold(el, y, stretch) {
   if (off() > 0) { setSlack("--low", Math.ceil(off())); go(); } else setSlack("--high", -off());
 }
 /** Runs `change`, and lets everything glide from where it was to where it is then. Rows in `crossing` changed their side of the table: they come out from behind it. */
-function glide(list, change, crossing = []) {
+function glide(list, change, crossing = [], time = 750) {
   const from = new Map(list.map((el) => [el, el.getBoundingClientRect().top]));
   for (const el of list) for (const a of el.getAnimations()) if (a.id === "glide") a.cancel();
   change();
@@ -802,7 +803,7 @@ function glide(list, change, crossing = []) {
     let by = from.get(el) - box.top;
     if (crossing.includes(el)) by = Math.sign(by) * Math.min(Math.abs(by), box.height);
     if (Math.abs(by) < 1 || (box.top > innerHeight && from.get(el) > innerHeight)) continue;
-    el.animate([{ transform: `translateY(${by}px)` }, { transform: "none" }], { duration: 320, easing: "cubic-bezier(.3, .7, .2, 1)", id: "glide" });
+    el.animate([{ transform: `translateY(${by}px)` }, { transform: "none" }], { duration: time, easing: "cubic-bezier(.45, .05, .2, 1)", id: "glide" });
   }
 }
 /** Puts the rows on the right side of the table and marks the open one. */
@@ -842,9 +843,14 @@ function settleSoon() {
 }
 document.addEventListener("touchstart", () => { touching = true; }, { capture: true, passive: true });
 for (const type of ["touchend", "touchcancel"]) document.addEventListener(type, (e) => { touching = e.touches.length > 0; }, { capture: true, passive: true });
-/** A tap on a day opens it, or closes it when it is open. The tapped row stays under the finger. */
+/** Scrolls the page so that `el` is around the middle of the room under the altitude bar, with `least` px free above it. */
+function center(el, least = 0) {
+  const top = document.querySelector(".forecast .bar").offsetHeight, box = el.getBoundingClientRect(), room = innerHeight - top;
+  scrollBy({ top: box.top - top - Math.max(least, (room - box.height) / 2), behavior: "instant" });
+}
+/** A tap on a day opens it, or closes it when it is open. The table comes to the middle of the screen, with days above and below it, and a closed day too. */
 function toggleDay(day) {
-  const table = $("hours"), row = document.querySelector(`[data-day="${day}"]`).closest(".dayrow"), y = row.getBoundingClientRect().top;
+  const table = $("hours"), row = document.querySelector(`[data-day="${day}"]`).closest(".dayrow");
   hand = null;
   glide(movers(), () => {
     state.open = state.open === day ? null : day;
@@ -852,14 +858,14 @@ function toggleDay(day) {
     const n = openIndex();
     table.hidden = n < 0;
     sortRows(table, n < 0 ? 99 : n);
-    if (n >= 0) {
-      if (!table.firstElementChild) table.innerHTML = hoursTable("hours");
-      fitTail(table);
-      goTo(table, n);
-    }
-    hold(row, y);
-  });
-  if (!table.hidden && !calm.matches) table.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250 });
+    if (n < 0) return center(row);
+    if (!table.firstElementChild) table.innerHTML = hoursTable("hours");
+    showNames(table, true);
+    fitTail(table);
+    goTo(table, n);
+    center(table, row.offsetHeight);
+  }, [], 550);
+  if (!table.hidden && !calm.matches) table.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 550 });
 }
 addEventListener("resize", () => { const el = $("hours"); if (el && !el.hidden) { fitTail(el); goTo(el, openIndex()); } });
 function drawTheme() {
@@ -958,21 +964,49 @@ $("resort").innerHTML = `${resort.name}${icon("chevron")}`;
 $("resort").setAttribute("aria-label", `${resort.name}, choose another resort`);
 $("refresh").innerHTML = `<span></span>${icon("refresh")}`;
 drawTheme();
-$("settings").firstElementChild.innerHTML = icon("gear");
-function drawSettings() {
-  $("units").innerHTML = `<h2>Units</h2>${Object.entries(CHOICES).map(([key, { name, options }]) => `<div class="unit" role="group" aria-label="${name}"><span>${name}</span>
-    <div class="segment">${Object.entries(options).map(([value, words]) => `<button data-unit="${key}" data-value="${value}" aria-pressed="${units[key] === value}">${words}</button>`).join("")}</div></div>`).join("")}`;
+$("settings").innerHTML = icon("gear");
+
+/* ---- Settings: a menu, and a page of its own behind each entry. The windows and the change log look like those of the games. ---- */
+const { version } = Object.fromEntries([...document.querySelectorAll("meta[name=version]")].map((m) => ["version", m.content]));
+const sheet = Object.assign(document.createElement("dialog"), { tabIndex: -1 });
+sheet.setAttribute("aria-labelledby", "sheet");
+document.body.append(sheet);
+const unitList = () => Object.entries(CHOICES).map(([key, { name, options }]) => `<div class="unit" role="group" aria-label="${name}"><span>${name}</span>
+  <div class="segment">${Object.entries(options).map(([value, words]) => `<button data-unit="${key}" data-value="${value}" aria-pressed="${units[key] === value}">${words}</button>`).join("")}</div></div>`).join("");
+function changeList() {
+  let shown;
+  return `<ol class="changes" tabindex="0" aria-label="Change log">${CHANGES.map((c) => {
+    const same = shown === (shown = c.date); // a day is named once, on its first entry
+    return `<li><div class="on">${same ? "" : `<time datetime="${c.date}">${shortDate(c.date)}, ${c.date.slice(0, 4)}</time>`}<small>v${c.version}</small></div><span>${c.text}</span></li>`;
+  }).join("")}</ol>`;
 }
-drawSettings();
-$("units").addEventListener("click", (event) => {
-  const choice = event.target.closest("[data-unit]");
+const SHEETS = {
+  menu: ["Settings", () => `<div class="options">
+      <button class="btn option" data-sheet="units">${icon("sliders")}<span>Units</span>${icon("chevron", "more")}</button>
+      <button class="btn option" data-sheet="changes">${icon("history")}<span>Change log</span>${icon("chevron", "more")}</button>
+    </div><p class="build">Version ${version}</p>`],
+  units: ["Units", () => `<div id="units">${unitList()}</div>`],
+  changes: ["Change log", changeList],
+};
+function openSheet(name, from) {
+  const [title, inside] = SHEETS[name];
+  sheet.dataset.name = name;
+  sheet.innerHTML = `<div><h2 id="sheet">${name === "menu" ? "" : `<button class="iconbtn back" data-sheet="menu" aria-label="Back to settings">${icon("chevron")}</button>`}${title}</h2>${inside()}<div class="row"><button class="btn primary" data-close>Close</button></div></div>`;
+  if (!sheet.open) sheet.showModal();
+  sheet.scrollTop = 0;
+  (from ? sheet.querySelector(`.options [data-sheet="${from}"]`) : sheet).focus({ preventScroll: true });
+}
+$("settings").addEventListener("click", () => openSheet("menu"));
+sheet.addEventListener("click", (event) => {
+  if (event.target === sheet || event.target.closest("[data-close]")) return sheet.close();
+  const to = event.target.closest("[data-sheet]"), choice = event.target.closest("[data-unit]");
+  if (to) return openSheet(to.dataset.sheet, to.dataset.sheet === "menu" && sheet.dataset.name);
   if (!choice) return;
-  event.stopPropagation(); // the button is replaced, so the menu could not tell that the click was inside it
   const { unit: key, value } = choice.dataset;
   setUnit(key, value);
-  drawSettings();
+  $("units").innerHTML = unitList();
   $("units").querySelector(`[data-unit="${key}"][data-value="${value}"]`).focus();
-  draw();
+  if (state.view) draw();
 });
 
 /* ---- The page of resorts ---- */
@@ -1112,7 +1146,7 @@ $("app").addEventListener("click", (event) => {
     drawSwitches();
     return showParts();
   }
-  const names = event.target.closest("[data-names]");
+  const names = event.target.closest(".hours :is([data-names], th[scope=row])");
   if (names) return toggleNames(names.closest(".hours"));
   const wide = event.target.closest("[data-span]");
   if (wide) {

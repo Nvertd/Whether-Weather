@@ -50,10 +50,11 @@ test("a day counts what falls from 6 pm the evening before", () => {
   const all = (v) => time.map(() => v), wet = all(0);
   for (const [i, mm] of [[10, 8], [13, 1], [19, 2], [30, 4], [42, 16]]) wet[i] = mm; // 10 and 13 h, 19 h, then 6 h and 18 h of the next day
   const raw = { hourly: { time, temperature_2m: all(-10), relative_humidity_2m: all(80), precipitation: wet, weather_code: all(3), cloud_cover: all(100), is_day: all(1) } };
-  const at = (now) => build({ bands: [{ m: 1400 }] }, [raw], null, now).bands[0].days, per = at("2026-12-24T12:00")[0].snowCm; // from 1 mm
+  const at = (now) => build({ bands: [{ m: 1400 }] }, [raw], null, now).bands[0].days, per = at("2026-12-24T12:00")[0].snowCm / 9; // from 1 mm. Today counts what fell already too
   assert.ok(Math.abs(at("2026-12-24T12:00")[1].snowCm / per - 6) < 0.01);
   const late = at("2026-12-24T18:40");
-  assert.equal(late[0].over, true);
-  assert.equal(late[0].snowCm, 0);
+  assert.ok(Math.abs(late[0].snowCm / per - 9) < 0.01);
+  assert.ok(Math.abs(late[0].gone.snow - late[0].parts.snow) < 0.01); // all of it has fallen
+  assert.ok(Math.abs(at("2026-12-24T12:00")[0].gone.snow / late[0].parts.snow - 8 / 9) < 0.01);
   assert.ok(Math.abs(late[1].snowCm / per - 6) < 0.01);
 });

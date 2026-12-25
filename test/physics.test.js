@@ -73,12 +73,13 @@ test("a recorded hour keeps its values and never invents missing ones", () => {
   assert.equal(recordedHour({ temp: null, rh: 95, mm: 1.5 }, 701).phase, null);
   assert.equal(recordedHour(undefined, 701), null);
 });
-test("today counts from now on", () => {
+test("today's temperatures count from now on, and its snow counts what fell already", () => {
   const resort = RESORTS[0];
   const time = Array.from({ length: 24 }, (_, i) => `2026-12-24T${String(i).padStart(2, "0")}:00`);
   const raw = resort.bands.map(() => ({ hourly: { time, temperature_2m: time.map((_, i) => -i), relative_humidity_2m: time.map(() => 90), precipitation: time.map((_, i) => (i < 12 ? 5 : 0)) } }));
   const [today] = build(resort, raw, [], "2026-12-24T17:10").bands[0].days;
-  assert.equal(today.snowCm, 0);
+  assert.ok(today.snowCm > 50);
+  assert.ok(Math.abs(today.gone.snow - today.parts.snow) < 0.01);
   assert.equal(today.high, -17);
   assert.equal(today.hours.length, 24);
 });

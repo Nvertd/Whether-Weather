@@ -203,31 +203,39 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
       .sort((a, b) => a.on - b.on); // the chosen one on top
   }
 
-  /* The sun: on a dome over the middle, in its true direction. Its size and distance are only signs.
-     The rule for every model: the middle of the dome is low, and the dome is just large enough that the sun never cuts into the ground when it rises or sets, on any day of the year. A larger one would only lift the noon sun far over the mountain. */
+  /* The sun: on the arc that it draws over the sky that day. Its size and distance are only signs, and the arc is moved so that its middle stands over the middle of the mountain.
+     The rule for every model: the middle is the middle of the model's area seen from above, the horizon is low, and the circle is just large enough that the sun never cuts into the ground when it rises or sets, on any day of the year. A larger one would only lift the noon sun far over the mountain. */
   const HALO = 123, AIR = HALO + 60; // the size of the drawn sun, and with some air around it
-  const ways = []; // where the sun can stand over the year, as east, up and south
-  for (const season of [-23.4, -12, 0, 12, 23.4]) for (let hour = -180; hour < 180; hour += 5) {
-    const lat = (resort.at[0] * Math.PI) / 180, d = (season * Math.PI) / 180, t = (hour * Math.PI) / 180;
-    const way = new T.Vector3(-Math.cos(d) * Math.sin(t), Math.sin(lat) * Math.sin(d) + Math.cos(lat) * Math.cos(d) * Math.cos(t), Math.sin(lat) * Math.cos(d) * Math.cos(t) - Math.cos(lat) * Math.sin(d));
-    if (way.y > 0) ways.push(way);
+  const lat = (resort.at[0] * Math.PI) / 180;
+  /** From the middle to the sun, in parts of the circle's size: its direction, moved south or north so that the day's way, from the line between sunrise and sunset to the noon sun, has its middle over the middle of the mountain. */
+  const wayTo = (h, a) => {
+    const season = Math.asin(Math.sin(h) * Math.sin(lat) + Math.cos(h) * Math.cos(lat) * Math.cos(a)); // the sun's declination
+    const rise = -Math.max(-1, Math.min(1, Math.sin(season) / Math.cos(lat))), noon = Math.sin(lat - season); // how far south both are
+    return new T.Vector3(Math.sin(a) * Math.cos(h), Math.sin(h), -Math.cos(a) * Math.cos(h) - (rise + noon) / 2);
+  };
+  const heart = { area: 0, x: 0, z: 0 };
+  for (const [a, b, c] of corners) {
+    const area = Math.abs((b.x - a.x) * (c.z - a.z) - (c.x - a.x) * (b.z - a.z)); // twice the triangle's, which makes no difference here
+    heart.area += area; heart.x += (area * (a.x + b.x + c.x)) / 3; heart.z += (area * (a.z + b.z + c.z)) / 3;
   }
-  const { crown, size: DOME } = [0, 0.1, 0.2, 0.3].map((part) => { // how high the middle is, in parts of the model's height
-    const crown = new T.Vector3((box3.x0 + box3.x1) / 2, box3.y0 + (box3.y1 - box3.y0) * part, (box3.z0 + box3.z1) / 2), out = new T.Vector3();
+  const ways = []; // where the sun can stand over the year
+  for (const season of [-23.4, -12, 0, 12, 23.4]) for (let hour = -180; hour < 180; hour += 5) {
+    const d = (season * Math.PI) / 180, t = (hour * Math.PI) / 180, up = Math.sin(lat) * Math.sin(d) + Math.cos(lat) * Math.cos(d) * Math.cos(t);
+    if (up > 0) ways.push(wayTo(Math.asin(up), Math.atan2(-Math.cos(d) * Math.sin(t), Math.cos(lat) * Math.sin(d) - Math.sin(lat) * Math.cos(d) * Math.cos(t))));
+  }
+  const { crown, size: DOME } = [0, 0.1, 0.2, 0.3].map((part) => { // how high the horizon is, in parts of the model's height
+    const crown = new T.Vector3(heart.x / heart.area, box3.y0 + (box3.y1 - box3.y0) * part, heart.z / heart.area), out = new T.Vector3();
     let size = 0;
     for (const v of outline) {
       out.copy(v).sub(crown);
       for (const way of ways) {
-        const along = out.dot(way), beside = out.lengthSq() - along * along;
-        if (along > 0 && beside < AIR * AIR) size = Math.max(size, along + Math.sqrt(AIR * AIR - beside));
+        const long = way.length(), along = out.dot(way) / long, beside = out.lengthSq() - along * along;
+        if (along > 0 && beside < AIR * AIR) size = Math.max(size, (along + Math.sqrt(AIR * AIR - beside)) / long);
       }
     }
     return { crown, size };
   }).reduce((a, b) => (b.size < a.size ? b : a));
-  const onDome = ({ height, azimuth }) => {
-    const h = (height * Math.PI) / 180, a = (azimuth * Math.PI) / 180;
-    return new T.Vector3(Math.sin(a) * Math.cos(h), Math.sin(h), -Math.cos(a) * Math.cos(h)).multiplyScalar(DOME).add(crown);
-  };
+  const onDome = ({ height, azimuth }) => wayTo((height * Math.PI) / 180, (azimuth * Math.PI) / 180).multiplyScalar(DOME).add(crown);
   const DOTS = 60, turned = new T.Matrix4(), disc = {
     ball: new T.Mesh(new T.SphereGeometry(88, 32, 24), new T.MeshBasicMaterial({ color: "#ffc53d" })),
     halo: new T.Mesh(new T.SphereGeometry(HALO, 32, 24), new T.MeshBasicMaterial({ transparent: true, opacity: 0.3, depthWrite: false })),

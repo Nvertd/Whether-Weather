@@ -72,9 +72,11 @@ export function fallWords(x) {
   const { snow, rain } = amounts(x);
   return [snow != null && `${snowAmount(snow)} of new snow`, rain != null && `${rainAmount(rain)} of rain`].filter(Boolean).join(" and ") || "nothing expected";
 }
-/** One bar divided by type. `of` is the amount that fills the whole width. */
-export function typeBar(p, of = p.snow + p.mix + p.rain) {
-  return `<span class="typebar" aria-hidden="true">${["snow", "mix", "rain"].map((kind) => (p[kind] >= 0.05 ? `<i class="p-${kind}" style="width:${n1((p[kind] / of) * 100)}%"></i>` : "")).join("")}</span>`;
+/** One bar divided by type. `of` is the amount that fills the whole width, and `gone` what of it has fallen already, which is paler. */
+export function typeBar(p, of = p.snow + p.mix + p.rain, gone = { snow: 0, mix: 0, rain: 0 }) {
+  const list = ["snow", "mix", "rain"], left = Object.fromEntries(list.map((kind) => [kind, p[kind] - gone[kind]]));
+  const piece = (kind, v, cls = "") => (v >= 0.05 ? `<i class="p-${kind}${cls}" style="width:${n1((v / of) * 100)}%"></i>` : "");
+  return `<span class="typebar" aria-hidden="true">${list.map((kind) => piece(kind, gone[kind], " gone")).join("")}${list.map((kind) => piece(kind, left[kind])).join("")}</span>`;
 }
 
 /** Snow depth over days, solid up to `now` and dashed after it, with a dot at `here`. Points are { v, tip, label }. */

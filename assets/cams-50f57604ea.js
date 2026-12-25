@@ -1,7 +1,7 @@
 // The Cams tab: the resort's live cameras and the newest satellite picture. Loaded when the tab is first opened.
 // The cameras are the resort's own YouTube streams, shown in YouTube's own player. YouTube's terms don't allow taking
 // frames out of a stream or keeping them, so the last hours are played by moving the player itself through the stream.
-import { icon } from "./icons-9f43e7ba7b.js";
+import { icon } from "./icons-e1cd5bab0b.js";
 import { frameOf, newest } from "./satellite-0f06e32a6d.js";
 
 const BACK = 6 * 3600, STEP = 300; // seconds: how far back the replay starts, and how far it moves each time
@@ -25,10 +25,10 @@ export const ago = (seconds) => {
   return min < 1 ? "Live" : `${[h && `${h} h`, min % 60 && `${min % 60} min`].filter(Boolean).join(" ")} ago`;
 };
 
-export function camsTab(resort) {
+export function camsTab(resort, zoned) {
   const root = Object.assign(document.createElement("section"), { className: "cams" });
   root.setAttribute("aria-label", "Cameras and satellite");
-  const clock = (date, more) => new Intl.DateTimeFormat("en-GB", { timeZone: resort.timezone, hour: "2-digit", minute: "2-digit", ...more }).format(date);
+  const clock = (date, more) => new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", ...more }).format(date);
   const frame = resort.space && frameOf(resort.space), percent = (list) => list.map((v) => (v * 100).toFixed(1));
   let cam = resort.streams?.[0], player = null, run = 0, back = 0;
 
@@ -59,9 +59,9 @@ export function camsTab(resort) {
   function tell() {
     slider.value = -back;
     slider.style.setProperty("--w", `${100 - back / BACK * 100}%`);
-    const words = back ? `${clock(Date.now() - back * 1000)}, ${ago(back)}` : "Live";
+    const at = Date.now() - back * 1000, words = back ? `${clock(at)}, ${ago(back)}` : "Live";
     slider.setAttribute("aria-valuetext", words);
-    out.textContent = player ? words : "";
+    if (player) out.innerHTML = back ? zoned(at, words) : words; else out.textContent = "";
   }
   function poster(words = "") {
     run++;
@@ -180,8 +180,8 @@ export function camsTab(resort) {
     const { canvas, taken: at, clouds } = shots[which], to = $(".shot canvas"), button = $(".clearer"), taken = new Date(at);
     to.width = canvas.width; to.height = canvas.height;
     to.getContext("2d").drawImage(canvas, 0, 0);
-    const day = (date) => Date.parse(date.toLocaleDateString("en-CA", { timeZone: resort.timezone })), days = Math.round((day(new Date()) - day(taken)) / 864e5);
-    $(".taken p").innerHTML = `<b>${clock(taken, { weekday: "short", day: "numeric", month: "short" })} ${resort.clock}</b> <span>${days < 1 ? "today" : days === 1 ? "yesterday" : `${days} days ago`}</span><small${clouds >= CLOUDY ? ' class="covered"' : ""}>Cloud cover ${Math.round(clouds)}%</small>`;
+    const day = (date) => Date.parse(date.toLocaleDateString("en-CA")), days = Math.round((day(new Date()) - day(taken)) / 864e5);
+    $(".taken p").innerHTML = `<b>${zoned(taken.getTime(), clock(taken, { weekday: "short", day: "numeric", month: "short" }))}</b> <span>${days < 1 ? "today" : days === 1 ? "yesterday" : `${days} days ago`}</span><small${clouds >= CLOUDY ? ' class="covered"' : ""}>Cloud cover ${Math.round(clouds)}%</small>`;
     button.hidden = shots.newest.clouds < CLOUDY; // the newest is the last clear one
     button.disabled = false;
     button.dataset.to = which === "newest" ? "clear" : "newest";
