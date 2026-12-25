@@ -33,11 +33,14 @@ const USUAL = {
   timezone: "Asia/Tokyo",
   seasonStart: "11-01", // the snowpack estimate starts from bare ground on this day
   seasonEnd: "06-30",
-  view3d: { turn: 65, tilt: 20 }, // the first view of the 3D model until one is set by hand, in degrees: `arrange` in js/mountain.js
+  view3d: { // the first view of the 3D model until one is set by hand: `arrange` in js/mountain.js
+    turn: 65, tilt: 20, wide: { zoom: 1, x: 0, y: 0 }, phone: { zoom: 1, x: 0, y: 0 },
+    colors: { dark: { trees: "#062312", forest: "#32493c", runs: "#ffffff" }, light: { trees: "#0f2f1c", forest: "#396a4e", runs: "#eef5ff" } },
+  },
 };
 /** Fills in what is usual, and turns the satellite picture like the first view of the 3D model: `view` points from the middle to the viewer, as east and south. */
 export function complete(resort) {
-  const all = { ...USUAL, ...resort }, turn = (all.view3d.turn * Math.PI) / 180;
+  const all = { ...USUAL, ...resort, view3d: { ...USUAL.view3d, ...resort.view3d } }, turn = (all.view3d.turn * Math.PI) / 180;
   if (all.space) all.space = { ...all.space, view: [Math.sin(turn), -Math.cos(turn)].map((v) => +v.toFixed(3)) };
   return all;
 }

@@ -18,22 +18,14 @@ Nothing is open.
 
 ## Hakuba Goryu
 
-- [ ] **3D model** (asked in version 3): no source yet. Until then: “Unavailable for now”, with the altitudes as a list
-- [ ] **First view, wind arrow and colors** (asked in version 66): no source yet. Until then: a usual view
-- [ ] **Pictures shown while the model loads** (asked in version 66): no source yet. Until then: an empty box
 - [ ] **Lift status and facts** (asked in version 55): no source yet. Until then: “Unavailable for now”
 - [ ] **Live cameras** (asked in version 57): no source yet. Until then: “Unavailable for now”
-- [ ] **Satellite picture** (asked in version 34): no source yet. Until then: “Unavailable for now”
 - [ ] **Correction of the temperature** (asked in version 72): `history`, from tools/temperature.py
 
 ## Hakuba Iwatake
 
-- [ ] **3D model** (asked in version 3): no source yet. Until then: “Unavailable for now”, with the altitudes as a list
-- [ ] **First view, wind arrow and colors** (asked in version 66): no source yet. Until then: a usual view
-- [ ] **Pictures shown while the model loads** (asked in version 66): no source yet. Until then: an empty box
 - [ ] **Lift status and facts** (asked in version 55): no source yet. Until then: “Unavailable for now”
 - [ ] **Live cameras** (asked in version 57): no source yet. Until then: “Unavailable for now”
-- [ ] **Satellite picture** (asked in version 34): no source yet. Until then: “Unavailable for now”
 - [ ] **Correction of the temperature** (asked in version 72): `history`, from tools/temperature.py
 
 ## Hakuba Norikura
@@ -58,12 +50,8 @@ Nothing is open.
 
 ## Hakuba47
 
-- [ ] **3D model** (asked in version 3): no source yet. Until then: “Unavailable for now”, with the altitudes as a list
-- [ ] **First view, wind arrow and colors** (asked in version 66): no source yet. Until then: a usual view
-- [ ] **Pictures shown while the model loads** (asked in version 66): no source yet. Until then: an empty box
 - [ ] **Lift status and facts** (asked in version 55): no source yet. Until then: “Unavailable for now”
 - [ ] **Live cameras** (asked in version 57): no source yet. Until then: “Unavailable for now”
-- [ ] **Satellite picture** (asked in version 34): no source yet. Until then: “Unavailable for now”
 - [ ] **Correction of the temperature** (asked in version 72): `history`, from tools/temperature.py
 
 ## Jiigatake
@@ -88,12 +76,8 @@ Nothing is open.
 
 ## Tsugaike
 
-- [ ] **3D model** (asked in version 3): no source yet. Until then: “Unavailable for now”, with the altitudes as a list
-- [ ] **First view, wind arrow and colors** (asked in version 66): no source yet. Until then: a usual view
-- [ ] **Pictures shown while the model loads** (asked in version 66): no source yet. Until then: an empty box
 - [ ] **Lift status and facts** (asked in version 55): no source yet. Until then: “Unavailable for now”
 - [ ] **Live cameras** (asked in version 57): no source yet. Until then: “Unavailable for now”
-- [ ] **Satellite picture** (asked in version 34): no source yet. Until then: “Unavailable for now”
 - [ ] **Correction of the temperature** (asked in version 72): `history`, from tools/temperature.py
 
 ## Giant
@@ -284,12 +268,12 @@ Nothing is open.
 |---|---|---|---|---|
 | Name, place and altitudes | 3 | 28 | 0 | 0 |
 | Lift station of each altitude | 3 | 28 | 0 | 0 |
-| 3D model | 3 | 1 | 0 | 27 |
-| First view, wind arrow and colors | 66 | 1 | 0 | 27 |
-| Pictures shown while the model loads | 66 | 1 | 0 | 27 |
+| 3D model | 3 | 5 | 0 | 23 |
+| First view, wind arrow and colors | 66 | 5 | 0 | 23 |
+| Pictures shown while the model loads | 66 | 5 | 0 | 23 |
 | Lift status and facts | 55 | 1 | 0 | 27 |
 | Live cameras | 57 | 1 | 0 | 27 |
-| Satellite picture | 34 | 1 | 0 | 27 |
+| Satellite picture | 34 | 5 | 0 | 23 |
 | Weather station | 3 | 28 | 0 | 0 |
 | Correction of the temperature | 72 | 1 | 27 | 0 |
 | Resort’s own snow report | 4 | 28 | 0 | 0 |
@@ -300,14 +284,14 @@ Nothing is open.
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | Happo One | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Hakuba Cortina | ✓ | ✓ | no source yet | no source yet | no source yet | no source yet | no source yet | no source yet | ✓ | to do | ✓ |
-| Hakuba Goryu | ✓ | ✓ | no source yet | no source yet | no source yet | no source yet | no source yet | no source yet | ✓ | to do | ✓ |
-| Hakuba Iwatake | ✓ | ✓ | no source yet | no source yet | no source yet | no source yet | no source yet | no source yet | ✓ | to do | ✓ |
+| Hakuba Goryu | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | no source yet | ✓ | ✓ | to do | ✓ |
+| Hakuba Iwatake | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | no source yet | ✓ | ✓ | to do | ✓ |
 | Hakuba Norikura | ✓ | ✓ | no source yet | no source yet | no source yet | no source yet | no source yet | no source yet | ✓ | to do | ✓ |
 | Hakuba Sanosaka | ✓ | ✓ | no source yet | no source yet | no source yet | no source yet | no source yet | no source yet | ✓ | to do | ✓ |
-| Hakuba47 | ✓ | ✓ | no source yet | no source yet | no source yet | no source yet | no source yet | no source yet | ✓ | to do | ✓ |
+| Hakuba47 | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | no source yet | ✓ | ✓ | to do | ✓ |
 | Jiigatake | ✓ | ✓ | no source yet | no source yet | no source yet | no source yet | no source yet | no source yet | ✓ | to do | ✓ |
 | Kashimayari | ✓ | ✓ | no source yet | no source yet | no source yet | no source yet | no source yet | no source yet | ✓ | to do | ✓ |
-| Tsugaike | ✓ | ✓ | no source yet | no source yet | no source yet | no source yet | no source yet | no source yet | ✓ | to do | ✓ |
+| Tsugaike | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | no source yet | ✓ | ✓ | to do | ✓ |
 | Giant | ✓ | ✓ | no source yet | no source yet | no source yet | no source yet | no source yet | no source yet | ✓ | to do | ✓ |
 | Hasuike | ✓ | ✓ | no source yet | no source yet | no source yet | no source yet | no source yet | no source yet | ✓ | to do | ✓ |
 | Higashidateyama | ✓ | ✓ | no source yet | no source yet | no source yet | no source yet | no source yet | no source yet | ✓ | to do | ✓ |

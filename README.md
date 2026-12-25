@@ -32,6 +32,8 @@ The release also writes `sw.js` from `tools/sw.js`, a service worker that keeps 
 | `js/api.js`, `js/net.js` | Requests and the browser cache |
 | `js/about.js` | The words under "How these numbers are made" |
 | `tools/altitudes.py` | Lifts, runs and buildings of a resort with their altitudes, to choose `bands` from |
+| `tools/model.py` | Makes a resort's 3D model (`model.glb`) from open map, terrain and satellite data. `source.json` in the resort's folder names its lifts |
+| `tools/look.mjs` | Proposes the first view of a model and draws the pictures shown while it loads |
 | `tools/checklist.mjs` | What each resort still needs, from the resorts' own files |
 | `js/physics.js` | Rain or snow, new snow depth, snowpack, surface |
 | `js/model.js` | Raw answers to hours and days for each altitude |

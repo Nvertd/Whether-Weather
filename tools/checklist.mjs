@@ -36,7 +36,7 @@ export const PARTS = [
     const names = json(r.model).parts.map((p) => p.name);
     return [...["terrain", "base", "runs", "trees"].filter((n) => !names.includes(n)).map((n) => `the part \`${n}\` in the model`), ...r.bands.filter((b) => !b.at).map((b) => `\`at\` at ${b.m} m`)];
   } },
-  { name: "First view, wind arrow and colors", asked: 66, until: "a usual view", open: (r) => (!r.model ? null : [...lacks(r.view3d, "wide", "phone", "wind", "colors"), ...redo(r, "view", 66)]) },
+  { name: "First view, wind arrow and colors", asked: 66, until: "a usual view", open: (r) => (!r.model ? null : [...lacks(r.view3d, "wind"), ...redo(r, "view", 66)]) },
   { name: "Pictures shown while the model loads", asked: 66, until: "an empty box", open: (r) => (!r.model ? null : !r.pictures ? ["`pictures`"] : [...files(r.pictures.dark, r.pictures.light), ...redo(r, "pictures", Math.max(66, r.done?.view ?? 0))]) },
   { name: "Lift status and facts", asked: 55, until: "“Unavailable for now”", open: (r) => {
     if (!r.lifts) return null;

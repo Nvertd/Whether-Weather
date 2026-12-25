@@ -28,7 +28,6 @@ export default {
   view3d: {
     turn: 82.2, tilt: 11.5, wide: { zoom: 0.98, x: 0.025, y: 0 }, phone: { zoom: 1, x: 0.03, y: 0 },
     wind: { east: 328, south: -69, altitude: 1480, size: 0.62 },
-    colors: { dark: { trees: "#062312", forest: "#32493c", runs: "#ffffff" }, light: { trees: "#0f2f1c", forest: "#396a4e", runs: "#eef5ff" } },
   },
   // The satellite picture: its map square and the frame around the resort, those of the 3D model. `node tools/space.mjs happo-one 54STF` prints this.
   space: {

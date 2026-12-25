@@ -4,6 +4,7 @@
 import * as T from "../vendor/three.js";
 import { windColor } from "./scales.js";
 import { readModel } from "./pack.js";
+import { LIFT_COLORS } from "./liftview.js";
 
 const COLORS = {
   dark: { sky: "#e6eefb", ground: "#4a4d55" },
@@ -286,6 +287,7 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
     }
     return parts.get(name);
   }
+  if (!resort.lifts) for (const name of nodes.keys()) partOf(name)?.skin?.color.set(LIFT_COLORS.UNKNOWN); // no source for their status yet
   const ropes = new T.Mesh(new T.BufferGeometry(), new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }));
   ropes.frustumCulled = false;
   ropes.visible = false;
@@ -777,7 +779,10 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
     camera.updateMatrixWorld(); // turning has moved it, and the places on the screen are worked out before the picture
     if (strips.visible) drawLines();
     drawRopes();
-    if (amount < 1) place2d(); else turnCompass();
+    if (amount < 1) place2d(); else {
+      turnCompass();
+      for (const { plate, dots } of Object.values(tags)) plate.visible = dots.visible = false; // without motion, place2d never sees them fade
+    }
     renderer.render(scene, camera);
     if (ropes.visible) placeNames();
   }

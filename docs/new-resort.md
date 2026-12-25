@@ -33,9 +33,9 @@ Copy the shape of each entry from `resorts/happo-one/resort.js`. Its comments te
 
 | Part | Entries | How to get it |
 |---|---|---|
-| 3D model | `model`, and `at` for each altitude | `model.glb` in the folder with the parts `terrain`, `base`, `runs`, `trees` and one for each lift, then `node tools/pack.mjs resorts/<id>/model.glb` |
-| First view, wind arrow, colors | `view3d`, `done.view` | By hand on `tune.html` |
-| Pictures while the model loads | `pictures`, `done.pictures` | Two pictures of the first view without weather, dark and light theme, transparent, cut to the room of `.poster` in `style.css`: `dark.webp` and `light.webp` |
+| 3D model | `model`, and `at` for each altitude | `python tools/model.py <id>` makes `model.glb` from open map, terrain and satellite data, then `node tools/pack.mjs resorts/<id>/model.glb`. It needs `source.json` in the folder: the lifts of the resort with their names on the map and on the page. With a picture's name after the id it only draws the runs it found, to check them first |
+| First view and wind arrow | `view3d`, `done.view` | `node tools/look.mjs view <id>` proposes one, looking up from the valley. Finer by hand on `tune.html` |
+| Pictures while the model loads | `pictures`, `done.pictures` | `node tools/look.mjs pictures <id>` draws `dark.webp` and `light.webp` from the first view. Again whenever the view or the model has changed |
 | Lifts | `lifts` | The source has to be one in `js/sources/`. Many Japanese resorts use gelandemap: the name in the address of their lift map and the number after `skiarea=` in what it loads. Lengths and seats are published or measured |
 | Cameras | `streams`, `cams` | The YouTube ids on the resort's camera page |
 | Satellite picture | `space` | `node tools/space.mjs <id>` prints it from the model |
