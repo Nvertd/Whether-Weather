@@ -1,0 +1,23 @@
+// Everything about Hakuba Norikura that no other resort shares. docs/new-resort.md tells what each entry is, resorts/happo-one/resort.js shows them all, and
+// `node tools/checklist.mjs` lists what is still missing here.
+export default {
+  id: "hakuba-norikura",
+  name: "Hakuba Norikura",
+  also: "白馬乗鞍温泉",
+  place: "Otari, Nagano, Japan",
+  area: "Hakuba Valley",
+  at: [36.7694, 137.8705],
+
+  // Published altitudes (sources: docs/resorts.md). The marked ones are read from terrain data at the mapped lift or run, right to about 10 m: tools/altitudes.py
+  bands: [
+    { m: 870, name: "Wakaguri", lift: "Alps 5 base", at: [36.7656, 137.87691] }, // from the terrain data
+    { m: 1140, name: "Wakaguri Top", lift: "Alps 5 top", at: [36.77047, 137.86643] }, // from the terrain data
+    { m: 1295, name: "Sky View", lift: "Alps 10 top", at: [36.77759, 137.87493] }, // from the terrain data
+    { m: 1598, name: "Summit", lift: "Alps 11 top", at: [36.77724, 137.85745] },
+  ],
+  main: 1140,
+  fogSpot: [36.77724, 137.85745],
+
+  report: "https://www.hakunori.com/en/",
+  station: { source: "jma", id: "48141", archive: "a0396", name: "Hakuba village", word: "village", m: 701 },
+};

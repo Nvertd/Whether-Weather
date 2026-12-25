@@ -23,7 +23,8 @@ const redo = ({ done }, key, asked) => ((done?.[key] ?? 0) < asked ? [done?.[key
 export const PARTS = [
   { name: "Name, place and altitudes", asked: 3, open: (r) => [
     ...lacks(r, "id", "name", "place", "at", "timezone", "seasonStart", "seasonEnd", "main"),
-    ...(r.bands?.length > 1 && r.bands.every((b, i) => b.name && b.m > (r.bands[i - 1]?.m ?? 0)) ? [] : ["`bands`: two or more, from the lowest to the highest, each with a name"]),
+    ...(r.bands?.length >= 3 && r.bands.length <= 5 && r.bands.every((b, i) => b.name && b.m > (r.bands[i - 1]?.m ?? 0)) ? [] : ["`bands`: three to five, from the lowest to the highest, each with a name"]),
+    ...(r.bands?.filter((b) => b.folded).length === (r.bands?.length === 5 ? 1 : 0) && !r.bands?.[0]?.folded ? [] : ["`folded`: of five altitudes the least important one, never the lowest, and none of fewer"]),
     ...(r.bands?.some((b) => b.m === r.main) ? [] : ["`main` must be the altitude of a band"]),
     ...(SOON.some((s) => s.name === r.name) ? ["take it out of js/soon.js"] : []),
   ] },
@@ -75,9 +76,15 @@ ${resorts.map((resort) => {
 
 “Asked in” is the version of the page that last needed something from each resort for this part.
 
-| Part | Asked in | ${resorts.map((r) => r.name).join(" | ")} |
-|---|---|${resorts.map(() => "---|").join("")}
-${PARTS.map((part) => `| ${part.name} | ${part.asked} | ${resorts.map((r) => mark(of(part, r))).join(" | ")} |`).join("\n")}
+| Part | Asked in | Done | To do | No source yet |
+|---|---|---|---|---|
+${PARTS.map((part) => { const marks = resorts.map((r) => mark(of(part, r))); return `| ${part.name} | ${part.asked} | ${["✓", "to do", "no source yet"].map((m) => marks.filter((o) => o === m).length).join(" | ")} |`; }).join("\n")}
+
+## All resorts
+
+| Resort | ${PARTS.map((part) => part.name).join(" | ")} |
+|---|${PARTS.map(() => "---|").join("")}
+${resorts.map((r) => `| ${r.name} | ${PARTS.map((part) => mark(of(part, r))).join(" | ")} |`).join("\n")}
 `;
 }
 

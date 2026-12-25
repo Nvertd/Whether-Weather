@@ -1,8 +1,8 @@
 // The page that finds a resort. It covers the rest of the page while it is open.
-import { RESORTS } from "./resorts-f0a3ff31d4.js";
-import { SOON } from "./soon-e4762bdc03.js";
-import { areaOf, findResorts, markMatches, oneArea, shared } from "./areas-c710cca543.js";
-import { icon } from "./icons-368f9561d5.js";
+import { RESORTS } from "./resorts-2bb6882126.js";
+import { SOON } from "./soon-d41db62308.js";
+import { areaOf, findResorts, markMatches, oneArea, shared } from "./areas-ea619fd72a.js";
+import { icon } from "./icons-5f0a3edfa0.js";
 import { pane } from "./pane-46d902dbb2.js";
 
 const KEY = "weather:pins"; // the names of the pinned resorts, first pinned first
@@ -17,7 +17,7 @@ export function startSearch(box, choose) {
   let map = null; // comes the first time that the page opens, because its coasts are a large file
   const getMap = async () => {
     try {
-      const { startMap } = await import("./worldmap-7ac2cf691a.js");
+      const { startMap } = await import("./worldmap-62ce2173d0.js");
       map ??= startMap(box.querySelector(".worldmap"), all);
       list();
     } catch (error) { console.warn(error); } // the list works without it

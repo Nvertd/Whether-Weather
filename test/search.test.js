@@ -23,7 +23,7 @@ test("areas come first, then words that start with the search, then the rest", (
   assert.equal(names("kogen").indexOf("Giant") < names("kogen").indexOf("Akakura Kanko"), true); // Shiga Kogen before Myoko, which is only also called Myoko Kogen
 });
 test("a match nearer to the front comes first", () => {
-  const areas = [...new Set(findResorts("shig", SOON).map((r) => r.area))];
+  const areas = [...new Set(findResorts("shig", [...RESORTS, ...SOON]).map((r) => r.area))];
   assert.deepEqual(areas.slice(0, 2), ["Shiga Kogen", "Kita-Shiga"]);
   const list = [{ name: "Oze Iwa", place: "A" }, { name: "Iwa", place: "A" }, { name: "Kamoiwa", place: "A" }, { name: "Moiwa", place: "A" }];
   assert.deepEqual(names("iwa", list), ["Iwa", "Oze Iwa", "Moiwa", "Kamoiwa"]);

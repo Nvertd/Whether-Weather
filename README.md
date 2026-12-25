@@ -2,7 +2,7 @@
 
 Snow, rain or a mix, hour by hour and at every altitude of the mountain.
 
-A static web page with no server and no keys. For now it covers one resort, Hakuba Happo One. Every resort uses the same code: [docs/new-resort.md](docs/new-resort.md) tells how to add one, and [docs/resort-checklist.md](docs/resort-checklist.md) shows what each one still needs.
+A static web page with no server and no keys. It covers Hakuba Valley and Shiga Kogen, 28 resorts. Happo One is complete, the others so far have the forecast, their altitudes and a weather station. Every resort uses the same code: [docs/new-resort.md](docs/new-resort.md) tells how to add one, and [docs/resort-checklist.md](docs/resort-checklist.md) shows what each one still needs.
 
 ## Run it
 
@@ -31,6 +31,7 @@ The release also writes `sw.js` from `tools/sw.js`, a service worker that keeps 
 | `js/sources/` | One file for each kind of source that resorts can name: `jma.js` for stations, `gelandemap.js` for lifts |
 | `js/api.js`, `js/net.js` | Requests and the browser cache |
 | `js/about.js` | The words under "How these numbers are made" |
+| `tools/altitudes.py` | Lifts, runs and buildings of a resort with their altitudes, to choose `bands` from |
 | `tools/checklist.mjs` | What each resort still needs, from the resorts' own files |
 | `js/physics.js` | Rain or snow, new snow depth, snowpack, surface |
 | `js/model.js` | Raw answers to hours and days for each altitude |
@@ -56,7 +57,7 @@ The release also writes `sw.js` from `tools/sw.js`, a service worker that keeps 
 - [Open-Meteo](https://open-meteo.com/) forecast API: 14 days ahead and 7 back, for each altitude. Free for non-commercial use, up to 10,000 calls a day per visitor's address. One request here counts as several calls because it asks for five altitudes and many values.
 - Open-Meteo historical forecast API: hourly weather since 1 November, kept in the browser for the day.
 - Open-Meteo wind: speed and gusts 10 m above the ground, one value for the grid cell.
-- Japan Meteorological Agency, for Happo One AMeDAS station 48141 (Hakuba, 701 m): recorded temperature, wind, precipitation and snow depth, every hour. These files serve JMA's own website and may change without notice. The forecast works without them.
+- Japan Meteorological Agency, stations 48141 (Hakuba, 701 m), 48191 (Omachi, 783 m) and 42121 (Kusatsu, 1,224 m): recorded temperature, wind, precipitation and snow depth, every hour. These files serve JMA's own website and may change without notice. The forecast works without them.
 
 All times are the device's, and a tap on one shows the resort's with its zone (`js/zones.js`). Only the daily snow and rain totals follow the resort's clock, from 18:00 to 18:00.
 

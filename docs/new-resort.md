@@ -11,14 +11,19 @@ Everything that people see is shared code. A resort is one folder with its value
      id: "bare-peak", name: "Bare Peak", place: "Town, Prefecture, Japan",
      at: [43.2, 142.4],                      // the middle of the slopes
      main: 900,                              // the altitude the page opens on: the lift station at the top of the main run
-     bands: [                                // two or more, from the lowest to the highest
+     bands: [                                // three to five, from the lowest to the highest
        { m: 500, name: "Base", lift: "gondola base" },
+       { m: 700, name: "Larch Hut", lift: "Larch quad top" },
        { m: 900, name: "Middle", lift: "gondola top" },
      ],
    };
    ```
 2. Import it in `js/resorts.js` and add it to `RESORTS`. Take it out of `js/soon.js`, and keep its `area` and other names (`also`).
 3. Run `node tools/checklist.mjs`. It lists what the resort still needs.
+
+### Choosing the altitudes
+
+Take three to five that people know: the main base, the tops of the main lifts, big areas, runs and buildings. `python tools/altitudes.py <latitude> <longitude>` lists them with their altitudes from map and terrain data. Use the resort's published altitude where there is one, and mark the others as in `resorts/tsugaike/resort.js`. Of five, the least important one gets `folded: true` and stays closed in Now behind the one below it, like 1,831 m at Happo One. It can't be the lowest one.
 
 Season and time zone are those of Japan unless the resort has its own (`USUAL` in `js/resorts.js`).
 

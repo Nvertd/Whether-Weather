@@ -22,3 +22,17 @@ Collected on 25 December 2026.
 - **Smaller, but widely known, so added by hand:** Asahidake, Hakkoda, Gassan, Mt.T, Manza Onsen, Daisen White Resort.
 - **Left out because they are closed or paused:** Echo Valley, Grandee Hatoriko, Hakuba Highland, Hakuba Minekata.
 - **Unsure:** Yamaboku Wild Snow Park is large enough, but not in the list of this winter, so it is left out. Mizuho Highland isn't in that list either, but its own site announces the season, so it is in.
+
+## Altitudes of Hakuba Valley and Shiga Kogen
+
+Read on 25 December 2026. An altitude that is marked in a resort's file isn't published: it comes from `tools/altitudes.py`.
+
+| What | Source |
+|---|---|
+| Base and top of the Hakuba Valley resorts | [Hakuba Valley](https://hakubavalley.com/en/ski_resort_info_en) |
+| Gondola stations of Goryu and Tsugaike | [tabi-mag: Goryu](https://tabi-mag.jp/nn405/), [Tsugaike](https://tabi-mag.jp/nn709/) |
+| Base and top of the 13 areas in the middle of Shiga Kogen, rise of their lifts | [Shiga Kogen Resort](https://shigakogen.co.jp/snow-slope/), one page for each area |
+| Okushiga Kogen, Yakebitaiyama, Kumanoyu | Weathernews: [34821](https://weathernews.jp/ski/spot/34821/), [34803](https://weathernews.jp/ski/spot/34803/), [34822](https://weathernews.jp/ski/spot/34822/) |
+| Yokoteyama and Shibutoge, 1,705 to 2,307 m | [Orion Tour](https://www.orion-tour.co.jp/ski/navi/articles/gelande/7282) |
+
+Stations: the nearest one that measures rain, snow, wind and temperature. That is Hakuba (701 m), Omachi (783 m) for Kashimayari and Jiigatake, and Kusatsu (1,224 m) for Shiga Kogen. Kusatsu lies 8 to 18 km away on the other side of the ridge, where it often snows less. Kasadake (1,477 m, 7 km) is nearer to Shiga Kogen but only measures rain.

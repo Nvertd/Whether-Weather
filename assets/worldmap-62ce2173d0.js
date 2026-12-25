@@ -1,8 +1,8 @@
 // The map on the resort page: a world without an edge that zooms smoothly. js/spread.js says where the marks stand at each zoom level.
 // When that changes, they glide to their new places. Thin lines tie the resorts of an open area to its name.
 import { SIZE, TOP, BOTTOM, LAND, BORDERS } from "./world-ac48c5b23e.js";
-import { icon } from "./icons-368f9561d5.js";
-import { nameFor } from "./areas-c710cca543.js";
+import { icon } from "./icons-5f0a3edfa0.js";
+import { nameFor } from "./areas-ea619fd72a.js";
 import { bounds, layout, unitsOf } from "./spread-d0fa998131.js";
 import { startRelief } from "./relief-21d94c0503.js";
 
@@ -16,7 +16,7 @@ const CREDIT = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetM
 
 const WORLD = `<g><path class="land" d="${LAND}"/><path class="borders" d="${BORDERS}"/></g>`;
 /** The same place on the endless map, on the copy of the world that is nearest to `to`. */
-export const nearTo = (x, to) => x - Math.round((x - to) / SIZE) * SIZE;
+const nearTo = (x, to) => x - Math.round((x - to) / SIZE) * SIZE;
 
 /** Fills `box` with the map. `list` holds the resorts, and those with an `id` can be opened. Returns { show(resorts, near, hits) }. */
 export function startMap(box, list) {
@@ -59,6 +59,7 @@ export function startMap(box, list) {
   const placeOf = (r) => { const [x, y] = onMap(r.at); return { r, x, y }; };
   const screen = () => ({ w: box.clientWidth, h: box.clientHeight });
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  const fingers = new Map(); // where each one is that touches the map, and the mouse while its button is down
   let units = unitsOf(shown.map(placeOf)), plan = null, planned = ""; // the layout, and what it was made for
   const live = new Map(); // what is on the screen by key: { el, goal, from, at, start, fade, gone }
 
@@ -128,7 +129,9 @@ export function startMap(box, list) {
       const t = Math.min(1, (time - o.start) / CHANGE), e = 1 - (1 - t) ** 3, to = onScreen(o.goal);
       if (t < 1) busy = true;
       o.alpha = o.fade[0] + (o.fade[1] - o.fade[0]) * e;
-      if (o.gone && t >= 1) { o.el.remove(); o.line?.remove(); live.delete(key); continue; }
+      if (o.gone && t >= 1 && !fingers.size) { // a browser can lose a finger whose mark is taken off the page. Until it is lifted, the mark is only invisible
+        o.el.remove(); o.line?.remove(); live.delete(key); continue;
+      }
       const from = o.from && t < 1 ? onScreen(o.from) : to;
       o.at = { x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e };
       const dim = o.goal.members.some((m) => hits.includes(m.r)) ? 1 : 0.5;
@@ -235,17 +238,29 @@ export function startMap(box, list) {
     wheel(Math.exp(-Math.max(-150, Math.min(150, px)) / (e.ctrlKey ? 100 : 280)), e.clientX - at.x, e.clientY - at.y); // a pinch on a trackpad comes with ctrlKey and small numbers
   }, { passive: false });
   box.addEventListener("touchmove", (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false }); // for iPhones, next to `touch-action`
-  const fingers = new Map();
+  // Fingers work the same wherever they start, on a mark too. A mark only takes a tap: one finger that stays in its place.
+  let dragged = false;
+  const drag = () => {
+    dragged = true;
+    for (const id of fingers.keys()) try { box.setPointerCapture(id); } catch { /* it was lifted in this moment */ }
+  };
   box.addEventListener("pointerdown", (e) => {
-    if (e.target.closest("button, a, .info")) return;
+    if (e.target.closest(".views, .from")) return;
     stop();
+    if (!fingers.size) dragged = false;
     fingers.set(e.pointerId, [e.clientX, e.clientY]);
-    box.setPointerCapture(e.pointerId);
+    if (fingers.size > 1) drag();
   });
   box.addEventListener("pointermove", (e) => {
     const old = fingers.get(e.pointerId);
     if (!old) return;
     const other = [...fingers].find(([id]) => id !== e.pointerId)?.[1], here = [e.clientX, e.clientY];
+    if (!dragged) {
+      if (Math.hypot(here[0] - old[0], here[1] - old[1]) < (e.pointerType === "mouse" ? 3 : 8)) return; // js/taps.js takes less than 8 px for a tap
+      drag();
+      fingers.set(e.pointerId, here); // the map starts from here, without a jump
+      return;
+    }
     fingers.set(e.pointerId, here);
     stop();
     fold();
@@ -257,7 +272,9 @@ export function startMap(box, list) {
     }
     run();
   });
-  for (const type of ["pointerup", "pointercancel"]) box.addEventListener(type, (e) => fingers.delete(e.pointerId));
+  // On the whole page, so that no finger is missed that is lifted elsewhere
+  for (const type of ["pointerup", "pointercancel"]) addEventListener(type, (e) => { if (fingers.delete(e.pointerId) && !fingers.size) run(); });
+  box.addEventListener("click", (e) => { if (dragged && !e.target.closest(".views, .from")) e.stopPropagation(); }, { capture: true }); // the end of a drag is no tap
   new ResizeObserver(() => { if (draw()) run(); }).observe(box);
 
   return {

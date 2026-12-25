@@ -9,7 +9,7 @@
   try { if (!localStorage.getItem("weather:last")) document.documentElement.classList.add("first"); } catch { document.documentElement.classList.add("first"); } // js/app.js opens the page of resorts then
   try { document.documentElement.dataset.theme = localStorage.getItem("weather:theme") || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"); } catch { document.documentElement.dataset.theme = "dark"; }
 </script>
-<meta name="version" content="91">
+<meta name="version" content="92">
 <meta name="saving" content="on">
 <title>Whether Weather</title>
 <meta name="description" content="Snow, rain or a mix, hour by hour and at every altitude of the mountain.">
@@ -19,7 +19,7 @@
 <link rel="preload" href="assets/red-hat-display-f7a7830b81.woff2" as="font" type="font/woff2" crossorigin>
 <script>
   // The resort that opens shows its name and its picture before the program is here. tools/release.mjs writes in every resort's, from js/resorts.js.
-  const LOOKS = {"happo-one":{"name":"Happo One","place":"Hakuba, Nagano, Japan","dark":"assets/dark-fd91e8f16a.webp","light":"assets/light-f4e4a90b84.webp","model":"assets/model-a0a8c9aad8.json"}};
+  const LOOKS = {"happo-one":{"name":"Happo One","place":"Hakuba, Nagano, Japan","dark":"assets/dark-fd91e8f16a.webp","light":"assets/light-f4e4a90b84.webp","model":"assets/model-a0a8c9aad8.json"},"hakuba-cortina":{"name":"Hakuba Cortina","place":"Otari, Nagano, Japan"},"hakuba-goryu":{"name":"Hakuba Goryu","place":"Hakuba, Nagano, Japan"},"hakuba-iwatake":{"name":"Hakuba Iwatake","place":"Hakuba, Nagano, Japan"},"hakuba-norikura":{"name":"Hakuba Norikura","place":"Otari, Nagano, Japan"},"hakuba-sanosaka":{"name":"Hakuba Sanosaka","place":"Hakuba, Nagano, Japan"},"hakuba47":{"name":"Hakuba47","place":"Hakuba, Nagano, Japan"},"jiigatake":{"name":"Jiigatake","place":"Omachi, Nagano, Japan"},"kashimayari":{"name":"Kashimayari","place":"Omachi, Nagano, Japan"},"tsugaike":{"name":"Tsugaike","place":"Otari, Nagano, Japan"},"giant":{"name":"Giant","place":"Yamanouchi, Nagano, Japan"},"hasuike":{"name":"Hasuike","place":"Yamanouchi, Nagano, Japan"},"higashidateyama":{"name":"Higashidateyama","place":"Yamanouchi, Nagano, Japan"},"hoppo-bunadaira":{"name":"Hoppo Bunadaira","place":"Yamanouchi, Nagano, Japan"},"ichinose-diamond":{"name":"Ichinose Diamond","place":"Yamanouchi, Nagano, Japan"},"ichinose-family":{"name":"Ichinose Family","place":"Yamanouchi, Nagano, Japan"},"ichinose-yamanokami":{"name":"Ichinose Yamanokami","place":"Yamanouchi, Nagano, Japan"},"kumanoyu":{"name":"Kumanoyu","place":"Yamanouchi, Nagano, Japan"},"maruike":{"name":"Maruike","place":"Yamanouchi, Nagano, Japan"},"nishidateyama":{"name":"Nishidateyama","place":"Yamanouchi, Nagano, Japan"},"okushiga-kogen":{"name":"Okushiga Kogen","place":"Yamanouchi, Nagano, Japan"},"shibutoge":{"name":"Shibutoge","place":"Yamanouchi, Nagano, Japan"},"sun-valley":{"name":"Sun Valley","place":"Yamanouchi, Nagano, Japan"},"takamagahara-mammoth":{"name":"Takamagahara Mammoth","place":"Yamanouchi, Nagano, Japan"},"tannenomori-okojo":{"name":"Tannenomori Okojo","place":"Yamanouchi, Nagano, Japan"},"terakoya":{"name":"Terakoya","place":"Yamanouchi, Nagano, Japan"},"yakebitaiyama":{"name":"Yakebitaiyama","place":"Yamanouchi, Nagano, Japan"},"yokoteyama":{"name":"Yokoteyama","place":"Yamanouchi, Nagano, Japan"}};
   let look = null;
   try { look = LOOKS[localStorage.getItem("weather:last")]; } catch { /* private window */ }
   look ??= Object.values(LOOKS)[0];
@@ -44,15 +44,15 @@
 <link rel="modulepreload" href="assets/moon-492f299088.js">
 <link rel="modulepreload" href="assets/pack-a146277cbe.js">
 <link rel="modulepreload" href="assets/physics-d10be76b3e.js">
-<link rel="modulepreload" href="assets/resorts-12e84f155a.js">
+<link rel="modulepreload" href="assets/resorts-2bb6882126.js">
 <link rel="modulepreload" href="assets/scales-c15625e41a.js">
 <link rel="modulepreload" href="assets/saving-ab4c956d64.js">
-<link rel="modulepreload" href="assets/search-9a0032bb1b.js">
+<link rel="modulepreload" href="assets/search-8c3d0f3e70.js">
 <link rel="modulepreload" href="assets/units-1275b4359a.js">
 <!-- The 3D view: these come with the page, but the numbers go first -->
 <link rel="modulepreload" href="assets/mountain-5d31c790a5.js" fetchpriority="low">
 <link rel="modulepreload" href="assets/three-60d70deb82.js" fetchpriority="low">
-<script type="module" src="assets/app-99e70f9aff.js"></script>
+<script type="module" src="assets/app-2f0a2e25a4.js"></script>
 </head>
 <body>
 <section id="search" aria-label="Resorts" hidden></section>

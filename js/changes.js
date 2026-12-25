@@ -1,6 +1,7 @@
 // The change log, newest first: { version, date, text }. Small changes that nobody would miss are left out.
 // Every release adds its entry here (test/changes.test.js checks the order).
 export const CHANGES = [
+  [92, "2026-12-25", "27 more resorts: all of Hakuba Valley and Shiga Kogen. For now they have the forecast, snow on the ground and past weather at their own altitudes. 3D view, lift status, cameras and satellite picture say “Unavailable for now”"],
   [91, "2026-12-25", "The page is ready for more resorts. Nothing changes for Happo One"],
   [90, "2026-12-25", "The forecast’s info starts with the rows of the table and is shorter"],
   [89, "2026-12-25", "On phones, the map of resorts zooms and moves also when a finger starts on a marker or a name"],
