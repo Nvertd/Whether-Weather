@@ -2,12 +2,12 @@ import "./taps-22ce17e157.js"; // first, so that it sees a click before the othe
 import { pane } from "./pane-46d902dbb2.js";
 import { RESORTS } from "./resorts-f0a3ff31d4.js";
 import { loadForecast, loadSeason, loadSpread, loadRecorded, addDays } from "./api-fde76ae5bd.js";
-import { CHANGES } from "./changes-52773a49b5.js";
+import { CHANGES } from "./changes-36ce2870f8.js";
 import { localTime, momentOf as momentIn, offsetName, sameClock, zoneCode } from "./zones-0a0b4f3398.js";
 import { build, recordedHour, snowAt, amounts, mainType, parts, allParts, steps, DAY_ENDS } from "./model-a14d9d17c4.js";
 import { reachAt } from "./temperature-6f4a04eed0.js";
 import { icon, sky } from "./icons-368f9561d5.js";
-import { startSearch } from "./search-bd1efb7f89.js";
+import { startSearch } from "./search-9729ccad1f.js";
 import { load as loadPacked } from "./pack-a146277cbe.js";
 import { keepFiles } from "./saving-ab4c956d64.js";
 import { tempColor, windColor, tempInk, windInk, UV } from "./scales-c15625e41a.js";
@@ -633,21 +633,25 @@ function hoursTable(id) {
   </table>`;
 }
 
-/** How to read the table of hours: what matters most comes first. */
-function hoursNote() {
+/** How to read the forecast: the rows of the table in their order, and then the rest. */
+function forecastNote() {
   const s = resort.station, part = (art, name, words) => `<dt>${art ? icon(art) : ""}${name}</dt><dd>${words}</dd>`;
   return `<dl class="guide">
-    ${s ? part("", "Before Now: measured", `Rain, snow and wind speed are readings from ${s.name} (${metres(s.m)}), the nearest station. Temperature is ${resort.history ? "its reading, adjusted for your altitude with the forecast" : "its reading too"}. Past snow is how much deeper the snow there got, or is worked out from the recorded water. What the station doesn’t measure shows the past forecast.`) : ""}
-    ${part("", "From Now on: forecast", "All rows are for the altitude you choose, except wind and visibility, which are the same for the whole resort.")}
-    ${s ? part("", "Missing readings", `${icon("clock")} not published yet, ${icon("refresh")} didn’t load, ${icon("close")} no valid reading.`) : ""}
-    ${part("clock", "Longer steps", "A column is 1 hour for the first 3 days, then 6 hours, and 12 in the second week. Rain and snow are totals of the step. Chance, wind, gusts and fog show its highest value, Feels and View its lowest, the snow line its average.")}
-    ${part("temp", "Temperature", `${state.spread ? "Min and Max: 8 in 10 results of the European ensemble forecast fall between them. Close together means the results agree, not that they must be right." : "The air near the ground."} Violet and blue are below freezing, gray is around it, yellow is above.${resort.history ? " Near the base, the forecast is corrected by its usual error in past winters." : ""}`)}
-    ${part("body", "Feels like", NOTES["Feels like"])}
-    ${part("drop", "Precipitation", `${KEY} <br>The number on a bar is the main type: new snow in ${unit("snow")}, rain and slush in ${unit("rain")}. Slush is rain and snow mixed, counted as water. 1 cm of snow is as high as 1 mm of rain, and longer steps have a scale of their own. Below the bar is the chance of any rain or snow, in percent. Snow depth is worked out from the water and the temperature, before the snow settles.`)}
-    ${part("wind", "Wind", `<span class="colors"><span><i class="w-speed"></i>Speed</span><span><i class="w-gust"></i>Gusts (G)</span></span> <br>${NOTES.Wind} Gusts are the strongest short bursts. The arrow points where the wind blows to. From about ${windNumber(54)} ${unit("wind")}, chairlifts commonly run with caution and some close.`)}
-    ${part("peak", "Snow line", `${NOTES["Snow line"]} “Base” means snow all the way down.`)}
-    ${part("fog", "Fog", `${NOTES.Fog} Stronger purple means likelier.`)}
-    ${part("eye", "Visibility", NOTES.Visibility)}
+    ${part("clock", "Hour", "Columns are 1 hour for 3 days, then 6, and 12 in the second week. Longer ones show total rain and snow, the lowest Feels and View, the average snow line, and the highest chance, fog, wind and gusts.")}
+    ${part("temp", "Max and Min", `${state.spread ? "8 in 10 results of the European ensemble forecast fall between them." : "The air near the ground."} Violet and blue are below freezing, gray is around it, yellow is above.${resort.history ? " Near the base, corrected by the forecast’s usual error in past winters." : ""}`)}
+    ${part("body", "Feels", "On bare skin, with wind and damp.")}
+    ${part("drop", "Precip.", `${KEY} <br>New snow in ${unit("snow")}, rain and slush (snow mixed with rain, as water) in ${unit("rain")}. The number is the main type. Snow depth is estimated from water and temperature, before it settles.`)}
+    ${part("", "Chance", "Of any rain or snow.")}
+    ${part("fog", "Fog", "A rough chance of cloud at this altitude, from two weather models, for 3 days. In a test it missed more than half of the foggy hours.")}
+    ${part("eye", "View", `How far you can see, one value for the whole resort. Under ${far(200)} you can’t make out the next marker pole.`)}
+    ${part("wind", "Wind", `<span class="colors"><span><i class="w-speed"></i>Speed</span><span><i class="w-gust"></i>Gusts (G)</span></span> <br>10 m above the ground, one value for the whole resort. Ridges can be windier. The arrow points where it blows to. From about ${windNumber(54)} ${unit("wind")}, chairlifts commonly run with caution and some close.`)}
+    ${part("peak", "Snow line", "Snow above it, rain below. “Base” means snow all the way down.")}
+  </dl>
+  <h3>Good to know</h3>
+  <dl class="guide">
+    ${part("", "Days", `Tap a day for its hours, slide the table for other days. A day’s snow and rain run from ${clock(`${DAY_ENDS}:00`)} the evening before to ${clock(`${DAY_ENDS}:00`)}${sameClock(resort.timezone, state.at) ? "" : ", resort time"}, the table from midnight to midnight. Today’s chance is for the hours still to come. Wind is the strongest hour, without gusts.`)}
+    ${s ? part("", "Before Now", `Rain, snow and wind speed are measured at ${s.name} (${metres(s.m)}), the nearest station. Temperature is its reading${resort.history ? ", adjusted to your altitude with the forecast" : ""}. Past snow is how much the depth there grew, or estimated from the water. The rest is the past forecast.`) : ""}
+    ${s ? part("", "Missing readings", `${icon("clock")} not published yet, ${icon("refresh")} didn’t load, ${icon("close")} not valid.`) : ""}
   </dl>`;
 }
 /* ---- 14 days ---- */
@@ -682,7 +686,7 @@ function daysPart(band) {
       </button></div>`;
   });
   rows.splice(at + 1 || rows.length, 0, `<div class="hours${state.shut.has("hours") ? " shut" : ""}" id="hours" tabindex="0" role="region" aria-label="Hours of the open day and the days around it" ${at < 0 ? "hidden" : ""}>${at < 0 ? "" : hoursTable("hours")}</div>`);
-  return `<div class="head"><h2>${days.length}-day forecast</h2>${info("About the days", `<p><b>Temperature:</b> ${state.spread ? "the likely lowest and highest of the day" : "the lowest and highest of the forecast. The likely range didn’t load"}. The line in the bar is freezing, the white dot is now.</p><p><b>Wind:</b> the strongest hour, without gusts.</p><p><b>Snow and rain:</b> ${KEY}The total from ${clock(`${DAY_ENDS}:00`)} the evening before to ${clock(`${DAY_ENDS}:00`)}${sameClock(resort.timezone, state.at) ? "" : ", resort time"}, so it is what you find on the slopes that day. A day with both shows the larger number. Today’s paler part has already fallen, estimated from the weather models.</p><p><b>Chance:</b> of any rain or snow in the same hours. Today, only in those still to come.</p><p>Tap a day to open its hours, and slide the table to reach the days around it. The table runs from midnight to midnight, so it adds up differently.</p><h3>In an open day</h3>${hoursNote()}`)}</div>
+  return `<div class="head"><h2>${days.length}-day forecast</h2>${info("About the forecast", forecastNote())}</div>
     ${state.spread || state.waiting ? "" : '<p class="norange">The likely minimum and maximum didn’t load. Hours show one temperature. <button data-retry aria-label="Load the minimum and maximum again">Retry</button></p>'}
     <div class="days">${rows.join("")}</div>`;
 }
@@ -697,7 +701,7 @@ async function camsAhead() {
   if (navigator.connection?.saveData) return; // then only when they are asked for
   await Promise.all([forecastShown, modelDone]);
   try {
-    const { camsTab } = await import("./cams-00aa780f58.js");
+    const { camsTab } = await import("./cams-bed35b7455.js");
     cams ??= camsTab(resort, zoned);
     cams.ahead();
   } catch (error) { console.warn(error); } // opening the tab tries again
@@ -706,7 +710,7 @@ async function showCams() {
   if (cams) return cams.show($("app"));
   $("app").innerHTML = '<p class="notice">Loading the cameras…</p>';
   try {
-    const { camsTab } = await import("./cams-00aa780f58.js");
+    const { camsTab } = await import("./cams-bed35b7455.js");
     cams ??= camsTab(resort, zoned);
   } catch { $("app").innerHTML = '<p class="notice bad">The cameras didn’t load. Reload the page to try again.</p>'; return; }
   if (state.tab === "cams" && !state.searching) cams.show($("app"));

@@ -1,6 +1,10 @@
 // The change log, newest first: { version, date, text }. Small changes that nobody would miss are left out.
 // Every release adds its entry here (test/changes.test.js checks the order).
 export const CHANGES = [
+  [90, "2026-12-25", "The forecast’s info starts with the rows of the table and is shorter"],
+  [89, "2026-12-25", "On phones, the map of resorts zooms and moves also when a finger starts on a marker or a name"],
+  [88, "2026-12-25", "The map of resorts opens areas a little later, the one in the middle first, and shows fewer names at once"],
+  [87, "2026-12-25", "The satellite pictures load as small finished files, about 0.1 MB instead of up to 10 MB"],
   [86, "2026-12-25", "The map of resorts shows mountains, lakes and main rivers in Japan as you zoom in"],
   [85, "2026-12-25", "Sliding through the forecast table, the days pass it one by one, and faster when you slide fast. On phones, the resort search box moves to the top of the screen while you type"],
   [84, "2026-12-25", "Wind colors reach their last one at 54 km/h (15 m/s), around where lifts start to run with caution"],
