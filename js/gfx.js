@@ -47,11 +47,11 @@ export function skyCircle(daylight, sun, moon, icons) {
     <path d="M6 ${n1(y)}H144" class="axis"/>${body(moon, "moon", icons.moon)}${body(sun, "sun", icons.sun)}`, "sky");
 }
 
-/** The next hours: a bar for what falls, colored by type, with the snow in cm and the rain in mm on top. Under it the chance, and under a line the hour. */
+/** The next hours: a bar for what falls, colored by type, with one number on top: the larger of the snow in cm and the rain in mm. Under it the chance, and under a line the hour. */
 export function rainBars(hours, tail = () => "") {
   const all = hours.map(parts), total = (p) => p.snow + p.mix + p.rain, highest = Math.max(...all.map(total)), each = hours.map(amounts);
   const top = Math.max(2, highest), tall = highest < 0.5 ? 24 : 74; // what fills the height. Hardly anything needs little room
-  const W = 320, left = 24, both = each.some((a) => a.snow != null && a.rain != null), base = tall + (both ? 30 : 17), step = (W - left) / 12, H = base + 44;
+  const W = 320, left = 24, base = tall + 17, step = (W - left) / 12, H = base + 44;
   const bars = hours.map((h, i) => {
     const x = left + i * step, mid = n1(x + step / 2), { snow, rain } = each[i];
     let y = base;
@@ -60,8 +60,8 @@ export function rainBars(hours, tail = () => "") {
       y -= high;
       return `<rect x="${n1(x + 4)}" y="${n1(y)}" width="${n1(step - 8)}" height="${n1(high - (y + high < base ? 1.5 : 0))}" rx="2" class="p-${kind}"/>`;
     }).join("");
-    const on = [rain != null && `<tspan class="wet">${rainNumber(rain)}${units.rain === "mm" ? '<tspan class="mm">mm</tspan>' : ""}</tspan>`, snow != null && snowNumber(snow)].filter(Boolean); // from the bar up
-    return `${shapes}${on.map((text, n) => `<text x="${mid}" y="${n1(y - 5 - 12.5 * n)}" class="tiny ink">${text}</text>`).join("")}
+    const on = snow == null && rain == null ? "" : (snow ?? 0) >= (rain ?? 0) ? snowNumber(snow) : `<tspan class="wet">${rainNumber(rain)}${units.rain === "mm" ? '<tspan class="mm">mm</tspan>' : ""}</tspan>`;
+    return `${shapes}${on && `<text x="${mid}" y="${n1(y - 5)}" class="tiny ink">${on}</text>`}
       <text x="${mid}" y="${base + 17}" class="tiny ink">${h.chance ?? "–"}</text><text x="${mid}" y="${H - 6}" class="tiny">${units.clock === "h12" && i % 2 ? "" : hourName(h.time)}</text>
       ${hit(x, 0, step, H, `${clock(h.time)}: ${h.chance ?? "–"}% chance, ${fallWords(h)}${tail(h)}`)}`;
   }).join("");

@@ -1,6 +1,7 @@
 // The change log, newest first: { version, date, text }. Small changes that nobody would miss are left out.
 // Every release adds its entry here (test/changes.test.js checks the order).
 export const CHANGES = [
+  [55, "2026-12-25", "One number for each hour in the rain or snow box"],
   [54, "2026-12-25", "Settings menu with this change log, and opened days in the middle of the screen"],
   [53, "2026-12-25", "All times in your device’s time. A tap shows the resort’s"],
   [52, "2026-12-25", "Slide an open day’s table to go on to the next day"],
