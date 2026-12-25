@@ -1,5 +1,6 @@
 // Fetching and caching. Everything here is free and needs no key.
 // Forecast and past weather: Open-Meteo. Measured snow depth: Japan Meteorological Agency.
+import { localTime } from "./zones.js";
 
 const HOURLY = [
   "temperature_2m", "relative_humidity_2m", "dew_point_2m", "apparent_temperature",
@@ -13,13 +14,6 @@ const FOG_LEVELS = [950, 925, 900, 875, 850, 825, 800, 775, 750, 700]; // from a
 const FOG_MODELS = ["jma_msm", "gfs_global"]; // the fine Japanese one and the American one
 const FRESH = 15 * 60e3;
 
-/** Date and time at the resort, as "2026-12-24T17:05". */
-export function localTime(timezone, date = new Date()) {
-  const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", {
-    timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
-  }).formatToParts(date).map((x) => [x.type, x.value]));
-  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
-}
 export function addDays(day, n) {
   const d = new Date(`${day}T00:00Z`);
   d.setUTCDate(d.getUTCDate() + n);
@@ -136,12 +130,12 @@ export async function loadRecorded(resort) {
   const root = `https://www.jma.go.jp/bosai/amedas/data/point/${resort.station.id}`;
   const now = Date.now(), hourOf = (ms) => localTime(resort.timezone, new Date(ms));
   const blockOf = (time) => `${time.slice(0, 10).replaceAll("-", "")}_${String(Math.floor(+time.slice(11, 13) / 3) * 3).padStart(2, "0")}`;
-  // The files hold 3 hours each. From midnight, and at least 6 hours back.
+  // The files hold 3 hours each. From midnight on the device's clock, and at least 6 hours back.
   const blocks = new Set();
-  const today = hourOf(now).slice(0, 10);
-  for (let back = 0; back < 24; back++) {
+  const dayOf = (ms) => localTime(undefined, new Date(ms)).slice(0, 10), today = dayOf(now);
+  for (let back = 0; back <= 24; back++) {
     const time = hourOf(now - back * 3600e3);
-    if (back > 6 && time.slice(0, 10) !== today) break;
+    if (back > 6 && dayOf(now - back * 3600e3) !== today) break;
     blocks.add(blockOf(time));
   }
   const key = `${resort.id}:station`;
@@ -164,7 +158,7 @@ export async function loadRecorded(resort) {
   store.set(key, keep);
   const hours = Object.assign({}, ...files);
   const newest = Object.keys(hours).filter((t) => hours[t].depth != null).sort().at(-1);
-  return { hours, gaps, latest: newest ? { ...hours[newest], time: newest.slice(11) } : null };
+  return { hours, gaps, latest: newest ? { ...hours[newest], time: newest } : null };
 }
 
 function readStation(file) {

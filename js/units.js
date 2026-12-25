@@ -70,5 +70,6 @@ export function clock(time) {
 /** Only the hour, short enough for a column. */
 export function hourName(time) {
   const h = +time.slice(-5, -3);
-  return units.clock === "h12" ? `${twelve(h)}${h < 12 ? "am" : "pm"}` : time.slice(-5, -3);
+  const part = time.slice(-2) === "00" ? "" : time.slice(-3); // some time zones are half an hour off
+  return units.clock === "h12" ? `${twelve(h)}${part}${h < 12 ? "am" : "pm"}` : time.slice(-5, -3) + part;
 }

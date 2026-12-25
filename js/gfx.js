@@ -47,29 +47,25 @@ export function skyCircle(daylight, sun, moon, icons) {
     <path d="M6 ${n1(y)}H144" class="axis"/>${body(moon, "moon", icons.moon)}${body(sun, "sun", icons.sun)}`, "sky");
 }
 
-/** The next hours: a bar for what falls, colored by type. Under it the snow in cm, the rain in mm and the chance, each in a row of its own. */
-export function rainBars(hours) {
-  const all = hours.map(parts), total = (p) => p.snow + p.mix + p.rain, highest = Math.max(...all.map(total));
+/** The next hours: a bar for what falls, colored by type, with the snow in cm and the rain in mm on top. Under it the chance, and under a line the hour. */
+export function rainBars(hours, tail = () => "") {
+  const all = hours.map(parts), total = (p) => p.snow + p.mix + p.rain, highest = Math.max(...all.map(total)), each = hours.map(amounts);
   const top = Math.max(2, highest), tall = highest < 0.5 ? 24 : 74; // what fills the height. Hardly anything needs little room
-  const each = hours.map(amounts), W = 320, left = 24, base = tall + 4, step = (W - left) / 12;
-  const rows = [
-    each.some((a) => a.snow != null) && [unit("snow"), (i) => (each[i].snow == null ? "" : snowNumber(each[i].snow))],
-    each.some((a) => a.rain != null) && [unit("rain"), (i) => (each[i].rain == null ? "" : rainNumber(each[i].rain))],
-    ["%", (i) => hours[i].chance ?? "–"],
-  ].filter(Boolean);
-  const H = base + 8 + (rows.length + 1) * 17;
+  const W = 320, left = 24, both = each.some((a) => a.snow != null && a.rain != null), base = tall + (both ? 30 : 17), step = (W - left) / 12, H = base + 44;
   const bars = hours.map((h, i) => {
-    const x = left + i * step, mid = n1(x + step / 2);
+    const x = left + i * step, mid = n1(x + step / 2), { snow, rain } = each[i];
     let y = base;
     const shapes = !h.phase ? "" : ["rain", "mix", "snow"].filter((kind) => all[i][kind] >= 0.05).map((kind) => {
       const high = Math.max(3, (all[i][kind] / top) * tall);
       y -= high;
       return `<rect x="${n1(x + 4)}" y="${n1(y)}" width="${n1(step - 8)}" height="${n1(high - (y + high < base ? 1.5 : 0))}" rx="2" class="p-${kind}"/>`;
     }).join("");
-    return `${shapes}${rows.map(([, text], n) => `<text x="${mid}" y="${base + 17 * (n + 1)}" class="tiny ink">${text(i)}</text>`).join("")}<text x="${mid}" y="${H - 6}" class="tiny">${units.clock === "h12" && i % 2 ? "" : hourName(h.time)}</text>
-      ${hit(x, 0, step, H, `${clock(h.time)}: ${h.chance ?? "–"}% chance, ${fallWords(h)}`)}`;
+    const on = [rain != null && `<tspan class="wet">${rainNumber(rain)}${units.rain === "mm" ? '<tspan class="mm">mm</tspan>' : ""}</tspan>`, snow != null && snowNumber(snow)].filter(Boolean); // from the bar up
+    return `${shapes}${on.map((text, n) => `<text x="${mid}" y="${n1(y - 5 - 12.5 * n)}" class="tiny ink">${text}</text>`).join("")}
+      <text x="${mid}" y="${base + 17}" class="tiny ink">${h.chance ?? "–"}</text><text x="${mid}" y="${H - 6}" class="tiny">${units.clock === "h12" && i % 2 ? "" : hourName(h.time)}</text>
+      ${hit(x, 0, step, H, `${clock(h.time)}: ${h.chance ?? "–"}% chance, ${fallWords(h)}${tail(h)}`)}`;
   }).join("");
-  return svg(W, H, `<path d="M${left} ${base + 0.75}H${W}" class="axis"/>${rows.map(([name], n) => `<text x="0" y="${base + 17 * (n + 1)}" class="tiny start">${name}</text>`).join("")}${bars}`);
+  return svg(W, H, `<path d="M${left} ${base + 0.75}H${W}" class="axis"/><path d="M0 ${base + 24.5}H${W}" class="axis"/><text x="0" y="${base + 17}" class="tiny start">%</text>${bars}`);
 }
 /** What falls, in words. */
 export function fallWords(x) {

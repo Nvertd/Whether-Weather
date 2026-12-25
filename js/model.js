@@ -1,4 +1,5 @@
 // Turns the raw answers into hours and days for each band.
+import { FORECAST_DAYS } from "./api.js";
 import { splitHour, snowShare, phaseOf, snowLine, zeroLine, snowpack, surface } from "./physics.js";
 
 const sum = (list, key) => list.reduce((total, h) => total + (h[key] ?? 0), 0);
@@ -75,7 +76,7 @@ export function steps(hours, size) {
     const lines = known(list, "line"), blow = strongest(list), total = allParts(list);
     const end = (+list.at(-1).time.slice(11, 13) + 1) % 24;
     return {
-      span: size, time: list[0].time, until: `${String(end).padStart(2, "0")}:00`, day: list.filter((h) => h.day).length * 2 >= list.length,
+      span: size, time: list[0].time, until: `${String(end).padStart(2, "0")}${list[0].time.slice(13)}`, ms: list[0].ms, day: list.filter((h) => h.day).length * 2 >= list.length,
       parts: total, snowCm: sum(list, "snowCm"),
       snowMm: sum(list, "snowMm"), rainMm: sum(list, "rainMm"), phase: phaseOf(sum(list, "snowMm"), sum(list, "rainMm")), code: daySky(list),
       temp: known(list, "temp").length ? sum(list, "temp") / known(list, "temp").length : null,
@@ -158,8 +159,10 @@ export function snowAt({ hours, all, depths, offset }, i) {
 /**
  * `forecast` and `season` are lists with one answer per band, in the order of resort.bands.
  * `season` is null when the past weather is missing, and then there is no snowpack.
+ * `now` and the answers are in the resort's time. `zone` turns that into moments (`ms`) and those into the device's time
+ * (`here`). Each hour gets its `ms`, its device `time`, and its `local` time at the resort. Days are the device's.
  */
-export function build(resort, forecast, season, now, clouds = null, spreads = null) {
+export function build(resort, forecast, season, now, clouds = null, spreads = null, zone = { ms: (time) => Date.parse(`${time}Z`), here: (ms) => new Date(ms).toISOString().slice(0, 16) }) {
   const metres = resort.bands.map((b) => b.m);
   const bands = resort.bands.map((band, n) => {
     const hours = readHours(forecast[n], band.m);
@@ -179,6 +182,7 @@ export function build(resort, forecast, season, now, clouds = null, spreads = nu
   let nowIndex = times.findIndex((t) => ms(t) > ms(now) - 30 * 60e3);
   if (nowIndex < 0) nowIndex = times.length - 1;
 
+  const today = zone.here(zone.ms(now)).slice(0, 10), moments = times.map(zone.ms), here = moments.map(zone.here);
   for (const band of bands) {
     const { hours } = band, fog = fogAt(clouds, band.m);
     hours.forEach((h, i) => {
@@ -186,20 +190,20 @@ export function build(resort, forecast, season, now, clouds = null, spreads = nu
       h.freezing = zeros[i];
       h.likely = i >= nowIndex ? likely(h.temp, spreads?.[h.time]) : null; // what has passed has one temperature
       h.fog = i <= nowIndex + FOG_AHEAD ? fog[h.time] ?? null : null;
+      Object.assign(h, { local: h.time, ms: moments[i], time: here[i] });
     });
     band.now = hours[nowIndex];
     band.snow = snowAt(band, nowIndex);
     band.days = [];
-    const today = now.slice(0, 10);
-    for (const day of [...new Set(times.map((t) => t.slice(0, 10)))]) {
-      if (day < today) continue;
+    for (const day of [...new Set(here.map((t) => t.slice(0, 10)))]) {
+      if (day < today || band.days.length === FORECAST_DAYS) continue;
       const list = hours.filter((h) => h.time.startsWith(day) && h.temp != null);
       if (!list.length) continue;
       // Today counts from now on: what has passed is not a forecast.
       const left = day === today ? hours.slice(nowIndex).filter((h) => h.time.startsWith(day) && h.temp != null) : list;
       const ahead = left.length ? left : list.slice(-1);
-      const end = ms(`${day}T00:00`) + DAY_ENDS * 36e5;
-      const falls = hours.filter((h, i) => i >= nowIndex && h.temp != null && ms(h.time) >= end - 24 * 36e5 && ms(h.time) < end);
+      const end = ms(`${day}T00:00`) + DAY_ENDS * 36e5; // the day of skiing, so on the resort's clock
+      const falls = hours.filter((h, i) => i >= nowIndex && h.temp != null && ms(h.local) >= end - 24 * 36e5 && ms(h.local) < end);
       const over = !falls.length; // late today, when the rest counts for tomorrow
       band.days.push({
         day, first: hours.indexOf(list[0]), hours: list, over, kind: dayKind(over ? ahead : falls), sky: daySky(ahead), light: ahead.some((h) => h.day),
@@ -213,5 +217,5 @@ export function build(resort, forecast, season, now, clouds = null, spreads = nu
   }
   const d = forecast[0].daily;
   const sun = Object.fromEntries((d?.time ?? []).map((day, i) => [day, { rise: d.sunrise[i], set: d.sunset[i] }]));
-  return { bands, nowIndex, sun, today: now.slice(0, 10), now };
+  return { bands, nowIndex, sun, today, now: zone.here(zone.ms(now)), local: now };
 }

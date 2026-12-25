@@ -12,7 +12,6 @@ export const RESORTS = [
     place: "Hakuba, Nagano, Japan",
     at: [36.7022, 137.8333],
     timezone: "Asia/Tokyo",
-    clock: "JST",
     seasonStart: "11-01", // the snowpack estimate starts from bare ground on this day
     seasonEnd: "06-30",
     main: 1400, // the lift station at the top of the main run: the page opens on it

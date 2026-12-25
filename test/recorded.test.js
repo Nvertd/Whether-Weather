@@ -1,3 +1,4 @@
+process.env.TZ = "Asia/Tokyo"; // the files that are asked for depend on the device's day
 import test from "node:test";
 import assert from "node:assert/strict";
 import { loadRecorded } from "../js/api.js";

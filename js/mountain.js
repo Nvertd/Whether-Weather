@@ -203,15 +203,34 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
       .sort((a, b) => a.on - b.on); // the chosen one on top
   }
 
-  /* The sun: on a dome over the middle, in its true direction. Its size and distance are only signs. */
-  const DOME = 1500, crown = foot.clone().setY(outlineTop(foot, 1000) + 60);
+  /* The sun: on a dome over the middle, in its true direction. Its size and distance are only signs.
+     The rule for every model: the middle of the dome is low, and the dome is just large enough that the sun never cuts into the ground when it rises or sets, on any day of the year. A larger one would only lift the noon sun far over the mountain. */
+  const HALO = 123, AIR = HALO + 60; // the size of the drawn sun, and with some air around it
+  const ways = []; // where the sun can stand over the year, as east, up and south
+  for (const season of [-23.4, -12, 0, 12, 23.4]) for (let hour = -180; hour < 180; hour += 5) {
+    const lat = (resort.at[0] * Math.PI) / 180, d = (season * Math.PI) / 180, t = (hour * Math.PI) / 180;
+    const way = new T.Vector3(-Math.cos(d) * Math.sin(t), Math.sin(lat) * Math.sin(d) + Math.cos(lat) * Math.cos(d) * Math.cos(t), Math.sin(lat) * Math.cos(d) * Math.cos(t) - Math.cos(lat) * Math.sin(d));
+    if (way.y > 0) ways.push(way);
+  }
+  const { crown, size: DOME } = [0, 0.1, 0.2, 0.3].map((part) => { // how high the middle is, in parts of the model's height
+    const crown = new T.Vector3((box3.x0 + box3.x1) / 2, box3.y0 + (box3.y1 - box3.y0) * part, (box3.z0 + box3.z1) / 2), out = new T.Vector3();
+    let size = 0;
+    for (const v of outline) {
+      out.copy(v).sub(crown);
+      for (const way of ways) {
+        const along = out.dot(way), beside = out.lengthSq() - along * along;
+        if (along > 0 && beside < AIR * AIR) size = Math.max(size, along + Math.sqrt(AIR * AIR - beside));
+      }
+    }
+    return { crown, size };
+  }).reduce((a, b) => (b.size < a.size ? b : a));
   const onDome = ({ height, azimuth }) => {
     const h = (height * Math.PI) / 180, a = (azimuth * Math.PI) / 180;
     return new T.Vector3(Math.sin(a) * Math.cos(h), Math.sin(h), -Math.cos(a) * Math.cos(h)).multiplyScalar(DOME).add(crown);
   };
   const DOTS = 60, turned = new T.Matrix4(), disc = {
     ball: new T.Mesh(new T.SphereGeometry(88, 32, 24), new T.MeshBasicMaterial({ color: "#ffc53d" })),
-    halo: new T.Mesh(new T.SphereGeometry(123, 32, 24), new T.MeshBasicMaterial({ transparent: true, opacity: 0.3, depthWrite: false })),
+    halo: new T.Mesh(new T.SphereGeometry(HALO, 32, 24), new T.MeshBasicMaterial({ transparent: true, opacity: 0.3, depthWrite: false })),
     path: new T.InstancedMesh(new T.SphereGeometry(13, 8, 6), new T.MeshBasicMaterial(), DOTS),
   };
   disc.path.frustumCulled = false;
@@ -427,7 +446,7 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
     const [top, bottom] = lifted ? (narrow ? [2, 14] : [14, 24]) : narrow ? [8, 18] : [50, 50]; // the same above and below, so the middle is level with the middle of the labels
     const room = { w: w - left - right, h: h - top - bottom };
     const away = FRONT, was = camera.position.clone(), p = new T.Vector3(), wasZoom = camera.zoom;
-    const points = lifted ? ground : shown.sun && sky ? [...outline, ...sky.path.map(onDome)] : outline;
+    const points = lifted ? ground : shown.sun && sky ? [...outline, ...sky.path.flatMap((at) => [-HALO, HALO].map((z) => { const v = onDome(at); v.z += z; return v; }))] : outline;
     camera.zoom = 1;
     camera.setViewOffset(w, h, 0, 0, w, h);
     let x0, x1, y0, y1;
@@ -450,7 +469,7 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
     camera.zoom = wasZoom;
     // Put the middle of what shows into the middle of the room.
     const cx = (((x0 + x1) / 2 + 1) / 2) * w, cy = ((1 - (y0 + y1) / 2) / 2) * h;
-    const set = lifted ? { zoom: 1, x: 0, y: 0 } : narrow ? first.phone : first.wide;
+    const set = lifted || (narrow && shown.sun && sky) ? { zoom: 1, x: 0, y: 0 } : narrow ? first.phone : first.wide; // on a phone the way of the sun needs all the room
     return { far, near: set.zoom, ox: cx - (left + room.w / 2) - set.x * w, oy: cy - (top + room.h / 2) - set.y * h };
   }
   const HOME = { turn: 0, tilt: 0 }; // the first view in the camera's own angles, filled by `arrange`
