@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { build, likely, steps, parts, amounts, recordedHour } from "../js/model.js";
+import { build, likely, steps, parts, amounts, mainType, recordedHour } from "../js/model.js";
 
 test("the likely range lies around the forecast, and needs both numbers", () => {
   assert.deepEqual(likely(-3, 0), { low: -3, high: -3 });
@@ -57,4 +57,11 @@ test("a day counts what falls from 6 pm the evening before", () => {
   assert.ok(Math.abs(late[0].gone.snow - late[0].parts.snow) < 0.01); // all of it has fallen
   assert.ok(Math.abs(at("2026-12-24T12:00")[0].gone.snow / late[0].parts.snow - 8 / 9) < 0.01);
   assert.ok(Math.abs(late[1].snowCm / per - 6) < 0.01);
+});
+
+test("a bar's number belongs to the type that makes up most of it", () => {
+  assert.equal(mainType({ phase: null, snowCm: 0, rainMm: 0 }), null);
+  assert.deepEqual(mainType({ phase: "snow", snowMm: 3, rainMm: 0.2, snowCm: 4 }), { kind: "snow", amount: 4 });
+  assert.deepEqual(mainType({ phase: "rain", snowMm: 0.1, rainMm: 5, snowCm: 0.1 }), { kind: "rain", amount: 5 });
+  assert.deepEqual(mainType({ phase: "mix", snowMm: 1, rainMm: 1.2, snowCm: 0.9 }), { kind: "mix", amount: 2 });
 });

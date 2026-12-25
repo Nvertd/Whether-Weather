@@ -1,18 +1,18 @@
 // Small graphics as SVG strings. Every one also has its value in words next to it.
 import { clock, hourName, rainAmount, rainNumber, snowAmount, snowNumber, unit, units } from "./units-1275b4359a.js";
-import { amounts, parts } from "./model-9679084918.js";
+import { amounts, mainType, parts } from "./model-96aa981dc1.js";
 
 const n1 = (v) => +v.toFixed(1);
 const svg = (w, h, inside, cls = "") => `<svg class="gfx ${cls}" viewBox="0 0 ${w} ${h}" aria-hidden="true">${inside}</svg>`;
 /** An invisible area that shows a note on hover. */
 const hit = (x, y, w, h, tip) => `<rect class="hit" x="${n1(x)}" y="${y}" width="${n1(w)}" height="${h}" data-tip="${tip}"/>`;
 
-/** A ring filled to a percentage. */
+/** A ring filled to a percentage. It is as large as its box allows, with a margin around it. */
 export function ring(percent) {
   const r = 34, all = 2 * Math.PI * r;
-  return svg(90, 90, `<circle cx="45" cy="45" r="${r}" class="track"/>
+  return `<div class="ringbox">${svg(90, 90, `<circle cx="45" cy="45" r="${r}" class="track"/>
     <circle cx="45" cy="45" r="${r}" class="fill" stroke-dasharray="${n1((all * (percent ?? 0)) / 100)} ${n1(all)}" transform="rotate(-90 45 45)"/>
-    <text x="45" y="52.500" class="num">${percent == null ? "–" : `${Math.round(percent)}%`}</text>`, "round");
+    <text x="45" y="52.500" class="num">${percent == null ? "–" : `${Math.round(percent)}%`}</text>`, "round")}</div>`;
 }
 
 /** The moon as it looks from the north at a phase from 0 (new) over 0.5 (full) to 1. */
@@ -47,34 +47,38 @@ export function skyCircle(daylight, sun, moon, icons) {
     <path d="M6 ${n1(y)}H144" class="axis"/>${body(moon, "moon", icons.moon)}${body(sun, "sun", icons.sun)}`, "sky");
 }
 
-/** The next hours: a bar for what falls, colored by type, with the snow in cm and the rain in mm on top. Under it the chance, and under a line the hour. */
+/** The next hours: a bar for what falls, colored by type, with the amount of its main type on top. Under it the chance, and under a line the hour. */
 export function rainBars(hours, tail = () => "") {
-  const all = hours.map(parts), total = (p) => p.snow + p.mix + p.rain, highest = Math.max(...all.map(total)), each = hours.map(amounts);
+  const all = hours.map(parts), total = (p) => p.snow + p.mix + p.rain, highest = Math.max(...all.map(total));
   const top = Math.max(2, highest), tall = highest < 0.5 ? 24 : 74; // what fills the height. Hardly anything needs little room
-  const W = 320, left = 24, both = each.some((a) => a.snow != null && a.rain != null), base = tall + (both ? 30 : 17), step = (W - left) / 12, H = base + 44;
+  const W = 320, left = 24, base = tall + 17, step = (W - left) / 12, H = base + 44;
   const bars = hours.map((h, i) => {
-    const x = left + i * step, mid = n1(x + step / 2), { snow, rain } = each[i];
+    const x = left + i * step, mid = n1(x + step / 2), most = mainType(h);
     let y = base;
     const shapes = !h.phase ? "" : ["rain", "mix", "snow"].filter((kind) => all[i][kind] >= 0.05).map((kind) => {
       const high = Math.max(3, (all[i][kind] / top) * tall);
       y -= high;
       return `<rect x="${n1(x + 4)}" y="${n1(y)}" width="${n1(step - 8)}" height="${n1(high - (y + high < base ? 1.5 : 0))}" rx="2" class="p-${kind}"/>`;
     }).join("");
-    const on = [rain != null && `<tspan class="wet">${rainNumber(rain)}${units.rain === "mm" ? '<tspan class="mm">mm</tspan>' : ""}</tspan>`, snow != null && snowNumber(snow)].filter(Boolean); // from the bar up
-    return `${shapes}${on.map((text, n) => `<text x="${mid}" y="${n1(y - 5 - 12.5 * n)}" class="tiny ink">${text}</text>`).join("")}
+    return `${shapes}${most ? `<text x="${mid}" y="${n1(y - 5)}" class="tiny n-${most.kind}">${typeNumber(most)}</text>` : ""}
       <text x="${mid}" y="${base + 17}" class="tiny ink">${h.chance ?? "–"}</text><text x="${mid}" y="${H - 6}" class="tiny">${units.clock === "h12" && i % 2 ? "" : hourName(h.time)}</text>
       ${hit(x, 0, step, H, `${clock(h.time)}: ${h.chance ?? "–"}% chance, ${fallWords(h)}${tail(h)}`)}`;
   }).join("");
   return svg(W, H, `<path d="M${left} ${base + 0.75}H${W}" class="axis"/><path d="M0 ${base + 24.5}H${W}" class="axis"/><text x="0" y="${base + 17}" class="tiny start">%</text>${bars}`);
 }
+/** The number on a bar, without its unit: that stands in the header, see `typeUnit`. */
+export const typeNumber = ({ kind, amount }) => (kind === "snow" ? snowNumber : rainNumber)(amount);
+export const typeUnit = (kind) => unit(kind === "snow" ? "snow" : "rain");
 /** What falls, in words. */
 export function fallWords(x) {
-  const { snow, rain } = amounts(x);
-  return [snow != null && `${snowAmount(snow)} of new snow`, rain != null && `${rainAmount(rain)} of rain`].filter(Boolean).join(" and ") || "nothing expected";
+  const { snow, rain } = amounts(x), most = mainType(x);
+  return (most?.kind === "mix" ? `${rainAmount(most.amount)} of slush, from ` : "") + ([snow != null && `${snowAmount(snow)} of new snow`, rain != null && `${rainAmount(rain)} of rain`].filter(Boolean).join(" and ") || "nothing expected");
 }
-/** One bar divided by type. `of` is the amount that fills the whole width. */
-export function typeBar(p, of = p.snow + p.mix + p.rain) {
-  return `<span class="typebar" aria-hidden="true">${["snow", "mix", "rain"].map((kind) => (p[kind] >= 0.05 ? `<i class="p-${kind}" style="width:${n1((p[kind] / of) * 100)}%"></i>` : "")).join("")}</span>`;
+/** One bar divided by type. `of` is the amount that fills the whole width, and `gone` what of it has fallen already, which is paler. */
+export function typeBar(p, of = p.snow + p.mix + p.rain, gone = { snow: 0, mix: 0, rain: 0 }) {
+  const list = ["snow", "mix", "rain"], left = Object.fromEntries(list.map((kind) => [kind, p[kind] - gone[kind]]));
+  const piece = (kind, v, cls = "") => (v >= 0.05 ? `<i class="p-${kind}${cls}" style="width:${n1((v / of) * 100)}%"></i>` : "");
+  return `<span class="typebar" aria-hidden="true">${list.map((kind) => piece(kind, gone[kind], " gone")).join("")}${list.map((kind) => piece(kind, left[kind])).join("")}</span>`;
 }
 
 /** Snow depth over days, solid up to `now` and dashed after it, with a dot at `here`. Points are { v, tip, label }. */

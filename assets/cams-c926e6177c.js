@@ -1,8 +1,9 @@
-// The Cams tab: the resort's live cameras and the newest satellite picture. Loaded when the tab is first opened.
+// The Cams tab: the resort's live cameras and the newest satellite picture. Loaded when the tab is first opened, or ahead of that for the satellite pictures.
+// The camera plays by itself, without sound, each time the tab is opened.
 // The cameras are the resort's own YouTube streams, shown in YouTube's own player. YouTube's terms don't allow taking
 // frames out of a stream or keeping them, so the last hours are played by moving the player itself through the stream.
-import { icon } from "./icons-476e8eb34d.js";
-import { frameOf, newest } from "./satellite-0f06e32a6d.js";
+import { icon } from "./icons-e1cd5bab0b.js";
+import { frameOf, newest } from "./satellite-b616604eec.js";
 
 const BACK = 6 * 3600, STEP = 300; // seconds: how far back the replay starts, and how far it moves each time
 const LONGEST = 10000; // ms to wait for a picture before moving on: most take 0.3 s, but now and then YouTube loads for some seconds
@@ -11,7 +12,7 @@ const WEB = "https://nvertd.github.io/Whether-Weather/#cams";
 const online = location.protocol.startsWith("http"); // YouTube refuses pages that are opened from a file
 
 let ready;
-/** YouTube's player script. Nothing is asked from YouTube before the first camera is started. */
+/** YouTube's player script. Nothing is asked from YouTube before the tab is opened. */
 const youtube = () => ready ??= new Promise((done, fail) => {
   window.onYouTubeIframeAPIReady = () => done(window.YT);
   const script = Object.assign(document.createElement("script"), { src: "https://www.youtube.com/iframe_api" });
@@ -30,11 +31,11 @@ export function camsTab(resort, zoned) {
   root.setAttribute("aria-label", "Cameras and satellite");
   const clock = (date, more) => new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", ...more }).format(date);
   const frame = resort.space && frameOf(resort.space), percent = (list) => list.map((v) => (v * 100).toFixed(1));
-  let cam = resort.streams?.[0], player = null, run = 0, back = 0;
+  let cam = resort.streams?.at(-1), player = null, run = 0, back = 0;
 
   root.innerHTML = `${cam ? `<article class="live">
     <div class="title"><h2>Live cameras</h2><a href="${resort.cams}">Resort’s camera page</a></div>
-    <div class="segment camlist" role="group" aria-label="Camera">${resort.streams.map((c, i) => `<button data-cam="${i}" aria-pressed="${!i}">${c.name}<small>${c.m.toLocaleString("en-US")} m</small></button>`).join("")}</div>
+    <div class="segment camlist" role="group" aria-label="Camera">${resort.streams.map((c, i) => `<button data-cam="${i}" aria-pressed="${c === cam}">${c.name}<small>${c.m.toLocaleString("en-US")} m</small></button>`).join("")}</div>
     <div class="stage"></div>
     <div class="replay">
       <div class="camgo"><button data-go="live">Live</button><button data-go="back">Last 6 hours</button><output></output>${document.fullscreenEnabled ? `<button class="wide" aria-label="Full screen">${icon("expand")}</button>` : ""}</div>
@@ -144,11 +145,10 @@ export function camsTab(resort, zoned) {
       const button = event.target.closest("button");
       if (!button) return;
       if (button.dataset.cam) {
-        const was = Boolean(player);
         cam = resort.streams[button.dataset.cam];
         for (const b of root.querySelectorAll("[data-cam]")) b.setAttribute("aria-pressed", b === button);
         poster();
-        if (was) live();
+        if (online) live();
       } else if (button.dataset.go === "back") replay(BACK);
       else if (button.dataset.go === "live" || button.matches(".start")) live();
       else if (button.matches(".wide")) stage.requestFullscreen().catch(() => {});
@@ -167,14 +167,16 @@ export function camsTab(resort, zoned) {
   }
 
   /* ---- Satellite ---- */
-  let looked = 0, looking = false;
+  let looked = 0, looking = false, clearing = null;
   let shots = {}; // the newest picture and the last clear one, each as { canvas, taken, clouds }
-  async function take(most) {
+  async function take(most, known) {
     const canvas = document.createElement("canvas"), fine = !navigator.connection?.saveData; // about 5 MB, or 1.4 MB with half the detail
-    const got = await newest(canvas, resort.space, fine, most);
+    const got = await newest(canvas, resort.space, fine, most, known);
     if (!got) throw new Error("the newest pictures miss the resort");
     return { canvas, ...got };
   }
+  /** The last picture without many clouds. It is asked for once, also if a tap comes while it is on its way. */
+  const clear = () => clearing ??= take(CLOUDY).then((shot) => { shots.clear = shot; }).catch((error) => { clearing = null; throw error; });
   /** Shows one of the pictures with its date and cloud cover, and offers the other one if the newest is covered. */
   function put(which) {
     const { canvas, taken: at, clouds } = shots[which], to = $(".shot canvas"), button = $(".clearer"), taken = new Date(at);
@@ -192,7 +194,7 @@ export function camsTab(resort, zoned) {
     button.disabled = true;
     button.textContent = "Loading…";
     try {
-      shots[to] ??= await take(CLOUDY);
+      if (!shots[to]) await clear();
       put(to);
     } catch (error) {
       console.warn("Satellite picture:", error);
@@ -210,11 +212,16 @@ export function camsTab(resort, zoned) {
     const empty = $(".shot .empty");
     if (!looked) empty.innerHTML = `${icon("satellite", "big")}<b>Loading the picture…</b>`;
     try {
-      shots = { newest: await take() };
-      empty.hidden = true;
-      $(".pins").hidden = false;
-      put("newest");
+      const shot = await take(null, shots.newest?.taken);
       looked = Date.now();
+      if (!shot.same) { // else it is on the page already
+        shots = { newest: shot };
+        clearing = null;
+        empty.hidden = true;
+        $(".pins").hidden = false;
+        put("newest");
+      }
+      if (shots.newest.clouds >= CLOUDY) clear().catch((error) => console.warn("Satellite picture:", error)); // else the newest is the last clear one
     } catch (error) {
       if (!looked) empty.innerHTML = `${icon("satellite", "big")}<b>The picture didn’t load</b><span>${error instanceof TypeError ? "The picture store can’t be reached from here." : ""}</span><button class="again">Try again</button>`;
       console.warn("Satellite picture:", error);
@@ -223,11 +230,14 @@ export function camsTab(resort, zoned) {
   }
 
   return {
-    /** Puts the tab on the page. A camera that was running when the tab was left has lost its frame and starts anew. */
+    /** Loads the satellite pictures before the tab is opened. */
+    ahead: look,
+    /** Puts the tab on the page and starts the camera. One that was running when the tab was left has lost its frame, so it starts anew. */
     show(place) {
       if (root.parentNode !== place || place.childNodes.length > 1) {
         if (player) poster();
         place.replaceChildren(root);
+        if (cam && online) live();
       }
       look();
     },

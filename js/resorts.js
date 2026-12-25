@@ -32,13 +32,13 @@ export const RESORTS = [
     fogSpot: [36.69916, 137.80547], // where the chance of fog is worked out: the top of the Kurobishi 3 lift
     report: "https://www.happo-one.jp/en/", // the resort's own snow report
     cams: "https://www.happo-one.jp/en/gelande/livecamera/",
-    // The resort's live streams on YouTube, top first, as embedded on its camera page. A stream that the resort starts anew gets a new id.
+    // The resort's live streams on YouTube, lowest first like `bands`, as embedded on its camera page. A stream that the resort starts anew gets a new id.
     streams: [
-      { id: "21HCv58C99o", name: "Alpen Quad", m: 1678 },
-      { id: "9ej1bDX8Kd8", name: "Usagidaira", m: 1391 },
-      { id: "8xqRaPJX_N4", name: "Panorama", m: 1198 },
-      { id: "hMY3VnL4Pyk", name: "Gondola", m: 770 },
       { id: "BHo4tHKIDow", name: "Car Park 3", m: 737 },
+      { id: "hMY3VnL4Pyk", name: "Gondola", m: 770 },
+      { id: "8xqRaPJX_N4", name: "Panorama", m: 1198 },
+      { id: "9ej1bDX8Kd8", name: "Usagidaira", m: 1391 },
+      { id: "21HCv58C99o", name: "Alpen Quad", m: 1678 },
     ],
     // The satellite picture: its map square, and the frame around the resort. Origin, scale, first view (east and south) and
     // edge are those of the 3D model; tools/edge.mjs prints the edge.

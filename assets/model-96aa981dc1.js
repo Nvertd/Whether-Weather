@@ -56,6 +56,14 @@ export function amounts({ phase, snowCm, rainMm }) {
   if (!phase) return { snow: null, rain: null };
   return { snow: snowCm >= (phase === "rain" ? 0.5 : 0.05) ? snowCm : null, rain: rainMm >= (phase === "snow" ? 0.5 : 0.05) ? rainMm : null };
 }
+/** The water in mm that falls as slush: rain and snow together, in equal shares. */
+export const slushMm = (x) => x.slushMm ?? (phaseOf(x.snowMm ?? 0, x.rainMm ?? 0) === "mix" ? 2 * Math.min(x.snowMm, x.rainMm) : 0);
+/** The type that makes up most of what falls, with its amount: new snow in cm, slush and rain in mm. Null when it is dry. */
+export function mainType(x) {
+  if (!x.phase) return null;
+  const p = parts(x), kind = ["mix", "rain"].reduce((a, b) => (p[b] > p[a] ? b : a), "snow");
+  return { kind, amount: kind === "snow" ? x.snowCm : kind === "rain" ? x.rainMm : slushMm(x) };
+}
 export function allParts(list) {
   const each = list.map(parts);
   return { snow: sum(each, "snow"), mix: sum(each, "mix"), rain: sum(each, "rain") };
@@ -77,7 +85,7 @@ export function steps(hours, size) {
     const end = (+list.at(-1).time.slice(11, 13) + 1) % 24;
     return {
       span: size, time: list[0].time, until: `${String(end).padStart(2, "0")}${list[0].time.slice(13)}`, ms: list[0].ms, day: list.filter((h) => h.day).length * 2 >= list.length,
-      parts: total, snowCm: sum(list, "snowCm"),
+      parts: total, slushMm: sum(list.map((h) => ({ mm: slushMm(h) })), "mm"), snowCm: sum(list, "snowCm"),
       snowMm: sum(list, "snowMm"), rainMm: sum(list, "rainMm"), phase: phaseOf(sum(list, "snowMm"), sum(list, "rainMm")), code: daySky(list),
       temp: known(list, "temp").length ? sum(list, "temp") / known(list, "temp").length : null,
       likely: { low: least(list.map((h) => h.likely ?? { low: h.temp }), "low"), high: most(list.map((h) => h.likely ?? { high: h.temp }), "high") },
@@ -203,14 +211,14 @@ export function build(resort, forecast, season, now, clouds = null, spreads = nu
       const left = day === today ? hours.slice(nowIndex).filter((h) => h.time.startsWith(day) && h.temp != null) : list;
       const ahead = left.length ? left : list.slice(-1);
       const end = ms(`${day}T00:00`) + DAY_ENDS * 36e5; // the day of skiing, so on the resort's clock
-      const falls = hours.filter((h, i) => i >= nowIndex && h.temp != null && ms(h.local) >= end - 24 * 36e5 && ms(h.local) < end);
-      const over = !falls.length; // late today, when the rest counts for tomorrow
+      const falls = hours.filter((h) => h.temp != null && ms(h.local) >= end - 24 * 36e5 && ms(h.local) < end); // for today also what fell already, estimated like the snow of the last 24 hours
+      const next = falls.filter((h) => hours.indexOf(h) >= nowIndex), total = allParts(falls);
       band.days.push({
-        day, first: hours.indexOf(list[0]), hours: list, over, kind: dayKind(over ? ahead : falls), sky: daySky(ahead), light: ahead.some((h) => h.day),
-        snowCm: sum(falls, "snowCm"), rainMm: sum(falls, "rainMm"), parts: allParts(falls),
+        day, first: hours.indexOf(list[0]), hours: list, kind: dayKind(next.length ? next : ahead), wet: total.snow + total.mix + total.rain >= 0.1, sky: daySky(ahead), light: ahead.some((h) => h.day),
+        snowCm: sum(falls, "snowCm"), rainMm: sum(falls, "rainMm"), parts: total, gone: allParts(falls.filter((h) => !next.includes(h))),
         // The coldest and warmest that is likely at any hour, or that is forecast when the spread is missing.
         low: least(ahead.map((h) => h.likely ?? { low: h.temp }), "low"), high: most(ahead.map((h) => h.likely ?? { high: h.temp }), "high"),
-        chance: most(over ? ahead : falls, "chance"), wind: most(ahead, "wind"),
+        chance: most(next.length ? next : ahead, "chance"), wind: most(ahead, "wind"),
         depth: list.at(-1).depth,
       });
     }

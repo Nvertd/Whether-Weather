@@ -106,13 +106,14 @@ export function frameOf({ origin: [lat0, lon0], perDegree: [perLat, perLon], vie
   };
 }
 
-/** Draws the newest picture on the canvas and tells when it was taken. Gives null if the newest ones don't cover the resort. With `most`, only pictures with less cloud cover than that count. */
-export async function newest(canvas, space, fine, most) {
+/** Draws the newest picture on the canvas and tells when it was taken. Gives null if the newest ones don't cover the resort. With `most`, only pictures with less cloud cover than that count. If the newest is the one taken at `known`, nothing is loaded and `same` is true. */
+export async function newest(canvas, space, fine, most, known) {
   const { square } = space, zone = +square.slice(0, 2), [west, north] = CORNER[square], frame = frameOf(space);
   const [a, b, c, d] = [[0, 0], [1, 0], [0, 1], [1, 1]].map((p) => { const [e, n] = utm(...frame.ground(p), zone); return [(e - west) / 10, (north - n) / 10]; }); // in dots of 10 m
   const [x0, x1, y0, y1] = [0, 1].flatMap((k) => { const v = [a, b, c, d].map((p) => p[k]); return [Math.floor(Math.min(...v) / 2) * 2 - 2, Math.ceil(Math.max(...v) / 2) * 2 + 2]; });
   const box = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
   for (const { id, properties: about } of await list(square, most)) {
+    if (about.datetime === known) return { same: true };
     const [, , day] = id.split("_");
     const url = `${FILES}/${zone}/${square[2]}/${square.slice(3)}/${day.slice(0, 4)}/${+day.slice(4, 6)}/${id}`, level = fine ? 0 : 1;
     const colors = await Promise.all(["B04", "B03", "B02"].map((name) => band(`${url}/${name}.tif`, level, box)));

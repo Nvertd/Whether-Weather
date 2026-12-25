@@ -2,7 +2,7 @@ import { RESORTS } from "./resorts.js";
 import { loadForecast, loadSeason, loadSpread, loadRecorded, addDays } from "./api.js";
 import { CHANGES } from "./changes.js";
 import { localTime, momentOf as momentIn, offsetName, sameClock, zoneCode } from "./zones.js";
-import { build, recordedHour, snowAt, amounts, parts, allParts, steps, DAY_ENDS } from "./model.js";
+import { build, recordedHour, snowAt, amounts, mainType, parts, allParts, steps, DAY_ENDS } from "./model.js";
 import { icon, sky } from "./icons.js";
 import { startSearch } from "./search.js";
 import { load as loadPacked } from "./pack.js";
@@ -12,7 +12,7 @@ import { CHOICES, units, setUnit, unit, deg, metres, roughly, roughNumber, far, 
 import { moonEvents, moonHeight, moonPhase, sunAt, sunPath } from "./moon.js";
 import { loadLifts, LIFTS, LIFT_PAGE } from "./lifts.js";
 import { liftPanel, liftCard, liftTag, liftTimes, showing, LIFT_COLORS } from "./liftview.js";
-import { ring, skyCircle, moonFace, phaseName, rainBars, typeBar, fallWords, depthChart } from "./gfx.js";
+import { ring, skyCircle, moonFace, phaseName, rainBars, typeBar, typeNumber, typeUnit, fallWords, depthChart } from "./gfx.js";
 
 const resort = RESORTS[0];
 const LOOK_BACK = 4; // hours before now that today opens on
@@ -124,7 +124,7 @@ function rainPart(band, at) {
   const cm = add("snowCm"), mm = add("rainMm"), big = (number, of, words) => `<div><dd>${number} ${of}</dd><dt>${words}</dt></div>`;
   return `<div class="tile falling"><h3>Rain or snow, ${span}</h3>
     <dl class="sums">${cm >= 0.05 || mm < 0.05 ? big(cm < 0.05 ? 0 : snowNumber(cm), unit("snow"), "new snow") : ""}${mm >= 0.05 ? big(rainNumber(mm), unit("rain"), "rain") : ""}</dl>
-    <span class="colors">${TYPES.map(([kind, name]) => `<span><i class="p-${kind}"></i>${name} ${all < 0.05 ? "" : `<b>${total[kind] < 0.05 ? "0%" : `${Math.max(1, Math.round((total[kind] / all) * 100))}%`}</b>`}</span>`).join("")}</span>
+    <span class="colors">${TYPES.map(([kind, name]) => `<span><i class="p-${kind}"></i>${name} <small class="n-${kind}">${typeUnit(kind)}</small> ${all < 0.05 ? "" : `<b>${total[kind] < 0.05 ? "0%" : `${Math.max(1, Math.round((total[kind] / all) * 100))}%`}</b>`}</span>`).join("")}</span>
     ${rainBars(next, tipTail)}</div>`;
 }
 
@@ -405,7 +405,9 @@ function foldCredit() {
   if (document.visibilityState !== "visible") { document.addEventListener("visibilitychange", foldCredit, { once: true }); return; }
   setTimeout(() => mountain.querySelector(".credits").classList.add("folded"), CREDIT);
 }
+let shownModel = () => {}, modelDone = null; // set when the 3D view starts, and done when it stands or has failed
 async function startModel() {
+  modelDone = new Promise((done) => { shownModel = done; });
   const scene = mountain.querySelector(".scene"), wait = scene.querySelector(".wait");
   let step = "loading the 3D program";
   const say = (now) => { step = now; };
@@ -448,7 +450,7 @@ async function startModel() {
     scene.prepend(wait);
     wait.innerHTML = "<b>The 3D view couldn’t start.</b> <button data-reload>Try again</button><small></small>";
     wait.querySelector("small").textContent = `It stopped while ${stopped ?? step}: ${String(error?.message ?? error).replace(/\.+$/, "")}. ${browserFacts()}`;
-  } finally { clearTimeout(slow); }
+  } finally { clearTimeout(slow); shownModel(); }
 }
 
 function groundPart(band) {
@@ -533,11 +535,10 @@ function hoursTable(id) {
 
   const total = (x) => { const p = parts(x); return p.snow + p.mix + p.rain; };
   const tops = Object.fromEntries([[1, 4], [6, 12], [12, 18]].map(([size, least]) => [size, Math.max(least, ...hours.filter(({ h }) => (h.span ?? 1) === size).map(({ h, past, got }) => total(past ? got ?? {} : h)))])); // cm of snow and mm of rain that fill the column, for each length of step
-  const numbers = (x) => { const { snow, rain } = amounts(x); return `${snow == null ? "" : `<b>${snowNumber(snow)}</b>`}${rain == null ? "" : `<b>${rainNumber(rain)}<small>${unit("rain")}</small></b>`}`; };
-  /** The bar of an hour with its amount on top: snow as a bare number, rain with its unit. A recorded zero is "0", because it is not a gap. */
+  /** The bar of an hour with the amount of its main type on top, in the color of the type. A recorded zero is "0", because it is not a gap. */
   const bar = (x, tip, zero = "") => {
-    const p = parts(x), top = tops[x.span ?? 1];
-    return `<span class="col" data-tip="${tip}">${!x.phase ? zero && `<b>${zero}</b>` : `${numbers(x)}${TYPES.map(([kind]) => (p[kind] >= 0.05 ? `<i class="p-${kind}" style="--h:${(p[kind] / top).toFixed(3)}"></i>` : "")).join("")}`}</span>`;
+    const p = parts(x), top = tops[x.span ?? 1], most = mainType(x);
+    return `<span class="col" data-tip="${tip}">${!x.phase ? zero && `<b>${zero}</b>` : `<b class="n-${most.kind}">${typeNumber(most)}</b>${TYPES.map(([kind]) => (p[kind] >= 0.05 ? `<i class="p-${kind}" style="--h:${(p[kind] / top).toFixed(3)}"></i>` : "")).join("")}`}</span>`;
   };
   const gale = Math.max(40, ...hours.flatMap(({ h, past, got }) => [h.gust ?? 0, (past && station ? got?.wind : h.wind) ?? 0])); // km/h that fill the column
   /**
@@ -576,7 +577,7 @@ function hoursTable(id) {
     row(head("cloud", "Weather"), (h) => picture(...sky(h.phase, h.code, h.day), when(h)), pastSky),
     temps(),
     row(head("body", "Feels", "", "Feels like"), (h) => tempCell(h.feels)),
-    row(head("drop", "Precip.", "", `Precipitation: snow in ${unit("snow")}, rain in ${unit("rain")}, and its chance in percent`) + `<small class="measures" aria-hidden="true">snow ${unit("snow")}<br>rain ${unit("rain")}<br>chance %</small>`,
+    row(head("drop", "Precip.", "", `Precipitation: snow in ${unit("snow")}, slush and rain in ${unit("rain")}, and its chance in percent`) + `<small class="measures" aria-hidden="true">${TYPES.map(([kind, name]) => `<b class="n-${kind}">${name} ${typeUnit(kind)}</b>`).join("")}</small><small class="measures oddsname" aria-hidden="true">Chance %</small>`,
       (h) => falls(h, `${when(h)}: ${fallWords(h)}`, h.chance ?? ""),
       (r, h) => (r.mm == null && !r.rose ? gap(h) : falls(r, `${recorded(h)}: ${r.phase ? `${fallWords(r)}${r.rose || amounts(r).snow == null ? "" : ". The snow there didn’t get deeper, so its depth is worked out from the recorded water and temperature"}` : "no rain or snow"}`, "", "0")), "falls"),
     hours.some(({ h }) => h.fog != null) ? row(head("fog", "Fog", "%", "Chance of fog"), (h) => (h.fog == null ? none
@@ -597,7 +598,7 @@ function hoursNote() {
   const s = resort.station, part = (art, name, words) => `<dt>${art ? icon(art) : ""}${name}</dt><dd>${words}</dd>`;
   return `<dl class="guide">
     ${part("", "Before and after Now", `From Now on, every row is the forecast for the altitude you choose.${s ? ` Before Now, weather, temperature, rain, snow and wind speed are readings from ${s.name} (${metres(s.m)}), the nearest station. The station doesn’t measure the other rows, so they keep the past forecast for your altitude. The sky on dry nights does too.` : ""}`)}
-    ${part("drop", "Precipitation", `${KEY} <br>The plain number on a bar is new snow in ${unit("snow")}, and a number with “${unit("rain")}” is rain. Slush is rain and snow together, so it counts in both. The depth of new snow is worked out from the forecast amount of water and the air temperature: colder snow is fluffier. It is the snow as it falls, before it settles. In the bars, 1 cm of snow is as high as 1 mm of rain. The number under the bar is the chance in percent that any rain or snow falls.`)}
+    ${part("drop", "Precipitation", `${KEY} <br>The number on a bar is the amount of the type that makes up most of it, in that type’s color: new snow in ${unit("snow")}, rain in ${unit("rain")}. Slush is rain and snow together, and its number is the water in it, in ${unit("rain")}. Hover or tap a bar for all of it. The depth of new snow is worked out from the forecast amount of water and the air temperature: colder snow is fluffier. It is the snow as it falls, before it settles. In the bars, 1 cm of snow is as high as 1 mm of rain. The number under the bar is the chance in percent that any rain or snow falls.`)}
     ${part("clock", "Longer steps", "From the fourth day on, a column stands for 6 hours, and in the second week for 12, because the hours that far ahead aren’t reliable. Each length of step has its own scale for the precipitation bars. Precipitation is the total of the step. Min and Max are its lowest and highest. Chance, wind, gusts and fog are the highest, Feels and View the lowest, and the snow line is the average.")}
     ${part("temp", "Temperature", `${state.spread ? `The European weather service calculates the weather 51 times, each from a slightly different start. Min and Max are the range where about 8 in 10 of those results fall for that hour, set around the forecast for your altitude. Close together means that the results agree. Hover or tap a number for the forecast itself. The first hours can look more certain than they are, and all results can be wrong together.${s ? " Hours before Now have one recorded temperature." : ""}` : "The air near the ground."} Blue is below freezing, gray is around it, yellow to red is above.`)}
     ${part("body", "Feels like", "The temperature adjusted for wind and damp: what bare skin would notice.")}
@@ -650,6 +651,16 @@ const altitudes = () => `<div class="bar"><div class="segment" role="group" aria
 
 /* ---- Cameras and satellite ---- */
 let cams;
+/** Loads the satellite pictures once the forecast and the 3D view are done, so that they are there when the Cams tab is opened. */
+async function camsAhead() {
+  if (navigator.connection?.saveData) return; // then only when they are asked for
+  await Promise.all([forecastShown, modelDone]);
+  try {
+    const { camsTab } = await import("./cams.js");
+    cams ??= camsTab(resort, zoned);
+    cams.ahead();
+  } catch (error) { console.warn(error); } // opening the tab tries again
+}
 async function showCams() {
   if (cams) return cams.show($("app"));
   $("app").innerHTML = '<p class="notice">Loading the cameras…</p>';
@@ -1181,5 +1192,5 @@ if (state.tab === "now" && !state.searching) { // the 3D view starts while the f
   startModel();
 } else if (!state.searching && state.tab !== "cams") $("app").innerHTML = '<p class="notice">Loading the forecast…</p>';
 // Once the page has what it needs, so that saving takes nothing from it.
-const settled = () => setTimeout(keepFiles, 3000);
+const settled = () => setTimeout(() => keepFiles().finally(camsAhead), 3000);
 if (document.readyState === "complete") settled(); else addEventListener("load", settled);
