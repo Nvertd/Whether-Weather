@@ -65,7 +65,7 @@ h2 { font-size: 1.375rem; font-weight: 800; letter-spacing: -.015em; line-height
 .cams .empty { position: absolute; inset: 0; width: 100%; display: grid; place-content: center; justify-items: center; gap: 8px; padding: 16px; text-align: center; color: var(--muted); } .cams .empty[hidden] { display: none; } .cams .empty b { color: var(--ink); } .cams .empty span { max-width: 40ch; font-size: .875rem; } .cams .empty span:empty { display: none; } .start:hover { background: var(--raise); } .again { min-height: 44px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
 .camlist { margin-bottom: 10px; grid-template-columns: repeat(5, auto); } .replay { margin-top: 10px; } .camgo { display: flex; align-items: center; gap: 8px; } .camgo button { min-height: 44px; padding: 0 16px; border-radius: 10px; background: var(--surface); font-weight: 700; } .camgo button:hover { background: var(--raise); } .camgo button[aria-pressed="true"] { background: var(--line); } .camgo button:disabled { opacity: .5; cursor: default; } .camgo output { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
 .replay input { display: block; width: 100%; height: 32px; margin: 4px 0 0; accent-color: var(--focus); cursor: pointer; } .replay input:disabled { opacity: .4; cursor: default; }
-.pins > svg:first-child { position: absolute; inset: 0; width: 100%; height: 100%; } .pins path { vector-effect: non-scaling-stroke; } .pins .rim, .pins .cut { fill: none; stroke: rgb(0 0 0 / .55); stroke-width: 5; stroke-linejoin: round; } .pins .cut { stroke: #fff; stroke-width: 2; } .pins .compass { position: absolute; right: 6px; top: 6px; color: #fff; background: rgb(0 0 0 / .5); border-radius: 50%; }
+.pins > svg:first-child { position: absolute; inset: 0; width: 100%; height: 100%; } .pins path { vector-effect: non-scaling-stroke; } .pins .rim, .pins .cut { fill: none; stroke: rgb(0 0 0 / .55); stroke-width: 5; stroke-linejoin: round; } .pins .cut { stroke: #ffd91a; stroke-width: 2.5; } .pins .compass { position: absolute; right: 6px; top: 6px; color: #fff; background: rgb(0 0 0 / .5); border-radius: 50%; }
 .pins span { position: absolute; translate: 9px -50%; padding: 1px 6px; border-radius: 6px; background: rgb(0 0 0 / .62); color: #fff; font-size: .75rem; font-weight: 700; white-space: nowrap; } .pins span::before { content: ""; position: absolute; left: -13px; top: 50%; width: 8px; height: 8px; translate: 0 -50%; border-radius: 50%; background: #ff5fa2; box-shadow: 0 0 0 1.5px #fff; } .pins .west { translate: calc(-100% - 9px) -50%; } .pins .west::before { left: auto; right: -13px; } .taken { margin-top: 10px; }
 /* A note behind an icon */
 .info { position: relative; }
@@ -192,7 +192,7 @@ button.place:hover { background: var(--raise); } button.place:focus-visible { ou
 .solid.nowind .tag-wind { display: none; }
 .body { display: none; } .solid .body:not([hidden]) { display: block; position: absolute; left: 0; top: 0; width: 36px; height: 36px; border-radius: 50%; cursor: help; }
 .compass { width: 44px; height: 44px; }
-.compass path { fill: var(--muted); } .compass text { fill: var(--ink); font-size: 11px; font-weight: 800; text-anchor: middle; }
+.compass path { fill: var(--muted); } .compass text { fill: var(--ink); font-size: 11px; font-weight: 800; text-anchor: middle; } .pins .compass path, .pins .compass text { fill: #fff; }
 .compass .rose { rotate: var(--turn, 0deg); transform-origin: 22px 22px; }
 
 /* With the 3D view running, everything lies over it. */
