@@ -270,6 +270,7 @@ mountain.innerHTML = `<div class="title"><h2 class="sr">The mountain</h2>${info(
     <button class="body" hidden></button>
     <div class="bands">${bandList()}</div>
     <div class="liftsync" role="status"></div><div class="ltags"></div><div class="liftcard" hidden></div>
+    <button class="reset" aria-label="Reset the view" inert>${icon("reset")}Reset</button>
     <div class="views" hidden>
       <button class="iconbtn viewmenu" aria-expanded="false" aria-controls="viewbody" aria-label="View options">${icon("tune")}</button><div class="viewbody" id="viewbody">
       ${options("wind", "Wind", "wind", "radio", [["wind", "all", "Arrow and label"], ["wind", "arrows", "Arrow only"], ["wind", "off", "Off"]])}
@@ -355,7 +356,7 @@ function showLifts(open) {
   liftBox.parentElement?.classList.toggle("lifting", open);
   $("app").classList.toggle("lifts-open", open);
   for (const el of mountain.querySelectorAll(".bands, .time, .title .info, .views .options, .partbtn")) el.inert = open;
-  mountain.querySelector(".ltags").inert = !open;
+  mountain.querySelector(".ltags").inert = mountain.querySelector(".reset").inert = !open;
   liftBox.inert = !open;
   document.querySelector(".ground").inert = open;
   fillTime(shownIndex() - state.view.nowIndex);
@@ -740,7 +741,7 @@ function draw() {
   $("refresh").querySelector("span").innerHTML = `<i>Updated</i>${zoned(state.at, updated, true)}`;
   $("refresh").setAttribute("aria-label", `Updated ${updated}, refresh`);
   const again = noted && $("refresh").querySelector("[data-moment]");
-  if (again) showTip(again);
+  if (again) showTip(again, true);
 }
 /* The names of the rows start open. They fold to their icons when the person scrolls the table sideways, and the arrow in the corner opens and closes them. The columns stay where they are, so nothing moves under the finger: the names only uncover what was behind them. */
 let hand = null; // the table that the person touched last, because the page scrolls the tables too
@@ -777,6 +778,7 @@ function placeTabs(p) {
   style.gridTemplateColumns = WIDTHS[a].map((w, i) => `${mix(w, WIDTHS[a + 1][i])}fr`).filter((_, i) => resort.lifts || i !== 1).join(" ");
   style.setProperty("--at", mix(startOfTab(WIDTHS[a], a), startOfTab(WIDTHS[a + 1], a + 1)));
   style.setProperty("--on", mix(onAt(a), onAt(a + 1)));
+  style.setProperty("--first", mix(WIDTHS[a][0], WIDTHS[a + 1][0]));
   leadTab(TABS[Math.round(p)]);
 }
 /** The tab under the highlight shows its long name. */
@@ -916,10 +918,13 @@ function drawTheme() {
 
 /* ---- The note itself ---- */
 const tip = $("tip");
-let tipFor = null;
-function showTip(el) {
+let tipFor = null, pinned = false, shut = null; // what the note is about, whether a tap opened it, and what the mouse is still on after a click closed its note
+function showTip(el, pin = false) {
   hideTip();
   tipFor = el;
+  pinned = pin;
+  shut = null;
+  el.classList.add("telling"); // its dotted line shows as long as the note
   const { moon } = el.dataset;
   tip.classList.toggle("moontip", moon != null);
   if (moon == null) tip.textContent = el.dataset.moment ? zoneTip(+el.dataset.moment) : el.dataset.tip;
@@ -936,31 +941,60 @@ function showTip(el) {
 function placeTip() {
   const a = tipFor.getBoundingClientRect(), b = tip.getBoundingClientRect(), gap = 8;
   tip.style.left = `${Math.max(gap, Math.min(innerWidth - b.width - gap, a.left + a.width / 2 - b.width / 2))}px`;
-  tip.style.top = `${a.top - b.height - gap > 0 ? a.top - b.height - gap : a.bottom + gap}px`;
+  tip.style.top = `${Math.max(gap, Math.min(a.top - b.height - gap > 0 ? a.top - b.height - gap : a.bottom + gap, innerHeight - b.height - gap))}px`;
 }
 function hideTip() {
   tipFor?.removeAttribute("aria-describedby");
+  tipFor?.classList.remove("telling");
   tipFor = null;
+  pinned = false;
   tip.hidden = true;
 }
 document.addEventListener("pointerover", (e) => {
   if (e.pointerType !== "mouse") return;
+  if (pinned) return;
   const el = e.target.closest("[data-tip]");
-  if (el) { if (el !== tipFor) showTip(el); } else if (tipFor && e.target.closest("[data-moment]") !== tipFor) hideTip();
+  if (el !== shut) shut = null;
+  if (el) { if (el !== tipFor && el !== shut) showTip(el); } else if (tipFor && e.target.closest("[data-moment]") !== tipFor) hideTip();
 });
 document.addEventListener("focusin", (e) => { if (e.target.matches("html:not(.byhand) [data-tip]:focus-visible")) showTip(e.target); });
 document.addEventListener("focusout", hideTip);
+/* A press anywhere else closes the note, and the longer ones behind the info buttons too. Not on the click, because iPhones send none from plain places on the page. */
+document.addEventListener("pointerdown", (e) => {
+  if (tipFor && !tipFor.contains(e.target)) hideTip();
+  for (const open of document.querySelectorAll("details.info[open]")) if (!open.contains(e.target)) open.open = false;
+}, { capture: true });
+/** The longer notes hang on their button. This moves one that would reach over an edge of the screen, and lets it scroll where it is too long. */
+function fitNote(note) {
+  const GAP = 8, LEAST = 220; // LEAST is the height worth staying under the button for
+  Object.assign(note.style, { translate: "", maxHeight: "", overflowY: "" });
+  if (getComputedStyle(note).position !== "absolute") return; // part of the menu on phones
+  const { clientWidth: wide, clientHeight: tall } = document.documentElement, a = note.getBoundingClientRect(), up = note.parentElement.classList.contains("up");
+  const x = Math.max(GAP - a.left, Math.min(0, wide - GAP - a.right)), room = up ? a.bottom - GAP : tall - GAP - a.top;
+  let y = 0;
+  if (a.height > room) {
+    const high = Math.min(a.height, Math.max(room, LEAST), tall - 2 * GAP);
+    Object.assign(note.style, { maxHeight: `${high}px`, overflowY: "auto" });
+    y = high > room ? (up ? 1 : -1) * (high - room) : 0;
+  }
+  if (x || y) note.style.translate = `${Math.round(x)}px ${Math.round(y)}px`;
+}
+document.addEventListener("toggle", (e) => { if (e.target.matches?.("details.info[open]")) fitNote(e.target.querySelector(".note")); }, { capture: true });
+/** A tap on what has a note opens it, and closes it again. After a hover the first click keeps it open. */
+function tapTip(el) {
+  if (tipFor === el && (pinned || !el.matches(":hover"))) { hideTip(); shut = el; } else showTip(el, true);
+}
 // A tap on a time shows the resort's. Only the refresh button also does its own work then.
 const onTime = (e) => {
   const el = e.target.closest?.("[data-moment]");
   if (!el) return;
   if (!el.closest("#refresh")) { e.stopPropagation(); e.preventDefault(); }
-  if (tipFor === el) hideTip(); else showTip(el);
+  tapTip(el);
 };
 document.addEventListener("click", onTime, { capture: true });
 document.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.matches?.("[data-moment]")) onTime(e); }, { capture: true });
-document.addEventListener("click", (e) => { if (e.target.closest("[data-moment]")) return; const el = e.target.closest("[data-tip]"); if (el) showTip(el); else hideTip(); });
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") hideTip(); });
+document.addEventListener("click", (e) => { if (e.target.closest("[data-moment]")) return; const el = e.target.closest("[data-tip]"); if (el) tapTip(el); else hideTip(); });
+document.addEventListener("keydown", (e) => { if (e.key !== "Escape") return; hideTip(); for (const open of document.querySelectorAll("details.info[open]")) open.open = false; });
 document.addEventListener("scroll", hideTip, { capture: true, passive: true });
 
 /* ---- Loading ---- */
@@ -1187,6 +1221,7 @@ $("app").addEventListener("click", (event) => {
     return unfold(open);
   }
   if (event.target.closest(".viewmenu")) return openMenu(!menuOpen());
+  if (event.target.closest(".reset")) return model?.resetLifts();
   const lift = event.target.closest("[data-lift]");
   if (lift) return pickLift(lift.dataset.lift ? +lift.dataset.lift : null);
   const choice = event.target.closest("[data-set]");

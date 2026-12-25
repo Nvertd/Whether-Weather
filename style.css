@@ -48,18 +48,21 @@ h2 { font-size: 1.375rem; font-weight: 800; letter-spacing: -.015em; line-height
 .notice.bad { margin-bottom: 20px; color: var(--error); font-weight: 600; }
 .notice button { text-decoration: underline; text-underline-offset: 4px; font-weight: 700; min-height: 44px; }
 
-.zoned { cursor: pointer; } .halves [data-time] { font-size: .625rem; letter-spacing: -.02em; } .zoned:hover { text-decoration: underline dotted 1.5px; text-underline-offset: 3px; } #tip { white-space: pre-line; } [data-on="now"] ~ .lifts-open ~ footer { display: none; }
+.zoned { cursor: pointer; } .halves [data-time] { font-size: .625rem; letter-spacing: -.02em; } .telling:is(.zoned, .hint) { text-decoration: underline dotted 1.5px; text-underline-offset: 3px; } #tip { white-space: pre-line; } [data-on="now"] ~ .lifts-open ~ footer { display: none; }
 .liftsync .zoned { pointer-events: auto; } .liftsync .sync0 { color: var(--ok); } .liftsync .sync1 { color: var(--late); } .liftsync .sync2 { color: var(--stop); } .lnow b, .lstate b { color: color-mix(in oklab, var(--v) var(--pure), var(--ink)); }
 /* ---- Now, beside the mountain ---- */
 .nowtop { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; align-items: start; margin-bottom: 32px; }
 /* The chosen tab is wider and says more, and it can be swiped to the next one, which the arrows on it show. The lifts belong to Now and come and go with it.
    The numbers are parts of 100: the widths, and where the highlight starts and how wide it is. js/app.js sets them. */
-.tabs.segment { --pad: 4px; --at: 0; --on: 64; position: relative; grid-template-columns: 39fr 25fr 22fr 14fr; gap: 0; max-width: 640px; margin-bottom: 20px; padding: var(--pad); touch-action: pan-y; user-select: none; -webkit-user-select: none; transition: grid-template-columns .38s var(--ease); }
+.tabs.segment { --pad: 4px; --at: 0; --on: 64; position: relative; grid-template-columns: 39fr 25fr 22fr 14fr; gap: 0; max-width: 640px; --drop: 0px; isolation: isolate; margin-bottom: 26px; padding: var(--pad); touch-action: pan-y; user-select: none; -webkit-user-select: none; transition: grid-template-columns .38s var(--ease); }
 .tabs > div { display: contents; } #tab-now { order: 1; } .tabs .liftbtn { order: 2; } #tab-forecast { order: 3; } #tab-cams { order: 4; }
 .tabs::before { --all: calc((100% - 2 * var(--pad)) / 100); content: ""; position: absolute; top: var(--pad); bottom: var(--pad); left: calc(var(--pad) + var(--all) * var(--at)); width: calc(var(--all) * var(--on)); border-radius: 7px; background: var(--back, none) 7px 50% / 6px 10px no-repeat, var(--next, none) calc(100% - 7px) 50% / 6px 10px no-repeat, var(--line); box-shadow: 0 1px 4px rgb(0 0 0 / .22); cursor: grab; transition: left .38s var(--ease), width .38s var(--ease); }
 .tabs:not([data-on="cams"]) { --next: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 10'%3E%3Cpath d='M1 1l4 4-4 4' fill='none' stroke='%238d95a5' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 .tabs:not([data-on="now"]) { --back: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 10'%3E%3Cpath d='M5 1L1 5l4 4' fill='none' stroke='%238d95a5' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
-.tabs.swiping, .tabs.swiping::before { transition: none; } .tabs.swiping, .tabs.swiping * { cursor: grabbing; }
+/* On the other tabs the way back to Now hangs below the bar, about a third taller than its neighbors */
+.tabs::after { content: ""; position: absolute; z-index: -1; left: 0; top: 0; width: calc(2 * var(--pad) + (100% - 2 * var(--pad)) / 100 * var(--first, 39)); height: calc(100% + var(--drop)); border-radius: inherit; background: var(--surface); transition: width .38s var(--ease), height .38s var(--ease); }
+.tabs.segment #tab-now { margin-bottom: calc(-1 * var(--drop)); transition: margin .38s var(--ease); } .tabs:not([data-on="now"]) { --drop: 18px; } .tabs.segment:has(#tab-now[aria-selected="false"]) { margin-bottom: 34px; }
+.tabs.swiping, .tabs.swiping::before { transition: none; } .tabs.swiping::after { transition: height .38s var(--ease); } .tabs.swiping, .tabs.swiping * { cursor: grabbing; }
 .tabs.segment [role="tab"] { position: relative; display: grid; grid-template-columns: 100%; place-items: center; overflow: clip; background: none; } .tabs.segment [role="tab"] > span { grid-area: 1 / 1; transition: opacity .22s, translate .38s var(--ease); }
 .tabs [role="tab"]:not(.lead) .full { opacity: 0; translate: 0 35%; } .tabs .lead .brief { opacity: 0; translate: 0 -35%; } .tabs.segment .lead { color: var(--ink); }
 .tabs.segment .liftbtn { position: relative; display: flex; align-items: center; justify-content: center; gap: 7px; margin: 4px 20px 4px 2px; min-height: 36px; padding: 0; overflow: clip; border: 1.5px solid currentColor; border-radius: 99px; color: var(--ink); transition: opacity .25s, background .2s, color .2s, visibility 0s; }
@@ -139,7 +142,7 @@ button.place:hover { background: var(--raise); } button.place:focus-visible { ou
 .p-mix { background: var(--mix); fill: var(--mix); }
 .p-fog { background: var(--fog); }
 .p-rain { background: var(--rain); fill: var(--rain); }
-.hint { font-weight: inherit; text-decoration: underline dotted 1.5px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); cursor: help; }
+.hint { font-weight: inherit; cursor: help; } @media (hover: none) { [data-tip], [data-moment] { cursor: pointer; } }
 .hint:hover { color: var(--ink); }
 #tip { position: fixed; z-index: 20; max-width: min(280px, calc(100vw - 16px)); padding: 8px 12px; border-radius: 10px; background: var(--ink); color: var(--bg); font-size: .875rem; font-weight: 600; line-height: 1.35; pointer-events: none; }
 #tip.moontip { padding: 14px 18px 12px; border-radius: 16px; background: var(--surface); color: var(--ink); font-size: 1rem; font-weight: 700; text-align: center; box-shadow: 0 10px 32px rgb(0 0 0 / .3), 0 0 0 1px var(--line); } .moontip canvas { display: block; width: 124px; height: 124px; margin: 0 auto 10px; border-radius: 50%; animation: rise .35s var(--ease); } @keyframes rise { from { opacity: 0; scale: .86; } } .sky [data-moon] { cursor: help; } .gfx .touch { fill: transparent; stroke: none; }
@@ -302,6 +305,7 @@ button.place:hover { background: var(--raise); } button.place:focus-visible { ou
 .lbar { display: flex; gap: 2px; height: 10px; margin: 12px 0 8px; } .lbar i { border-radius: 3px; background: var(--v); } .lbar .open { background: none; border: 2px dashed var(--v); }
 .lkey { margin-bottom: 10px; display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: .8125rem; color: var(--muted); } .lkey span { display: inline-flex; align-items: center; gap: 5px; } .lkey b { color: var(--ink); }
 .liftsync { position: absolute; right: 54px; top: 10px; display: none; justify-items: end; font-size: .75rem; line-height: 1.35; color: var(--muted); pointer-events: none; opacity: 0; transition: opacity .3s; } .liftsync b { color: var(--ink); } .solid .liftsync { display: grid; } .lifting .liftsync { opacity: 1; transition: opacity .4s .6s; }
+.reset { position: absolute; left: 0; bottom: 0; z-index: 2; display: none; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px 0 10px; border-radius: 10px; background: var(--surface); font-size: .875rem; font-weight: 700; opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; } .reset .icon { width: 20px; height: 20px; } .solid .reset { display: flex; } .lifting .reset { opacity: 1; visibility: visible; transition: opacity .4s .6s; } @media (hover: hover) { .reset:hover { background: var(--raise); } }
 .lifting .scene:not(.solid) .liftsync { display: grid; position: static; justify-items: start; margin: 8px 0; }
 .seats { display: inline-flex; align-items: center; gap: 4px; } .seats .icon { width: 17px; height: 17px; } .seats > span { display: inline-flex; align-items: center; } .seats > span .icon { width: 9px; height: 12px; margin-right: 1px; fill: currentColor; stroke: none; } .llist .seats { margin-right: 8px; vertical-align: -4px; color: var(--ink); }
 .tilesec { transition: opacity .3s; } .lifts-open .tilesec { opacity: 0; visibility: hidden; height: 0; overflow: hidden; margin: 0; }
@@ -323,7 +327,7 @@ button.place:hover { background: var(--raise); } button.place:focus-visible { ou
 .segment button { min-width: 0; min-height: 44px; padding: 0 8px; border-radius: 7px; font-weight: 700; color: var(--muted); text-align: center; white-space: nowrap; line-height: 1.2; transition: background .2s; }
 .segment small { display: block; font-size: .75rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
 .segment button:hover { color: var(--ink); }
-.segment button[aria-pressed="true"] { background: var(--line); color: var(--ink); }
+.segment button[aria-pressed="true"] { background: var(--line); color: var(--ink); } .bar .segment button[aria-pressed="true"] { background: var(--solid); color: var(--on-solid); }
 .colors { --snow: #d0d5dc; --edge: #7d889f; --mix: #858a92; --rain: #3377cc; display: flex; gap: 14px; margin-bottom: 6px; } .colors i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; } .tile .colors { --snow: inherit; --edge: inherit; --mix: inherit; --rain: inherit; margin: 0; font-size: .8125rem; color: var(--muted); } /* the same as the bars there */
 .falling .gfx { max-height: none; } .falling .sums { display: flex; flex-wrap: wrap; gap: 4px 28px; margin: 0; } .sums div { display: flex; align-items: baseline; gap: 6px; } .sums dd { margin: 0; font-size: 1.375rem; font-weight: 800; white-space: nowrap; } .sums dt { font-size: .8125rem; color: var(--muted); } .falling .colors b { color: var(--ink); }
 /* iPhones: the page in a pane of its own, over a taller document that keeps the address bar small (js/pane.js) */
@@ -422,12 +426,12 @@ footer p { max-width: 68ch; margin-bottom: 12px; }
   body { padding: 0 12px 32px; }
   .top { padding: 3px 0 3px 4px; gap: 4px; } .top h1 { font-size: 1.3125rem; line-height: 1.15; } .top p { font-size: .6875rem; line-height: 1.25; } .top #resort { min-height: 0; } .reach { display: none; }
   h1 button { position: relative; } h1 button::after { content: ""; position: absolute; inset: -4px -6px -16px -8px; } .tools { gap: 0; } .tools .iconbtn { height: 40px; width: 38px; } .tools #refresh { width: auto; gap: 4px; padding: 0 6px; font-size: .75rem; }
-  .tabs.segment { --pad: 2px; max-width: none; margin-bottom: 5px; border-radius: 9px; } .tabs.segment button { min-height: 30px; overflow: visible; } .tabs.segment .liftbtn { gap: 4px; min-height: 28px; margin: 2px 16px 2px 1px; min-height: 26px; } .liftbtn .icon { width: 20px; height: 20px; } .liftbtn[aria-pressed="true"] .x { width: 14px; height: 14px; } .tabs.segment button::after { content: ""; position: absolute; inset: -7px 0; } /* taller to the finger than to the eye */
+  .tabs:not([data-on="now"]) { --drop: 12px; } #app { padding-top: 8px; } .tabs:has(#tab-now[aria-selected="false"]) ~ #app { padding-top: 18px; } /* not a margin, which .backbar would swallow */ .tabs.segment, .tabs.segment:has(#tab-now[aria-selected="false"]) { --pad: 2px; max-width: none; margin-bottom: 0; border-radius: 9px; } .tabs.segment button { min-height: 30px; overflow: visible; } .tabs.segment .liftbtn { gap: 4px; min-height: 28px; margin: 2px 16px 2px 1px; min-height: 26px; } .liftbtn .icon { width: 20px; height: 20px; } .liftbtn[aria-pressed="true"] .x { width: 14px; height: 14px; } .tabs.segment button::after { content: ""; position: absolute; inset: -7px 0; } /* taller to the finger than to the eye */
   .title { padding-left: 4px; } .title h2 { font-size: 1.125rem; } .title .iconbtn { height: 32px; width: 36px; }
   .band .known { display: none !important; } [aria-pressed="true"].band small:has(+ .known) { display: block; }
   .band { grid-template-columns: 104px 56px minmax(0, 1fr); gap: 8px; padding-inline: 10px; }
   /* The mountain gets the room, and the labels a narrow column beside it */
-  .scene.solid { height: 300px; margin-top: 0; } .mountain:not(.lifting) .scene.solid:has(.stack.open) { height: 340px; } .mountain:has(.solid) .title { left: auto; right: 42px; } /* beside the menu button, because the labels fill the left side */ .poster { inset: 8px calc(42px - 3%) 3px calc(72px + 3%); } .loading .wait { left: calc(50% + 27px); max-width: 180px; font-size: .75rem; }
+  .scene.solid { height: 300px; margin-top: 0; } .mountain:not(.lifting) .scene.solid:has(.stack.open) { height: 340px; } .mountain:has(.solid) .title { left: auto; right: 42px; } .title .note { left: auto; right: -42px; } /* beside the menu button, because the labels fill the left side */ .poster { inset: 8px calc(42px - 3%) 3px calc(72px + 3%); } .loading .wait { left: calc(50% + 27px); max-width: 180px; font-size: .75rem; }
   .solid .bands { width: 84px; gap: 4px; } .solid .bands, .solid .stack, .solid .fold { justify-items: start; }
   .solid .band, .solid .unfold { width: 64px; } .solid .band[aria-pressed="true"] { width: 84px; } /* only the chosen one takes the whole column */
   .solid .band, .solid .band[aria-pressed="true"] { grid-template-columns: minmax(0, 1fr); gap: 1px; padding: 3px 6px; align-content: center; min-height: 48px; } .solid .band { transition: background .15s, width .28s var(--ease), min-height .28s var(--ease), padding .28s var(--ease); }
@@ -458,7 +462,7 @@ footer p { max-width: 68ch; margin-bottom: 12px; }
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; }
   .ground { padding: 0 4px; }
   .snowpast { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 16px; } .snowpast :is(h3, figcaption) { margin: 0 0 6px; font-size: .875rem; font-weight: 700; line-height: 1.3; } .fell { gap: 10px; margin: 0; } .fell div { display: block; } .fell dt { font-size: .8125rem; line-height: 1.3; } .fell dd { display: block; font-size: 1.25rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.2; white-space: nowrap; } .fell .depth { display: none; }
-  .liftsync { right: 4px; top: 3px; font-size: .6875rem; line-height: 1.3; }
+  .reset { min-height: 34px; padding: 0 12px 0 8px; font-size: .8125rem; } .reset::after { content: ""; position: absolute; inset: -5px; } .liftsync { right: 4px; top: 3px; font-size: .6875rem; line-height: 1.3; }
   body { padding-bottom: max(8px, env(safe-area-inset-bottom)); } footer { margin-top: 12px; } .tilesec > .muted { display: none; } .nowtop { margin-bottom: 14px; }
   /* Forecast */
   .bar { padding: 3px 0; } .bar .segment { padding: 2px; border-radius: 9px; } .bar .segment button { position: relative; min-height: 34px; font-size: .75rem; line-height: 1.15; } .bar .segment button::after { content: ""; position: absolute; inset: -4px 0; }

@@ -30,6 +30,7 @@ const ART = {
   // A cabin with windows and a door, a chair from the side, and a moving carpet with a rider. No cables, so that they differ at a small size.
   gondola: '<path d="M12 2v3.500"/><rect x="3" y="5.500" width="18" height="16" rx="4.500"/><path class="f" d="M3 14h18v3a4.500 4.500 0 0 1-4.500 4.500h-9A4.500 4.500 0 0 1 3 17z"/><path d="M12 5.500V14"/>',
   person: '<circle cx="12" cy="6.500" r="4"/><path d="M4.500 21.500c0-5.500 3-8.500 7.500-8.500s7.500 3 7.500 8.500z"/>',
+  reset: '<path d="M4 4v5h5M4.500 9a8 8 0 1 1-.300 5.500"/>',
   tune: '<path d="M4 7h9M18 7h2M4 17h2M11 17h9"/><circle cx="15.500" cy="7" r="2.500"/><circle cx="8.500" cy="17" r="2.500"/>',
   lift: '<path d="M8 2v5" /><path stroke-width="3.200" d="M6.500 7.500l1.500 8.500h9.500"/><path d="M17.500 16l1 5.500h3M7.500 9.500h8.500l1.500 6"/>',
   carpet: '<path d="M3.500 21.500L21 13.500"/><path stroke-width="3.200" d="M3 17.500L20 9.700"/><circle class="f" cx="9" cy="4" r="1.800"/><path d="M9.300 7.500l.7 5.500M9.500 9l3.500 1"/>',

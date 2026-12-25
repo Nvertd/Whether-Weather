@@ -15,6 +15,7 @@ const OPENING = 1000; // ms that the lift view takes to open or close
 const VIEW = { turn: 65, tilt: 20 }; // the first view of a resort without its own, in degrees: see `arrange`
 const REACH = { turn: (40 * Math.PI) / 180, tilt: (20 * Math.PI) / 180 }; // how far the mountain can be turned from the first view
 const FREE = { turn: (50 * Math.PI) / 180, tilt: (30 * Math.PI) / 180 }; // the same in the lift view, where it stays as it is left
+const OPENS_AT = 0.9; // how much of its room the mountain takes when the lift view opens
 const CLOSEST = 6; // how many times larger the lift view can be made
 const TURN = 1.2 * Math.PI; // how far a drag as long as the view is high would turn it without that limit
 
@@ -349,7 +350,7 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
   function placeNames() {
     const w = box.clientWidth, h = box.clientHeight, rect = (el) => ({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight });
     const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
-    const taken = [".views", ".credits", ".liftcard", ".liftsync"].map((s) => box.querySelector(s)).filter((el) => el?.offsetParent).map(rect);
+    const taken = [".views", ".credits", ".liftcard", ".liftsync", ".reset"].map((s) => box.querySelector(s)).filter((el) => el?.offsetParent).map(rect);
     const title = box.parentElement.querySelector(".title");
     if (title) taken.push(rect(title));
     const ropesAt = cables.flatMap((c) => c.parts.flatMap((part) => part.seen ?? []));
@@ -452,7 +453,7 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
   let pinch = null;
   const span = () => { const [a, b] = [...fingers.values()]; return { long: Math.max(20, Math.hypot(a[0] - b[0], a[1] - b[1])), at: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] }; };
   box.addEventListener("pointerdown", (e) => {
-    if (e.pointerType !== "touch" || e.target.closest(".liftcard, .views, .credits")) return;
+    if (e.pointerType !== "touch" || e.target.closest(".liftcard, .views, .credits, .reset")) return;
     if (e.isPrimary) fingers.clear();
     fingers.set(e.pointerId, [e.clientX, e.clientY]);
     if (!lifted || moving || fingers.size !== 2) return;
@@ -536,7 +537,8 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
     camera.zoom = wasZoom;
     // Put the middle of what shows into the middle of the room.
     const cx = (((x0 + x1) / 2 + 1) / 2) * w, cy = ((1 - (y0 + y1) / 2) / 2) * h;
-    const set = lifted ? { zoom: 1, x: 0, y: 0 } : narrow && shown.sun && sky ? { zoom: 1, x: first.phone.x, y: 0 } : narrow ? first.phone : first.wide; // on a phone the way of the sun needs all the room
+    if (lifted) return { far, near: OPENS_AT, ox: w / 2 + (cx - w / 2) * OPENS_AT - (left + room.w / 2), oy: h / 2 + (cy - h / 2) * OPENS_AT - (top + room.h / 2) };
+    const set = narrow && shown.sun && sky ? { zoom: 1, x: first.phone.x, y: 0 } : narrow ? first.phone : first.wide; // on a phone the way of the sun needs all the room
     return { far, near: set.zoom, ox: cx - (left + room.w / 2) - set.x * w, oy: cy - (top + room.h / 2) - set.y * h };
   }
   const HOME = { turn: 0, tilt: 0 }; // the first view in the camera's own angles, filled by `arrange`
@@ -629,8 +631,14 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
   function openLifts(open) {
     if (open === lifted) return;
     lifted = open;
-    const to = HOME, start = { ...pose }, seenAt = { ...look }, from = amount, began = performance.now(), me = ++moving;
-    const time = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : OPENING * Math.max(0.3, Math.abs((open ? 1 : 0) - amount));
+    travel(OPENING * Math.max(0.3, Math.abs((open ? 1 : 0) - amount)));
+  }
+  /** Puts the lift view back as it opened, after turning and zooming. */
+  function resetLifts() { if (lifted && !moving) travel(450); }
+  /** Moves to the first look of the view that is open now. */
+  function travel(long) {
+    const open = lifted, to = HOME, start = { ...pose }, seenAt = { ...look }, from = amount, began = performance.now(), me = ++moving;
+    const time = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : long;
     drag = anchor = pinch = null;
     const step = () => {
       if (me !== moving) return; // turned back
@@ -815,7 +823,7 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
   box.classList.add("solid");
   arrange({ ...VIEW, ...resort.view3d });
   return {
-    copyright, openLifts, arrange,
+    copyright, openLifts, resetLifts, arrange,
     /** How far a drag on the screen moves something at the arrow's place: meters per pixel, and the direction of the screen's right as [east, south]. */
     scaleAt() {
       const far = arrow.group.position.distanceTo(camera.position), turn = pose.turn;
