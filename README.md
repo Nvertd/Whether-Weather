@@ -63,6 +63,8 @@ Before now, precipitation and wind speed show only what the station recorded, an
 
 x is east, z is south, and y is altitude in metres times `asset.extras.vertical_scale`. To change it, replace the file in `models/source/` and run `node tools/pack.mjs models/source/happo-one.glb models`. The nodes `terrain`, `base` and `runs` carry the snow line and the freezing level. Labels point at the `at` coordinates of each altitude in `js/resorts.js`. Without WebGL the same labels show as a list.
 
+The mountains, lakes, rivers and coast on the map of resorts lie in `relief/`, made by `tools/relief.py` from Copernicus DEM GLO-90, OpenStreetMap (through Overture Maps) and Natural Earth. The page loads them only when someone zooms in on Japan. Their credits stand in the map's info note and must stay there.
+
 The credits in the model's `asset.copyright` (Copernicus, OpenStreetMap, ESA WorldCover) must stay visible. The short form stays visible in the corner of the 3D view, and the full text is behind the info icon next to it.
 
 ## How the numbers are made

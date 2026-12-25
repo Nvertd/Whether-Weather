@@ -1,6 +1,10 @@
 // The change log, newest first: { version, date, text }. Small changes that nobody would miss are left out.
 // Every release adds its entry here (test/changes.test.js checks the order).
 export const CHANGES = [
+  [86, "2026-12-25", "The map of resorts shows mountains, lakes and main rivers in Japan as you zoom in"],
+  [85, "2026-12-25", "Sliding through the forecast table, the days pass it one by one, and faster when you slide fast. On phones, the resort search box moves to the top of the screen while you type"],
+  [84, "2026-12-25", "Wind colors reach their last one at 54 km/h (15 m/s), around where lifts start to run with caution"],
+  [83, "2026-12-25", "On phones, a swipe through the forecast table no longer stops at a new day. The days around it move once the table rests"],
   [82, "2026-12-25", "The map of resorts zooms smoothly and closer in. An area opens by itself when there is room for its resorts and their names"],
   [81, "2026-12-25", "On the map of resorts, an area stays together and shows its name only once. Search results with the match nearer to the front of the name come first"],
   [80, "2026-12-25", "The map of resorts goes round the world without an edge, and moving it never scrolls the page"],

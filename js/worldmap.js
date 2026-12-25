@@ -4,6 +4,7 @@ import { SIZE, TOP, BOTTOM, LAND, BORDERS } from "./world.js";
 import { icon } from "./icons.js";
 import { nameFor } from "./areas.js";
 import { bounds, layout, unitsOf } from "./spread.js";
+import { startRelief } from "./relief.js";
 
 const north = (lat) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
 /** Where a [latitude, longitude] is on the map, in its own units. */
@@ -19,9 +20,10 @@ export const nearTo = (x, to) => x - Math.round((x - to) / SIZE) * SIZE;
 
 /** Fills `box` with the map. `list` holds the resorts, and those with an `id` can be opened. Returns { show(resorts, near, hits) }. */
 export function startMap(box, list) {
-  box.innerHTML = `<svg aria-hidden="true">${WORLD}${WORLD}</svg><svg class="fan" aria-hidden="true"></svg><div class="marks"></div><div class="marks hubs" aria-hidden="true"></div>
-    <div class="views"><button class="iconbtn" data-zoom="${STEP}" aria-label="Closer">${icon("plus")}</button><button class="iconbtn" data-zoom="${1 / STEP}" aria-label="Farther">${icon("minus")}</button><button class="iconbtn" data-zoom="0" aria-label="Whole world">${icon("globe")}</button></div><div class="from"><span>${CREDIT}</span><details class="info up"><summary class="iconbtn" aria-label="Map credits">${icon("info")}</summary><div class="note"><p>Resorts: ${CREDIT}</p></div></details></div>`;
-  const svg = box.querySelector("svg"), marks = box.querySelector(".marks"), hubs = box.querySelector(".hubs"), fan = box.querySelector(".fan");
+  box.innerHTML = `<svg aria-hidden="true">${WORLD}${WORLD}<g class="japan"></g></svg><canvas aria-hidden="true"></canvas><svg class="water" aria-hidden="true"><g></g></svg><svg class="fan" aria-hidden="true"></svg><div class="marks"></div><div class="marks hubs" aria-hidden="true"></div>
+    <div class="views"><button class="iconbtn" data-zoom="${STEP}" aria-label="Closer">${icon("plus")}</button><button class="iconbtn" data-zoom="${1 / STEP}" aria-label="Farther">${icon("minus")}</button><button class="iconbtn" data-zoom="0" aria-label="Whole world">${icon("globe")}</button></div><div class="from"><span>${CREDIT}</span><details class="info up"><summary class="iconbtn" aria-label="Map credits">${icon("info")}</summary><div class="note"><p>Resorts: ${CREDIT}</p><p>Lakes and rivers: OpenStreetMap, through <a href="https://overturemaps.org/">Overture Maps</a>. Coast and borders: Natural Earth</p><p>Mountains: made with Copernicus WorldDEM-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved</p></div></details></div>`;
+  const svg = box.querySelector("svg"), marks = box.querySelector(".marks"), hubs = box.querySelector(".hubs"), fan = box.querySelector(".fan"), water = box.querySelector(".water");
+  const relief = startRelief(svg.querySelector(".japan"), box.querySelector("canvas"), water.firstElementChild, () => run());
   let shown = list, hits = list, view = null; // view: the middle { x, y } in map units, and k pixels for each unit
 
   const least = () => Math.max((box.clientWidth + 60) / SIZE, box.clientHeight / HIGH);
@@ -109,8 +111,8 @@ export function startMap(box, list) {
     const { w, h } = screen(), time = performance.now();
     if (!w || !h) return false;
     view = keep(view ?? { ...around(list), k: 0 });
-    svg.setAttribute("viewBox", `${view.x - w / view.k / 2} ${view.y - h / view.k / 2} ${w / view.k} ${h / view.k}`);
-    const over = view.x - w / view.k / 2 < 0 ? -SIZE : view.x + w / view.k / 2 > SIZE ? SIZE : 0, again = svg.lastElementChild; // the second world stands where the first one ends
+    for (const el of [svg, water]) el.setAttribute("viewBox", `${view.x - w / view.k / 2} ${view.y - h / view.k / 2} ${w / view.k} ${h / view.k}`);
+    const over = view.x - w / view.k / 2 < 0 ? -SIZE : view.x + w / view.k / 2 > SIZE ? SIZE : 0, again = svg.children[1]; // the second world stands where the first one ends
     again.style.display = over ? "" : "none";
     again.setAttribute("transform", `translate(${over} 0)`);
     const wish = `${view.k} ${w} ${h}`;
@@ -121,7 +123,7 @@ export function startMap(box, list) {
       plan = now;
       planned = wish;
     }
-    let busy = false;
+    let busy = relief(view, w, h);
     for (const [key, o] of live) {
       const t = Math.min(1, (time - o.start) / CHANGE), e = 1 - (1 - t) ** 3, to = onScreen(o.goal);
       if (t < 1) busy = true;
