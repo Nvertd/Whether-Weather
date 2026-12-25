@@ -29,8 +29,8 @@ const ride = (l) => `${l.ride_source === "estimate" ? "about " : ""}${l.ride_min
 /** A remark, with the times in it as the page shows them. */
 const remark = (text, at) => plain(text).replace(/\b\d{1,2}:\d{2}\b/g, (t) => at(t.padStart(5, "0")));
 
-/** The panel. The second value holds { data, error, busy, picked }, and `at` shows a time of day at the resort. */
-export function liftPanel(lifts, { data, picked }, at) {
+/** The panel. The second value holds { data, error, busy, picked }, `at` shows a time of day at the resort, and `source` is what `sourceOf` in js/lifts.js gives. */
+export function liftPanel(lifts, { data, picked }, at, source) {
   const count = (s) => lifts.filter((l) => l.status === s).length, used = Object.keys(NAMES).filter(count);
   const running = count("OPERATING") + count("CLOSING") + count("OPERATION_SLOWED");
   return `<h2>${data ? `${running} of ${lifts.length} lifts running` : "Lift status unknown"}</h2>
@@ -39,7 +39,7 @@ export function liftPanel(lifts, { data, picked }, at) {
     <ul class="llist" tabindex="-1">${lifts.map((l) => `<li><button data-lift="${l.id}" aria-pressed="${l.id === picked}">${dot(l.status)}
       <span><b>${l.name}</b><small>${seats(l)}<span>${long(l)}, ${ride(l)}</span></small></span>
       <span class="lnow"><b style="--v:${LIFT_COLORS[l.status]}">${NAMES[l.status]}</b><small>${l.close ? `${at(l.open)} to ${at(l.close)}` : remark(l.comment, at) || "No hours given"}</small></span></button></li>`).join("")}</ul>
-    <p class="muted lfoot">Status and hours: the resort’s <a href="${lifts.source}">lift map</a> (gelandemap, with yukiyama’s data). “About” means estimated from the length and a usual speed.</p>`;
+    <p class="muted lfoot">Status and hours: the resort’s <a href="${source.page}">lift map</a> (${source.credit}). “About” means estimated from the length and a usual speed.</p>`;
 }
 
 const LATE = [3, 10]; // minutes without a sync, which runs every minute: from here on orange, and red

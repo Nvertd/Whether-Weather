@@ -16,7 +16,7 @@ const CREDIT = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetM
 
 const WORLD = `<g><path class="land" d="${LAND}"/><path class="borders" d="${BORDERS}"/></g>`;
 /** The same place on the endless map, on the copy of the world that is nearest to `to`. */
-export const nearTo = (x, to) => x - Math.round((x - to) / SIZE) * SIZE;
+const nearTo = (x, to) => x - Math.round((x - to) / SIZE) * SIZE;
 
 /** Fills `box` with the map. `list` holds the resorts, and those with an `id` can be opened. Returns { show(resorts, near, hits) }. */
 export function startMap(box, list) {
@@ -24,7 +24,7 @@ export function startMap(box, list) {
     <div class="views"><button class="iconbtn" data-zoom="${STEP}" aria-label="Closer">${icon("plus")}</button><button class="iconbtn" data-zoom="${1 / STEP}" aria-label="Farther">${icon("minus")}</button><button class="iconbtn" data-zoom="0" aria-label="Whole world">${icon("globe")}</button></div><div class="from"><span>${CREDIT}</span><details class="info up"><summary class="iconbtn" aria-label="Map credits">${icon("info")}</summary><div class="note"><p>Resorts: ${CREDIT}</p><p>Lakes and rivers: OpenStreetMap, through <a href="https://overturemaps.org/">Overture Maps</a>. Coast and borders: Natural Earth</p><p>Mountains: made with Copernicus WorldDEM-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved</p></div></details></div>`;
   const svg = box.querySelector("svg"), marks = box.querySelector(".marks"), hubs = box.querySelector(".hubs"), fan = box.querySelector(".fan"), water = box.querySelector(".water");
   const relief = startRelief(svg.querySelector(".japan"), box.querySelector("canvas"), water.firstElementChild, () => run());
-  let shown = list, hits = list, view = null; // view: the middle { x, y } in map units, and k pixels for each unit
+  let shown = list, hits = list, view = null, aim = null, asked = ""; // view: the middle { x, y } in map units, and k pixels for each unit. aim: the view that a glide ends at. asked: the area that was tapped or searched for
 
   const least = () => Math.max((box.clientWidth + 60) / SIZE, box.clientHeight / HIGH);
   function keep({ x, y, k }) { // no farther than the top and bottom. Sideways the world starts again
@@ -59,6 +59,7 @@ export function startMap(box, list) {
   const placeOf = (r) => { const [x, y] = onMap(r.at); return { r, x, y }; };
   const screen = () => ({ w: box.clientWidth, h: box.clientHeight });
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  const fingers = new Map(); // where each one is that touches the map, and the mouse while its button is down
   let units = unitsOf(shown.map(placeOf)), plan = null, planned = ""; // the layout, and what it was made for
   const live = new Map(); // what is on the screen by key: { el, goal, from, at, start, fade, gone }
 
@@ -115,9 +116,9 @@ export function startMap(box, list) {
     const over = view.x - w / view.k / 2 < 0 ? -SIZE : view.x + w / view.k / 2 > SIZE ? SIZE : 0, again = svg.children[1]; // the second world stands where the first one ends
     again.style.display = over ? "" : "none";
     again.setAttribute("transform", `translate(${over} 0)`);
-    const wish = `${view.k} ${w} ${h}`;
+    const mid = aim ?? view, wish = [view.k, w, h, Math.round((mid.x * mid.k) / 24), Math.round((mid.y * mid.k) / 24), asked].join(" "); // moved by some px, the areas in the middle can be others
     if (!plan || wish !== planned) {
-      const now = layout(units, view.k, { w, h }, wide, nameFor, plan ?? undefined);
+      const now = layout(units, view.k, { w, h }, wide, nameFor, plan ?? undefined, mid, asked);
       for (const o of live.values()) o.at ??= onScreen(o.goal);
       take(now);
       plan = now;
@@ -128,7 +129,9 @@ export function startMap(box, list) {
       const t = Math.min(1, (time - o.start) / CHANGE), e = 1 - (1 - t) ** 3, to = onScreen(o.goal);
       if (t < 1) busy = true;
       o.alpha = o.fade[0] + (o.fade[1] - o.fade[0]) * e;
-      if (o.gone && t >= 1) { o.el.remove(); o.line?.remove(); live.delete(key); continue; }
+      if (o.gone && t >= 1 && !fingers.size) { // a browser can lose a finger whose mark is taken off the page. Until it is lifted, the mark is only invisible
+        o.el.remove(); o.line?.remove(); live.delete(key); continue;
+      }
       const from = o.from && t < 1 ? onScreen(o.from) : to;
       o.at = { x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e };
       const dim = o.goal.members.some((m) => hits.includes(m.r)) ? 1 : 0.5;
@@ -161,28 +164,32 @@ export function startMap(box, list) {
     mover = next;
     if (!frame) frame = requestAnimationFrame(tick);
   }
-  const stop = () => { mover = null; };
+  const stop = () => { mover = aim = null; };
   /** Glides to a view. */
   function go(to) {
     to = keep(to);
     if (view) to.x = nearTo(to.x, view.x); // the short way round
     if (!view || calm.matches) { stop(); view = to; if (draw()) run(); return; }
     const from = view, start = performance.now();
+    aim = to;
     run((time) => {
       const t = Math.min(1, Math.max(0, (time - start) / 450)), e = t * t * (3 - 2 * t), k = from.k * (to.k / from.k) ** e;
       const part = Math.abs(to.k - from.k) < 1e-9 ? e : (1 / from.k - 1 / k) / (1 / from.k - 1 / to.k); // the target stays in sight
       view = { k, x: from.x + (to.x - from.x) * part, y: from.y + (to.y - from.y) * part };
+      if (t === 1) aim = null;
       return t < 1;
     });
   }
   /** Goes to these resorts, as near as all their names are in sight. When they are one area, it goes to where that is open. */
   function focus(resorts) {
     const to = around(resorts), all = unitsOf(shown.map(placeOf)), [one] = all.filter((u) => u.members.some((m) => m.r === resorts[0]));
+    const area = resorts.every((r) => one.members.some((m) => m.r === r)) && one.members.length > 1 && one.key;
+    asked = area || "";
     if (resorts.length < 2) return go(to);
-    const area = resorts.every((r) => one.members.some((m) => m.r === r)) && one.key, { w, h } = screen(), start = Math.min(CLEAR, to.k);
+    const { w, h } = screen(), start = Math.min(CLEAR, to.k);
     const tries = [...Array(28).keys()].flatMap((i) => (i ? [start / 1.06 ** i, area ? start * 1.06 ** i : 0] : [start])).filter((k) => k > least() && k <= NEAREST);
     for (const k of tries) {
-      const { marks: some, hubs: open } = layout(all, k, { w, h }, wide, nameFor);
+      const { marks: some, hubs: open } = layout(all, k, { w, h }, wide, nameFor, undefined, to, asked);
       if (area && !open.some((o) => o.name === area)) continue;
       const rooms = some.filter((m) => m.members.some((p) => resorts.includes(p.r))).map((m) => {
         const x = m.x * k + m.dx, y = m.y * k + m.dy, long = m.label ? wide(m.name ?? m.members[0].r.name) : 0, [dx, dy] = m.label ?? [0, 0];
@@ -202,6 +209,7 @@ export function startMap(box, list) {
   /** The wheel and the trackpad set a goal, and the zoom runs after it. */
   let goal = 0;
   function wheel(by, px, py) {
+    aim = null;
     goal = Math.min(NEAREST, Math.max(least(), (mover?.wheel ? goal : view.k) * by));
     if (calm.matches) { view = zoomAt(by, px, py); if (draw()) run(); return; }
     run(Object.assign((_, passed) => {
@@ -217,6 +225,7 @@ export function startMap(box, list) {
   box.addEventListener("click", (e) => {
     const by = e.target.closest("[data-zoom]")?.dataset.zoom, mark = e.target.closest(".many");
     if (by || mark) fold();
+    if (by === "0") asked = "";
     if (by === "0") go({ ...around(list), k: 0 });
     else if (by) go(zoomAt(+by, box.clientWidth / 2, box.clientHeight / 2));
     else if (mark) { const to = around(mark.members); if (mark.members.every((r) => r.area && r.area === mark.members[0].area)) focus(mark.members); else go({ ...to, k: Math.max(to.k, view.k * 1.5) }); } // always nearer than before
@@ -229,17 +238,29 @@ export function startMap(box, list) {
     wheel(Math.exp(-Math.max(-150, Math.min(150, px)) / (e.ctrlKey ? 100 : 280)), e.clientX - at.x, e.clientY - at.y); // a pinch on a trackpad comes with ctrlKey and small numbers
   }, { passive: false });
   box.addEventListener("touchmove", (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false }); // for iPhones, next to `touch-action`
-  const fingers = new Map();
+  // Fingers work the same wherever they start, on a mark too. A mark only takes a tap: one finger that stays in its place.
+  let dragged = false;
+  const drag = () => {
+    dragged = true;
+    for (const id of fingers.keys()) try { box.setPointerCapture(id); } catch { /* it was lifted in this moment */ }
+  };
   box.addEventListener("pointerdown", (e) => {
-    if (e.target.closest("button, a, .info")) return;
+    if (e.target.closest(".views, .from")) return;
     stop();
+    if (!fingers.size) dragged = false;
     fingers.set(e.pointerId, [e.clientX, e.clientY]);
-    box.setPointerCapture(e.pointerId);
+    if (fingers.size > 1) drag();
   });
   box.addEventListener("pointermove", (e) => {
     const old = fingers.get(e.pointerId);
     if (!old) return;
     const other = [...fingers].find(([id]) => id !== e.pointerId)?.[1], here = [e.clientX, e.clientY];
+    if (!dragged) {
+      if (Math.hypot(here[0] - old[0], here[1] - old[1]) < (e.pointerType === "mouse" ? 3 : 8)) return; // js/taps.js takes less than 8 px for a tap
+      drag();
+      fingers.set(e.pointerId, here); // the map starts from here, without a jump
+      return;
+    }
     fingers.set(e.pointerId, here);
     stop();
     fold();
@@ -251,7 +272,9 @@ export function startMap(box, list) {
     }
     run();
   });
-  for (const type of ["pointerup", "pointercancel"]) box.addEventListener(type, (e) => fingers.delete(e.pointerId));
+  // On the whole page, so that no finger is missed that is lifted elsewhere
+  for (const type of ["pointerup", "pointercancel"]) addEventListener(type, (e) => { if (fingers.delete(e.pointerId) && !fingers.size) run(); });
+  box.addEventListener("click", (e) => { if (dragged && !e.target.closest(".views, .from")) e.stopPropagation(); }, { capture: true }); // the end of a drag is no tap
   new ResizeObserver(() => { if (draw()) run(); }).observe(box);
 
   return {

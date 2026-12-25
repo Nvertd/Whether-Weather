@@ -74,7 +74,7 @@ export function amounts({ phase, snowCm, rainMm }) {
   return { snow: snowCm >= (phase === "rain" ? 0.5 : 0.05) ? snowCm : null, rain: rainMm >= (phase === "snow" ? 0.5 : 0.05) ? rainMm : null };
 }
 /** The water in mm that falls as slush: rain and snow together, in equal shares. */
-export const slushMm = (x) => x.slushMm ?? (phaseOf(x.snowMm ?? 0, x.rainMm ?? 0) === "mix" ? 2 * Math.min(x.snowMm, x.rainMm) : 0);
+const slushMm = (x) => x.slushMm ?? (phaseOf(x.snowMm ?? 0, x.rainMm ?? 0) === "mix" ? 2 * Math.min(x.snowMm, x.rainMm) : 0);
 /** The type that makes up most of what falls, with its amount: new snow in cm, slush and rain in mm. Null when it is dry. */
 export function mainType(x) {
   if (!x.phase) return null;
@@ -138,7 +138,7 @@ function daySky(hours) {
 
 /** What falls after this hour counts for the next day, because skiers find it in the morning. */
 export const DAY_ENDS = 18;
-export const FOG_AHEAD = 72; // hours: about then the Japanese model ends
+const FOG_AHEAD = 72; // hours: about then the Japanese model ends
 
 /** The two levels around a height, and how far it is from the lower one to the upper one: [a, b, part]. */
 function around(levels, metres) {

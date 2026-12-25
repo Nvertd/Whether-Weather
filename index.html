@@ -9,44 +9,59 @@
   try { if (!localStorage.getItem("weather:last")) document.documentElement.classList.add("first"); } catch { document.documentElement.classList.add("first"); } // js/app.js opens the page of resorts then
   try { document.documentElement.dataset.theme = localStorage.getItem("weather:theme") || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"); } catch { document.documentElement.dataset.theme = "dark"; }
 </script>
-<meta name="version" content="87">
+<meta name="version" content="91">
 <meta name="saving" content="on">
-<title>Whether Weather: Happo One</title>
+<title>Whether Weather</title>
 <meta name="description" content="Snow, rain or a mix, hour by hour and at every altitude of the mountain.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='32' height='32' rx='8' fill='%232f3136'/%3E%3Cpath d='M5 25L14 8l5 9 3-4 5 12' stroke='%23f0f1f2'/%3E%3Cpath d='M9.500 17h9' stroke='%233fa9e0'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://api.open-meteo.com" crossorigin>
 <link rel="preconnect" href="https://www.jma.go.jp" crossorigin>
 <link rel="preload" href="assets/red-hat-display-f7a7830b81.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/happo-one-fd91e8f16a.webp" as="image" type="image/webp" media="not (prefers-color-scheme: light)">
-<link rel="preload" href="assets/happo-one-light-f4e4a90b84.webp" as="image" type="image/webp" media="(prefers-color-scheme: light)">
-<link rel="stylesheet" href="assets/style-575e9f707a.css">
-<link rel="modulepreload" href="assets/api-fde76ae5bd.js">
-<link rel="modulepreload" href="assets/gfx-298568a584.js">
-<link rel="modulepreload" href="assets/icons-368f9561d5.js">
-<link rel="modulepreload" href="assets/lifts-79c71b9d5a.js">
-<link rel="modulepreload" href="assets/liftview-4b9bc9a907.js">
-<link rel="modulepreload" href="assets/model-a14d9d17c4.js">
+<script>
+  // The resort that opens shows its name and its picture before the program is here. tools/release.mjs writes in every resort's, from js/resorts.js.
+  const LOOKS = {"happo-one":{"name":"Happo One","place":"Hakuba, Nagano, Japan","dark":"assets/dark-fd91e8f16a.webp","light":"assets/light-f4e4a90b84.webp","model":"assets/model-a0a8c9aad8.json"}};
+  let look = null;
+  try { look = LOOKS[localStorage.getItem("weather:last")]; } catch { /* private window */ }
+  look ??= Object.values(LOOKS)[0];
+  /** Sets the title and the picture that stands in for the 3D view: { name, place, dark, light, model }. js/app.js does it where nothing is written in. */
+  function showLook({ name, dark, light, model }) {
+    document.title = `Whether Weather: ${name}`;
+    if (dark) document.head.append(Object.assign(document.createElement("style"), { id: "look", textContent: `.poster { background-image: url("${dark}"); } [data-theme="light"] .poster { background-image: url("${light}"); }` }));
+    const ahead = (href, more) => href.startsWith("data:") || document.head.append(Object.assign(document.createElement("link"), { rel: "preload", href, ...more }));
+    if (dark) ahead(document.documentElement.dataset.theme === "light" ? light : dark, { as: "image", type: "image/webp" });
+    if (model) ahead(model, { as: "fetch", crossOrigin: "", fetchPriority: "low" }); // the numbers go first
+  }
+  if (look) showLook(look);
+</script>
+<link rel="stylesheet" href="assets/style-d92ca8c10f.css">
+<link rel="modulepreload" href="assets/api-dfaa6cbcac.js">
+<link rel="modulepreload" href="assets/gfx-8ea3602fc9.js">
+<link rel="modulepreload" href="assets/icons-5f0a3edfa0.js">
+<link rel="modulepreload" href="assets/lifts-c7a5a354ff.js">
+<link rel="modulepreload" href="assets/liftview-76c2ab1cb7.js">
+<link rel="modulepreload" href="assets/net-f1c935bf72.js">
+<link rel="modulepreload" href="assets/model-b0ceb1bd77.js">
 <link rel="modulepreload" href="assets/moon-492f299088.js">
 <link rel="modulepreload" href="assets/pack-a146277cbe.js">
 <link rel="modulepreload" href="assets/physics-d10be76b3e.js">
-<link rel="modulepreload" href="assets/resorts-f0a3ff31d4.js">
+<link rel="modulepreload" href="assets/resorts-12e84f155a.js">
 <link rel="modulepreload" href="assets/scales-c15625e41a.js">
 <link rel="modulepreload" href="assets/saving-ab4c956d64.js">
-<link rel="modulepreload" href="assets/search-bd1efb7f89.js">
+<link rel="modulepreload" href="assets/search-9a0032bb1b.js">
 <link rel="modulepreload" href="assets/units-1275b4359a.js">
 <!-- The 3D view: these come with the page, but the numbers go first -->
-<link rel="modulepreload" href="assets/mountain-257d56379f.js" fetchpriority="low">
+<link rel="modulepreload" href="assets/mountain-5d31c790a5.js" fetchpriority="low">
 <link rel="modulepreload" href="assets/three-60d70deb82.js" fetchpriority="low">
-<link rel="preload" href="assets/happo-one-a0a8c9aad8.json" as="fetch" crossorigin fetchpriority="low">
-<script type="module" src="assets/app-0806f9bfaf.js"></script>
+<script type="module" src="assets/app-99e70f9aff.js"></script>
 </head>
 <body>
 <section id="search" aria-label="Resorts" hidden></section>
 <div id="page">
 <header class="top">
   <div>
-    <h1><button id="resort" aria-label="Happo One, choose another resort">Happo One</button></h1>
-    <p class="muted" id="place">Hakuba, Nagano, Japan</p>
+    <h1><button id="resort"></button></h1>
+    <p class="muted" id="place"></p>
+    <script>if (look) { document.getElementById("resort").textContent = look.name; document.getElementById("place").textContent = look.place; }</script>
   </div>
   <div class="tools">
     <button class="iconbtn" id="refresh" aria-label="Refresh"></button>
@@ -70,17 +85,7 @@
 <footer>
   <details>
     <summary>How these numbers are made</summary>
-    <p><b>Forecast:</b> <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0), with the finest weather model it has for each hour. Cloud, wind, visibility and total precipitation are one value for an area about 5 km wide, so exposed ridges can be snowier and windier than shown. After about four days the models are coarser.</p>
-    <p><b>Measured:</b> before now, rain, snow and wind speed are readings from the <a href="https://www.jma.go.jp/bosai/amedas/">Japan Meteorological Agency</a>’s station in Hakuba village (701 m). What it doesn’t measure, such as fog, gusts and visibility, is the past forecast.</p>
-    <p><b>Temperature now and before:</b> the village reading, adjusted for the height with the forecast. The higher up, the less the reading counts: from 1,224 m up it is mostly the forecast, because cold air in the valley often doesn’t reach that high.</p>
-    <p><b>Temperature ahead:</b> the forecast, corrected by its usual error in the village in past winters. The correction shrinks with the height and ends at 1,224 m. The latest reading counts too, less and less over 36 hours.</p>
-    <p><b>Min and Max:</b> 8 in 10 of the 51 runs of the European ensemble (ECMWF) fall in this range. It is laid around the page’s own forecast and is equally wide at every altitude.</p>
-    <p><b>Rain or snow:</b> worked out from temperature and humidity at each altitude, because snow can fall a little above freezing in dry air. Colder snow is counted as fluffier.</p>
-    <p><b>Snow on the ground:</b> an estimate, also for past days. It adds up the season’s snowfall at each altitude and lets it settle and melt. It leaves out grooming, snowmaking, drifting and skiers.</p>
-    <p><b>Fog:</b> an estimate from the cloud and humidity in a Japanese and an American weather model, matched to 10 days of readings at seven mountain stations. Visibility is a separate forecast, so the two can disagree.</p>
-    <p><b>Sun and moon:</b> the circle is 24 hours, and the arc above the horizon is daylight. A body’s place shows how much of its time in the sky has passed, not its height. Moon times are for a flat horizon, good to a few minutes. The large moon is drawn from NASA’s <a href="https://svs.gsfc.nasa.gov/4720">CGI Moon Kit</a>, with north up.</p>
-    <p><b>Cameras and satellite:</b> the resort’s own live streams, played by YouTube. This page keeps no pictures. The satellite picture is from Sentinel-2, 10 m for each dot, found through <a href="https://element84.com/earth-search/">Earth Search</a>, and brightened to suit snow. It contains modified Copernicus Sentinel data.</p>
-    <p><b>This is not avalanche or safety advice.</b> Check with the resort for open lifts and runs.</p>
+    <div id="about"></div>
   </details>
 </footer>
 </div>

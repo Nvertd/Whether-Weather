@@ -1,14 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { utm, levels, unstep, tone, frameOf } from "../js/satellite.js";
-import { edgeOf } from "../tools/edge.mjs";
+import { utm, levels, unstep, tone, frameOf, cornerOf } from "../js/satellite.js";
+import { spaceOf } from "../tools/space.mjs";
 import { RESORTS } from "../js/resorts.js";
 
 test("places in a UTM zone", () => {
   assert.deepEqual(utm(0, 141, 54).map(Math.round), [500000, 0]);
   const [e, n] = utm(36.7025, 137.817, 54);
   assert.ok(Math.abs(e - 215647) < 2 && Math.abs(n - 4066594) < 2, `${e} ${n}`);
+});
+
+test("the corner of a map square", () => {
+  assert.deepEqual(cornerOf("54STF", 36.7), [199980, 4100040]); // from the files themselves
+  assert.deepEqual(cornerOf("54TWN", 42.8), [499980, 4800000]);
 });
 
 test("reads the parts of a picture file", () => {
@@ -42,6 +47,7 @@ test("the picture is turned like the trail map, with the resort in the middle an
     }
     const back = frame.at(frame.ground([0.3, 0.8]));
     assert.ok(Math.hypot(back[0] - 0.3, back[1] - 0.8) < 1e-9);
-    assert.deepEqual(space.edge, edgeOf(JSON.parse(fs.readFileSync(new URL(`../${model}`, import.meta.url)))).flat());
+    const { view, ...given } = space;
+    assert.deepEqual(given, spaceOf(JSON.parse(fs.readFileSync(new URL(`../${model}`, import.meta.url))), space.square));
   }
 });

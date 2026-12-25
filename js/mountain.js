@@ -12,7 +12,6 @@ const COLORS = {
 const PAINT = { trees: "#070e0a", forest: "#13271c" }; // the trees, and the ground between the runs that they stand on. The runs have the model's own color, and a resort can set all three: see `arrange`
 const PARTS = { trees: "trees", forest: "terrain", runs: "runs" }; // which part of the model has which color
 const OPENING = 1000; // ms that the lift view takes to open or close
-const VIEW = { turn: 65, tilt: 20 }; // the first view of a resort without its own, in degrees: see `arrange`
 const REACH = { turn: (40 * Math.PI) / 180, tilt: (20 * Math.PI) / 180 }; // how far the mountain can be turned from the first view
 const FREE = { turn: (50 * Math.PI) / 180, tilt: (30 * Math.PI) / 180 }; // the same in the lift view, where it stays as it is left
 const OPENS_AT = 0.9; // how much of its room the mountain takes when the lift view opens
@@ -852,7 +851,7 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
   busy("drawing the mountain");
   box.prepend(canvas);
   box.classList.add("solid");
-  arrange({ ...VIEW, ...resort.view3d });
+  arrange(resort.view3d);
   return {
     copyright, openLifts, resetLifts, arrange,
     /** How far a drag on the screen moves something at the arrow's place: meters per pixel, and the direction of the screen's right as [east, south]. */
