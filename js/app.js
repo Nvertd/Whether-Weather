@@ -170,10 +170,22 @@ function nameTab(words) {
   $("tab-now").setAttribute("aria-label", words);
   $("tab-now").querySelector(".full").textContent = words;
 }
+/** The time on the device's own clock, to the second. The hours of the slider are the resort's. */
+function rightNow() {
+  const [time, half] = clock(localTime(undefined)).split(" "); // am or pm goes last
+  return `${time}:${String(new Date().getSeconds()).padStart(2, "0")}${half ? ` ${half}` : ""}`;
+}
+const nearestHour = () => Math.round(Date.now() / 36e5);
+let hourOfNow = nearestHour();
+setInterval(() => {
+  if (document.visibilityState !== "visible" || !state.view) return;
+  if (hourOfNow !== nearestHour()) { hourOfNow = nearestHour(); load(); } // now is at the next hour, so everything moves along
+  if (!state.hour) mountain.querySelector(".when").textContent = `Now, ${rightNow()}`;
+}, 1000);
 /** Fills the slider under the 3D view. */
 function fillTime(ahead) {
   const { bands, nowIndex } = state.view, hours = bands[0].hours.slice(nowIndex, Math.min(lastIndex(), nowIndex + span) + 1), { time } = hours[ahead], most = Math.max(1, hours.length - 1);
-  const range = mountain.querySelector("#time"), words = ahead ? timeWords(time) : `Now, ${clock(time)}`;
+  const range = mountain.querySelector("#time"), words = ahead ? timeWords(time) : `Now, ${rightNow()}`;
   nameTab(ahead && !lifts.open ? `${phone.matches ? "Mountain" : "The mountain"}, ${fmt(time.slice(0, 10), { weekday: "short", day: "numeric" })}, ${clock(time)}` : "The mountain now");
   mountain.querySelector(".when").textContent = words;
   mountain.querySelector(".tonow").disabled = !ahead;
@@ -181,8 +193,6 @@ function fillTime(ahead) {
   range.value = ahead;
   range.style.setProperty("--w", `${(ahead / most) * 100}%`);
   range.setAttribute("aria-valuetext", words);
-  mountain.querySelector('[data-step="-1"]').disabled = !ahead;
-  mountain.querySelector('[data-step="1"]').disabled = ahead >= hours.length - 1;
   for (const button of mountain.querySelectorAll("[data-span]")) button.setAttribute("aria-pressed", +button.dataset.span === span);
   const every = span <= 12 ? 2 : span <= 24 ? 3 : span <= 72 ? 12 : 24;
   mountain.querySelector(".ticks").innerHTML = hours.map((h, i) => {
@@ -229,9 +239,7 @@ mountain.innerHTML = `<div class="title"><h2 class="sr">The mountain</h2>${info(
   </div>
   <div class="time" role="group" aria-label="Time shown on this page">
     <b class="when"></b><button class="tonow" data-tonow>Now</button>
-    <div class="slide"><button class="iconbtn" data-step="-1" aria-label="One hour earlier">${icon("chevron")}</button>
-      <div><input type="range" id="time" min="0" step="1" value="0" aria-label="Hour"><div class="ticks" aria-hidden="true"></div></div>
-      <button class="iconbtn" data-step="1" aria-label="One hour later">${icon("chevron")}</button></div>
+    <div class="slide"><input type="range" id="time" min="0" step="1" value="0" aria-label="Hour"><div class="ticks" aria-hidden="true"></div></div>
     <div class="segment spans" role="group" aria-label="Time span of the slider">${Object.entries(SPANS).map(([hours, name]) => `<button data-span="${hours}">${name}</button>`).join("")}</div>
   </div>`;
 let moving = false; // a drag sends more changes than the screen can draw
@@ -886,17 +894,25 @@ function openMenu(open) {
   mountain.querySelector(".viewmenu").setAttribute("aria-expanded", open);
   for (const el of mountain.querySelectorAll(".views .options")) el.open = open;
 }
+/** On a phone only the chosen span shows, until it is tapped. */
+function openSpans(open) {
+  mountain.querySelector(".spans").classList.toggle("open", open);
+  for (const b of mountain.querySelectorAll("[data-span]")) if (phone.matches) b.setAttribute("aria-expanded", open); else b.removeAttribute("aria-expanded");
+}
 const menuOpen = () => mountain.querySelector(".views").classList.contains("open");
 document.addEventListener("click", (event) => {
   if (menuOpen()) { if (event.target.closest(".views")) return; openMenu(false); }
   closeNotes(event.target.closest(".info"));
+  if (!event.target.closest(".spans")) openSpans(false);
 });
 document.addEventListener("keydown", (event) => {
   if (event.key !== "Escape") return;
   if (menuOpen()) { openMenu(false); mountain.querySelector(".viewmenu").focus(); }
   closeNotes();
+  openSpans(false);
 });
-matchMedia("(max-width: 520px)").addEventListener("change", () => openMenu(false));
+phone.addEventListener("change", () => { openMenu(false); openSpans(false); });
+openSpans(false);
 $("app").addEventListener("click", (event) => {
   if (event.target.closest("#again")) return load(true);
   if (event.target.closest("[data-reload]")) return location.reload();
@@ -922,12 +938,13 @@ $("app").addEventListener("click", (event) => {
   if (names) return toggleNames(names.closest(".hours"));
   const wide = event.target.closest("[data-span]");
   if (wide) {
+    const list = wide.parentElement, open = phone.matches && !list.classList.contains("open");
+    openSpans(open);
+    if (open) return; // on a phone the first tap only shows the others
     span = +wide.dataset.span;
     save("span", span);
     return showHour(Math.min(span, shownIndex() - state.view.nowIndex));
   }
-  const step = event.target.closest("[data-step]");
-  if (step) return showHour(shownIndex() - state.view.nowIndex + +step.dataset.step);
   if (event.target.closest("[data-tonow]")) { showHour(0); return $("time").focus({ preventScroll: true }); }
   const band = event.target.closest("[data-band]"), day = event.target.closest("[data-day]");
   if (band) {

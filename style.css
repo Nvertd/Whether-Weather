@@ -218,12 +218,11 @@ button.place:hover { background: var(--raise); } button.place:focus-visible { ou
 .meter .p-fog { --c: var(--fog); } .meter .none { background: none; border: 1px dashed var(--line); }
 [aria-pressed="true"] .meter { font-size: .8125rem; } [aria-pressed="true"] .meter i { height: 12px; } .meter i { transition: height .28s var(--ease); }
 /* The slider under the 3D view */
-.time { display: grid; grid-template-columns: 150px auto minmax(0, 1fr) auto; align-items: center; gap: 8px; margin-top: 10px; padding: 5px 6px 5px 14px; border-radius: 12px; background: var(--surface); }
-.when { white-space: nowrap; }
+.time { display: grid; grid-template-columns: 160px auto minmax(0, 1fr) auto; align-items: center; gap: 8px; margin-top: 10px; padding: 6px 6px 6px 14px; border-radius: 12px; background: var(--surface); }
+.when { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .tonow { min-height: 32px; padding: 0 12px; border-radius: 8px; background: var(--line); font-size: .8125rem; font-weight: 700; } .tonow:hover { background: var(--soft); } .tonow:disabled { visibility: hidden; }
 .spans.segment { background: var(--bg); padding: 2px; border-radius: 9px; } .spans.segment button { min-height: 32px; padding: 0 9px; font-size: .8125rem; }
-.slide { display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; align-items: center; } .slide .iconbtn { width: 36px; height: 40px; } .slide [data-step] .icon { rotate: 90deg; } .slide [data-step="1"] .icon { rotate: -90deg; }
-.slide .iconbtn:hover { background: var(--raise); } .slide .iconbtn:disabled { opacity: .35; cursor: default; background: none; }
+.slide { min-width: 0; padding: 0 8px; }
 #time { display: block; appearance: none; width: 100%; height: 26px; margin: 0; background: none; cursor: pointer; touch-action: pan-y; --bar: linear-gradient(to right, var(--focus) var(--w), var(--line) 0); }
 #time::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: var(--bar); } #time::-moz-range-track { height: 8px; border-radius: 4px; background: var(--bar); }
 #time::-webkit-slider-thumb { appearance: none; width: 22px; height: 22px; margin-top: -7px; border-radius: 50%; border: 4px solid var(--focus); background: var(--surface); } #time::-moz-range-thumb { box-sizing: border-box; width: 22px; height: 22px; border-radius: 50%; border: 4px solid var(--focus); background: var(--surface); }
@@ -290,7 +289,7 @@ button.place:hover { background: var(--raise); } button.place:focus-visible { ou
 .llist { list-style: none; margin: 0; padding: 0; border-radius: 14px; background: var(--surface); } .llist li + li { border-top: 1px solid var(--line); }
 .llist button { width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 48px; padding: 5px 12px; text-align: left; } .llist button:hover { background: var(--raise); } .llist button:focus-visible { outline-offset: -3px; } .llist [aria-pressed="true"] { background: var(--raise); box-shadow: inset 3px 0 0 var(--ink); }
 .llist b { display: block; font-size: .875rem; line-height: 1.25; } .llist small { display: block; font-size: .75rem; color: var(--muted); line-height: 1.3; } .llist small span { white-space: nowrap; } .lnow { max-width: 132px; text-align: right; } .lfoot { margin-top: 10px; font-size: .8125rem; }
-@media (min-width: 1200px) { .nowtop { align-items: stretch; } .side { position: relative; align-items: start; } .side.lifting > .lifts { position: absolute; inset: 8px 0 0; height: auto; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; padding-right: 6px; } }
+@media (min-width: 1200px) { .nowtop { align-items: stretch; } .side { position: relative; align-items: start; } .side.side.lifting > .lifts { position: absolute; inset: 8px 0 0; height: auto; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; padding-right: 6px; } }
 
 /* ---- 14 days ---- */
 .forecast { margin-top: 0; --snow: #ccd1d8; --edge: #ccd1d8; --mix: #858a92; --rain: #3a82d6; }
@@ -378,6 +377,8 @@ button.place:hover { background: var(--raise); } button.place:focus-visible { ou
 .hours .chip .arrow { display: inline-block; width: 13px; height: 13px; margin: 0 0 0 3px; vertical-align: -1px; stroke-width: 2.75; }
 .hours td .chip { white-space: nowrap; }
 
+.tilesec, .side > * { position: relative; } /* holds the words for screen readers inside, which else make the page longer while the part is folded */
+footer details:not([open]) > :not(summary) { display: none; }
 footer { margin-top: 40px; font-size: .9375rem; color: var(--muted); }
 footer summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
 footer summary:hover { color: var(--ink); }
@@ -419,8 +420,10 @@ footer p { max-width: 68ch; margin-bottom: 12px; }
   .viewbody .iconbtn, .viewbody .compass { width: 100%; height: 44px; } .viewbody .options { grid-column: 1 / -1; max-height: none; border-top: 1px solid var(--line); } .viewbody .compass { grid-column: 1 / -1; } .lifting .views { display: none; }
   .viewbody > :first-child { border-top: 0 !important; } .viewbody .partbtn { grid-column: 1 / -1; display: flex; align-items: center; justify-content: flex-start; gap: 10px; padding: 0 8px; border-top: 1px solid var(--line); font-size: .9375rem; font-weight: 700; } .partbtn span { display: inline; } .lifting .viewbody .partbtn { display: none; }
   .viewbody .options summary { display: none; } .viewbody .options .note { position: static; width: auto; padding: 8px 2px 4px; background: none; box-shadow: none; } .lifting .viewbody .options { border: 0; }
-  .time { margin-top: 6px; grid-template-columns: minmax(0, 1fr) auto auto; gap: 1px 6px; padding: 3px 4px; } .when { padding-left: 8px; font-size: .8125rem; } .tonow { min-height: 26px; padding: 0 9px; font-size: .75rem; } .slide { grid-area: 2 / 1 / 3 / 4; } .slide .iconbtn { height: 34px; }
-  .spans.segment { padding: 1px; } .spans.segment button { position: relative; min-height: 24px; padding: 0 5px; font-size: .75rem; } .spans.segment button::after { content: ""; position: absolute; inset: -8px 0 -2px; }
+  .time { margin-top: 6px; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 6px; padding: 5px 6px; } .when { padding-left: 8px; font-size: .8125rem; } .tonow { min-height: 26px; padding: 0 9px; font-size: .75rem; } .tonow { justify-self: end; } .slide { padding: 0; }
+  /* Only the chosen span shows beside the slider. A tap opens the others, and the slider makes room. */
+  .spans.segment { display: flex; gap: 0; padding: 2px; } .spans.segment button { position: relative; flex: none; min-height: 30px; width: 36px; padding: 0; font-size: .75rem; overflow: clip; overflow-clip-margin: 8px; transition: width .32s var(--ease), opacity .2s, visibility 0s; } .spans.segment button::after { content: ""; position: absolute; inset: -7px 0; }
+  .spans.segment:not(.open) button[aria-pressed="false"] { width: 0; opacity: 0; visibility: hidden; transition: width .32s var(--ease), opacity .15s, visibility 0s .32s; } .time:has(.spans.open) .ticks span:nth-child(even) { opacity: 0; } .ticks span { transition: opacity .2s; }
   #time { height: 34px; margin: -5px 0 -7px; } .ticks { height: 12px; font-size: .6875rem; line-height: 1.1; pointer-events: none; } /* the slider takes a thumb beyond what it shows */
   .lifting .scene.solid { height: 330px; } .mountain.lifting + .side.lifting { margin-top: -20px; } .lifting .scene.solid:has(.liftcard:not([hidden])) { margin-bottom: 142px; } .hours .long { display: none; } .hours .short { display: inline; }
   .liftcard { top: calc(100% + 4px); left: 0; right: 0; width: auto; padding: 8px 12px; } .liftcard dl { margin-top: 4px; } .liftcard dl { grid-template-columns: 1fr 1fr; gap: 0 18px; font-size: .8125rem; } .ltag { font-size: .6875rem; min-height: 22px; padding: 0 5px; gap: 4px; }
@@ -432,7 +435,7 @@ footer p { max-width: 68ch; margin-bottom: 12px; }
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; }
   .ground { padding: 0 4px; }
   .liftsync { right: 4px; top: 3px; font-size: .6875rem; line-height: 1.3; }
-  .tilesec > .muted { display: none; } .nowtop { margin-bottom: 14px; }
+  body { padding-bottom: max(8px, env(safe-area-inset-bottom)); } footer { margin-top: 12px; } .tilesec > .muted { display: none; } .nowtop { margin-bottom: 14px; }
   /* Forecast */
   .bar { padding: 3px 0; } .bar .segment { padding: 2px; border-radius: 9px; } .bar .segment button { position: relative; min-height: 34px; font-size: .75rem; line-height: 1.15; } .bar .segment button::after { content: ""; position: absolute; inset: -4px 0; }
   .head { margin-top: 2px; } .hours.card + .head { margin-top: 18px; } .head h2 { font-size: 1.125rem; } .head .iconbtn { width: 38px; height: 36px; }
@@ -443,7 +446,7 @@ footer p { max-width: 68ch; margin-bottom: 12px; }
   .hours .after > * { padding-top: 5px; } .hours .falls td { height: 62px; padding: 0 1px 2px; } .col, .fall:empty { height: 40px; } .col { width: 15px; } .odds { margin-top: 1px; font-size: .6875rem; } .amount { min-width: 28px; padding: 0 2px; border-radius: 5px; }
   .fogcell { font-size: .6875rem; gap: 0; } .fogcell i { width: 15px; height: 30px; } .sight { font-size: .6875rem; } .hours .gap .icon { width: 13px; height: 13px; }
   .day { padding: 4px 12px; grid-template-columns: 108px minmax(0, 1fr) auto auto 20px; gap: 1px 8px; } .day b { font-size: 1.3125rem; line-height: 1.35; } .day b small { font-size: .75rem; } .day .what { gap: 6px; font-size: .875rem; } .day .what .icon { width: 20px; height: 20px; } .day .range { gap: 4px; } .day .range .chip { min-width: 38px; font-size: .9375rem; line-height: 1.35; } .day .winds span:first-child i { display: none; }
-  .day .chance { font-size: .8125rem; } .day .winds { font-size: .75rem; gap: 12px; }
+  .day:has(.much span + span) .what > span { position: absolute; opacity: 0; } /* two amounts take the room of the word */ .day .chance { font-size: .8125rem; } .day .winds { font-size: .75rem; gap: 12px; }
   .later { margin-top: 18px; padding-top: 10px; font-size: .8125rem; }
 }
 @media (max-width: 520px) { .cams .camlist button { font-size: .75rem; } .cams .camlist small { font-size: .6875rem; } }
