@@ -185,14 +185,14 @@ button.place:hover { background: var(--raise); } button.place:focus-visible { ou
 .tag b { font-weight: 800; }
 .tag-zero, .tag-snow { cursor: help; }
 .tag-zero, .tag-snow { background: var(--fill); color: var(--text); } .tag-snow { --fill: var(--snowline); --text: #1d1206; } .solid .tag-zero, .solid .tag-snow { background: none; color: transparent; } .solid.nolines .tag-zero, .solid.nolines .tag-snow { display: none; }
-.tag-wind { background: var(--surface); color: var(--ink); } .tag-wind button { display: inline-flex; align-items: center; justify-content: space-between; gap: 5px; margin-right: 10px; } .solid .tag-wind button { margin: 0; } .solid .tag-wind button span:first-child { flex: 1; text-align: left; } .tag-wind button[hidden] { display: none; }
+.tag-wind { background: var(--surface); color: var(--ink); cursor: help; } .tag-wind[hidden] { display: none; }
 .tag-zero { --fill: var(--zeroline); --text: var(--surface); }
 .views .options.on summary { color: var(--ink); } .views .options:not(.on) summary .icon { opacity: .5; }
 .partbtn span { display: none; } .partbtn { transition: height .5s var(--ease), opacity .3s; } .partbtn[aria-checked="true"] { color: var(--ink); } .partbtn[aria-checked="false"] .icon { opacity: .5; } .lifting .partbtn { height: 0; min-height: 0; opacity: 0; overflow: hidden; }
 .options .note { left: auto; right: 50px; top: 0; width: 200px; padding: 10px; display: grid; gap: 2px; } .options .note > b { padding: 0 6px 4px; font-size: .8125rem; color: var(--muted); }
 .options [data-set] { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 6px; border-radius: 8px; font-size: .9375rem; font-weight: 700; } .options [data-set]:hover { background: var(--line); }
 .options i { flex: none; width: 18px; height: 18px; border: 2px solid var(--muted); border-radius: 5px; } .options [role="radio"] i { border-radius: 50%; } .options [aria-checked="true"] i { border-color: var(--focus); background: var(--focus); box-shadow: inset 0 0 0 3px var(--raise); }
-.solid.nowind .tag-wind { display: none; }
+.solid.nowind .tag-wind.tag-wind { display: none; }
 .body { display: none; } .solid .body:not([hidden]) { display: block; position: absolute; left: 0; top: 0; width: 36px; height: 36px; border-radius: 50%; cursor: help; }
 .compass { width: 44px; height: 44px; }
 .compass path { fill: var(--muted); } .compass text { fill: var(--ink); font-size: 11px; font-weight: 800; text-anchor: middle; } .pins .compass path, .pins .compass text { fill: #fff; }
@@ -205,8 +205,7 @@ button.place:hover { background: var(--raise); } button.place:focus-visible { ou
 .scene.solid canvas:active { cursor: grabbing; }
 .solid .tag { margin: 0; position: absolute; left: 0; top: 0; pointer-events: none; }
 .solid .tag-zero, .solid .tag-snow { pointer-events: auto; }
-.solid .tag-wind { display: grid; gap: 3px; padding: 5px 8px; border-radius: 9px; }
-.solid .tag-wind button { pointer-events: auto; cursor: help; }
+.solid .tag-wind:not([hidden]) { display: flex; align-items: center; gap: 5px; padding: 5px 8px; border-radius: 9px; pointer-events: auto; }
 .solid .bands { position: absolute; left: 0; top: 0; bottom: 0; align-content: center; width: 320px; margin: 0; pointer-events: none; } .solid .bands button { pointer-events: auto; }
 .band { position: relative; } .band .t { font-size: 1.125rem; } .band .known { display: none; }
 [aria-pressed="true"].band .t { font-size: 1.625rem; } [aria-pressed="true"] .t .chip { border-radius: 9px; }
@@ -294,7 +293,7 @@ button.place:hover { background: var(--raise); } button.place:focus-visible { ou
 @media (min-width: 1200px) { .nowtop { align-items: stretch; } .side { position: relative; align-items: start; } .side.side.lifting > .lifts { position: absolute; inset: 8px 0 0; height: auto; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; padding-right: 6px; } }
 
 /* ---- 14 days ---- */
-.forecast { margin-top: 0; --snow: #ccd1d8; --edge: #ccd1d8; --mix: #858a92; --rain: #3a82d6; }
+.forecast { --speed: #1f9e8a; --gusts: #d07a2c; margin-top: 0; --snow: #ccd1d8; --edge: #ccd1d8; --mix: #858a92; --rain: #3a82d6; }
 [data-theme="light"] .forecast { --snow: #d3d8e0; --edge: #9aa3b5; --rain: #2a6cc4; }
 .forecast .chip { background: color-mix(in srgb, var(--v) var(--tint), var(--surface)); color: var(--ink); }
 [data-theme="light"] .forecast .hours .y { stroke: #d98200; } [data-theme="light"] .forecast .yf, [data-theme="light"] .forecast .day .y { stroke: #d98200; } [data-theme="light"] .forecast .yf { fill: #f5a623; }
@@ -310,7 +309,7 @@ button.place:hover { background: var(--raise); } button.place:focus-visible { ou
 .falling .gfx { max-height: none; } .falling .sums { display: flex; flex-wrap: wrap; gap: 4px 28px; margin: 0; } .sums div { display: flex; align-items: baseline; gap: 6px; } .sums dd { margin: 0; font-size: 1.375rem; font-weight: 800; white-space: nowrap; } .sums dt { font-size: .8125rem; color: var(--muted); } .falling .colors b { color: var(--ink); }
 .days { margin-top: 8px; overflow: clip; }
 .dayrow + .dayrow { border-top: 1px solid var(--line); }
-.day { width: 100%; display: grid; grid-template-columns: 104px 136px minmax(150px, 1fr) 40px 94px 168px 20px; align-items: center; gap: 12px; min-height: 44px; padding: 3px 20px; transition: background .15s; }
+.day { width: 100%; display: grid; grid-template-columns: 104px 136px minmax(120px, 1fr) 40px minmax(180px, 1.15fr) 98px 20px; align-items: center; gap: 12px; min-height: 44px; padding: 3px 20px; transition: background .15s; }
 .day:hover { background: var(--raise); }
 .day:focus-visible { outline-offset: -3px; }
 .day b { font-weight: 800; font-size: 1.1875rem; letter-spacing: -.01em; white-space: nowrap; } .day b small { font-size: .8125rem; font-weight: 600; letter-spacing: 0; color: var(--muted); }
@@ -320,7 +319,8 @@ button.place:hover { background: var(--raise); } button.place:focus-visible { ou
 .day .faint { color: var(--muted); font-size: .9375rem; white-space: nowrap; }
 .winds { display: flex; align-items: center; justify-content: flex-end; gap: 10px; line-height: 1.4; font-size: .8125rem; } .winds > span { display: flex; align-items: center; gap: 4px; } .winds .icon { width: 17px; height: 17px; } .day .chance { text-align: right; } .day .late { display: block; color: var(--muted); }
 .day .winds { font-size: .8125rem; }
-.range { display: flex; gap: 6px; } .range .chip { min-width: 44px; font-size: 1rem; text-align: center; } .winds i { font-style: normal; }
+.range { display: grid; grid-template-columns: 34px minmax(0, 1fr) 34px; align-items: center; gap: 6px; } .day .range b { font-size: .9375rem; font-weight: 700; letter-spacing: 0; line-height: 1.35; } .day .range b:first-child { text-align: right; }
+.track { position: relative; height: 12px; border-radius: 6px; background: color-mix(in srgb, var(--line) 55%, transparent); } .track i { position: absolute; top: 0; bottom: 0; min-width: 12px; border-radius: 6px; } .track u { position: absolute; top: -4px; bottom: -4px; width: 1px; background: var(--muted); opacity: .7; } .winds i { font-style: normal; }
 .chev { color: var(--muted); width: 20px; height: 20px; transition: transform .2s var(--ease); }
 [aria-expanded="true"] .chev { transform: rotate(180deg); }
 .later { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; margin: 26px 0 0; padding: 14px 4px 0; border-top: 3px solid var(--focus); color: var(--muted); font-size: .9375rem; } .later h3 { font-size: 1.1875rem; font-weight: 800; color: var(--ink); }
@@ -371,6 +371,8 @@ button.place:hover { background: var(--raise); } button.place:focus-visible { ou
 .col { display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; --bars: 104px; width: 18px; height: calc(var(--bars) + 32px); margin: 0 auto; } .col b small { margin-left: 1px; font-size: .75em; opacity: 1; } .hours .measures { display: block; margin: 2px 0 0 25px; font-size: .75rem; font-weight: 500; line-height: 1.35; opacity: .8; transition: opacity .2s; } .shut .measures { opacity: 0; } .col b { align-self: center; font-size: .75rem; font-weight: 600; line-height: 1.2; white-space: nowrap; }
 .col i { display: block; height: max(3px, calc(var(--h) * var(--bars))); }
 .col b + i { border-radius: 4px 4px 0 0; }
+.w-speed { background: var(--speed); } .w-gust { background: var(--gusts); }
+.gale { --bars: 74px; height: calc(var(--bars) + 18px); } .gale i { height: calc(var(--h) * var(--bars)); min-height: 2px; } .gale i:first-child { border-radius: 4px 4px 0 0; } .windy .odds { white-space: nowrap; } .hours .windy td { height: 120px; } .windy .odds .arrow { display: inline-block; width: 13px; height: 13px; margin: 0 0 0 2px; vertical-align: -2px; stroke-width: 2.75; } .measures i { display: inline-block; width: 8px; height: 8px; margin-right: 4px; border-radius: 2px; }
 .hours .chip .arrow { display: inline-block; width: 13px; height: 13px; margin: 0 0 0 3px; vertical-align: -1px; stroke-width: 2.75; }
 .hours td .chip { white-space: nowrap; }
 
@@ -383,11 +385,12 @@ footer p { max-width: 68ch; margin-bottom: 12px; }
 
 @media (max-width: 900px) {
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .day { grid-template-columns: 100px 130px minmax(0, 1fr) auto 20px; gap: 2px 10px; padding: 6px 14px; }
-  .day .chev { grid-area: 1 / 5 / 3 / 6; }
-  .day .range { grid-area: 2 / 1; }
-  .day .chance { grid-area: 1 / 4; min-width: 36px; text-align: right; } .day .much { grid-area: 1 / 3; }
-  .day .winds { grid-area: 2 / 2 / 3 / 5; }
+  /* Two lines: the date with the wind and the chance under it, and beside them the snow bar with the temperature bar right under it, from the same left edge. */
+  .day { grid-template-columns: 128px 28px minmax(0, 1fr) 20px; gap: 2px 8px; padding: 6px 14px; }
+  .day .what { justify-self: center; } .day:not(.wet) .what { grid-area: 1 / 2 / 2 / 4; justify-self: start; padding-left: 3px; } .day.wet .what > span { position: absolute; opacity: 0; } /* the bar takes the room of the word */
+  .day .much { grid-area: 1 / 3; grid-template-columns: minmax(0, 1fr) 44px; gap: 4px; } .day .chev { grid-area: 1 / 4 / 3 / 5; }
+  .day .range { grid-area: 2 / 2 / 3 / 4; grid-template-columns: 28px minmax(0, 1fr) 44px; gap: 0; } .day .range .track { margin: 0 4px 0 8px; }
+  .day .winds { grid-area: 2 / 1; justify-content: flex-start; gap: 4px; } .day .winds .chip { min-width: 26px; } .day .chance { grid-area: 2 / 1; justify-self: end; font-size: .8125rem; }
   .segment button { padding: 0 2px; } .ticks small { display: none; }
   .hours { --head: 136px; --mini: 37px; --cut: 99px; } .hours th[scope="row"] { padding: 4px 6px 4px 12px; } .corner .iconbtn { margin-left: 1px; }
 }
@@ -425,7 +428,7 @@ footer p { max-width: 68ch; margin-bottom: 12px; }
   .liftcard { top: calc(100% + 4px); left: 0; right: 0; width: auto; padding: 8px 12px; } .liftcard dl { margin-top: 4px; } .liftcard dl { grid-template-columns: 1fr 1fr; gap: 0 18px; font-size: .8125rem; } .ltag { font-size: .6875rem; min-height: 22px; padding: 0 5px; gap: 4px; }
   .unfold { padding: 0 4px 0 8px; gap: 0; min-height: 27px; font-size: .75rem; white-space: nowrap; letter-spacing: -.01em; } .unfold .icon { width: 18px; height: 18px; } .unfold .name { display: none; }
   .tag { font-size: .75rem; padding: 1px 7px; } .credits { font-size: .6875rem; } .credits { height: 18px; } .credits .iconbtn { width: 32px; height: 32px; } .credits .icon { width: 18px; height: 18px; }
-  .solid .tag-wind { gap: 2px; padding: 3px; font-size: .625rem; } .solid .tag-wind button { gap: 2px; } .solid .tag-wind .chip { min-width: 20px; padding: 0 2px; }
+  .solid .tag-wind:not([hidden]) { gap: 2px; padding: 3px; font-size: .625rem; } .solid .tag-wind .chip { min-width: 20px; padding: 0 2px; }
   .segment button { padding: 0 2px; font-size: .8125rem; }
   .segment small { font-size: .625rem; }
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; }
@@ -439,10 +442,10 @@ footer p { max-width: 68ch; margin-bottom: 12px; }
   .hours th, .hours td { min-width: var(--col, 29px); padding: 2px 0; } .hours { --head: 102px; --mini: 27px; --cut: 75px; } .hours th[scope="row"] { max-width: var(--head); padding: 2px 2px 2px 7px; line-height: 1.1; } .hours th small { font-size: .625rem; } .rowname { gap: 3px; letter-spacing: -.01em; } .hours .rowname .icon { width: 14px; height: 14px; }
   .hours .dates th { padding-bottom: 1px; font-size: .8125rem; } .hours .zones th { padding-bottom: 1px; border-top-width: 2px; font-size: .6875rem; line-height: 1.2; } .hours .dates span, .hours .zones span { padding: 0 6px; } .corner .iconbtn { width: 28px; height: 28px; margin: 0; } .hours .blank { padding: 2px 6px; font-size: .6875rem; }
   .hours .icon { width: 18px; height: 18px; } .hours .temp td { font-size: .8125rem; } .hours .stepped { min-width: 100%; } .hours .stepped td { min-width: 60px; } .hours td .chip { min-width: 26px; padding: 0 1px; border-radius: 5px; line-height: 1.35; } .hours .chip .arrow { width: 10px; height: 10px; margin-left: 1px; }
-  .hours .after > * { padding-top: 5px; } .hours .falls td { height: 124px; padding: 0 0 2px; } .col { --bars: 78px; width: 14px; height: calc(var(--bars) + 26px); } .hours .measures { margin-left: 17px; font-size: .625rem; } .col b, .hours .lines td { font-size: .625rem; } .odds { margin-top: 1px; font-size: .6875rem; }
+  .hours .after > * { padding-top: 5px; } .hours .windy.windy td { height: 92px; } .hours .falls td { height: 124px; padding: 0 0 2px; } .col { --bars: 78px; width: 14px; height: calc(var(--bars) + 26px); } .col.gale { --bars: 56px; height: calc(var(--bars) + 14px); } .windy .odds .arrow { width: 10px; height: 10px; margin-left: 1px; vertical-align: -1px; } .hours .measures { margin-left: 17px; font-size: .625rem; } .col b, .hours .lines td { font-size: .625rem; } .odds { margin-top: 1px; font-size: .6875rem; }
   .hours .gap .icon { width: 13px; height: 13px; }
-  .day { padding: 4px 12px; grid-template-columns: 108px 22px minmax(0, 1fr) 20px; gap: 1px 8px; } .day b { font-size: 1.3125rem; line-height: 1.35; } .day b small { font-size: .75rem; } .day .what { gap: 6px; font-size: .875rem; } .day .what .icon { width: 20px; height: 20px; } .day .range { gap: 4px; } .day .range .chip { min-width: 38px; font-size: .9375rem; line-height: 1.35; } .day .chev { grid-area: 1 / 4 / 3 / 5; } .day .chance { grid-area: 2 / 2 / 3 / 4; justify-self: start; } .day .winds { grid-area: 2 / 2 / 3 / 4; }
-  .day:not(.wet) .what { grid-area: 1 / 2 / 2 / 4; } .day.wet .what > span { position: absolute; opacity: 0; } /* the bar takes the room of the word */ .day .much { grid-template-columns: minmax(0, 1fr) 44px; gap: 4px; } .day .much small { font-size: .75rem; } .day .chance { font-size: .8125rem; } .day .winds { font-size: .75rem; gap: 7px; } .winds .icon { width: 15px; height: 15px; }
+  .day { padding: 4px 12px; grid-template-columns: 118px 28px minmax(0, 1fr) 20px; gap: 1px 6px; } .day b { font-size: 1.3125rem; line-height: 1.35; } .day b small { font-size: .75rem; } .day .what { gap: 6px; font-size: .875rem; } .day .what .icon { width: 20px; height: 20px; }
+  .day .range b { font-size: .875rem; } .day .range .track { margin-left: 6px; height: 10px; } .day .much small { font-size: .75rem; } .day .winds { font-size: .75rem; gap: 3px; } .winds .icon { width: 15px; height: 15px; } .day .chance { margin-right: 4px; font-size: .75rem; }
   .later { margin-top: 18px; padding-top: 10px; font-size: .8125rem; }
 }
 @media (max-width: 520px) { .cams .camlist button { font-size: .75rem; } .cams .camlist small { font-size: .6875rem; } }
