@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<!-- Made by tools/release.mjs from page.html -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#36393f">
+<script>
+  try { if (!localStorage.getItem("weather:last")) document.documentElement.classList.add("first"); } catch { document.documentElement.classList.add("first"); } // js/app.js opens the page of resorts then
+  try { document.documentElement.dataset.theme = localStorage.getItem("weather:theme") || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"); } catch { document.documentElement.dataset.theme = "dark"; }
+</script>
+<meta name="version" content="87">
+<meta name="saving" content="on">
+<title>Whether Weather: Happo One</title>
+<meta name="description" content="Snow, rain or a mix, hour by hour and at every altitude of the mountain.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='32' height='32' rx='8' fill='%232f3136'/%3E%3Cpath d='M5 25L14 8l5 9 3-4 5 12' stroke='%23f0f1f2'/%3E%3Cpath d='M9.500 17h9' stroke='%233fa9e0'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://api.open-meteo.com" crossorigin>
+<link rel="preconnect" href="https://www.jma.go.jp" crossorigin>
+<link rel="preload" href="assets/red-hat-display-f7a7830b81.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/happo-one-fd91e8f16a.webp" as="image" type="image/webp" media="not (prefers-color-scheme: light)">
+<link rel="preload" href="assets/happo-one-light-f4e4a90b84.webp" as="image" type="image/webp" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="assets/style-575e9f707a.css">
+<link rel="modulepreload" href="assets/api-fde76ae5bd.js">
+<link rel="modulepreload" href="assets/gfx-298568a584.js">
+<link rel="modulepreload" href="assets/icons-368f9561d5.js">
+<link rel="modulepreload" href="assets/lifts-79c71b9d5a.js">
+<link rel="modulepreload" href="assets/liftview-4b9bc9a907.js">
+<link rel="modulepreload" href="assets/model-a14d9d17c4.js">
+<link rel="modulepreload" href="assets/moon-492f299088.js">
+<link rel="modulepreload" href="assets/pack-a146277cbe.js">
+<link rel="modulepreload" href="assets/physics-d10be76b3e.js">
+<link rel="modulepreload" href="assets/resorts-f0a3ff31d4.js">
+<link rel="modulepreload" href="assets/scales-c15625e41a.js">
+<link rel="modulepreload" href="assets/saving-ab4c956d64.js">
+<link rel="modulepreload" href="assets/search-bd1efb7f89.js">
+<link rel="modulepreload" href="assets/units-1275b4359a.js">
+<!-- The 3D view: these come with the page, but the numbers go first -->
+<link rel="modulepreload" href="assets/mountain-257d56379f.js" fetchpriority="low">
+<link rel="modulepreload" href="assets/three-60d70deb82.js" fetchpriority="low">
+<link rel="preload" href="assets/happo-one-a0a8c9aad8.json" as="fetch" crossorigin fetchpriority="low">
+<script type="module" src="assets/app-0806f9bfaf.js"></script>
+</head>
+<body>
+<section id="search" aria-label="Resorts" hidden></section>
+<div id="page">
+<header class="top">
+  <div>
+    <h1><button id="resort" aria-label="Happo One, choose another resort">Happo One</button></h1>
+    <p class="muted" id="place">Hakuba, Nagano, Japan</p>
+  </div>
+  <div class="tools">
+    <button class="iconbtn" id="refresh" aria-label="Refresh"></button>
+    <button class="iconbtn" id="theme"></button>
+    <button class="iconbtn" id="settings" aria-label="Settings" aria-haspopup="dialog"></button>
+  </div>
+</header>
+<div class="segment tabs" id="tabs" data-on="now">
+  <div role="tablist" aria-label="View">
+  <button role="tab" id="tab-now" data-tab="now" aria-controls="app" aria-selected="true" aria-label="The mountain now"><span class="full">The mountain now</span><span class="brief">Now</span></button>
+  <button role="tab" id="tab-forecast" data-tab="forecast" aria-controls="app" aria-selected="false" tabindex="-1" aria-label="The mountain forecast"><span class="full">The mountain forecast</span><span class="brief">Forecast</span></button>
+    <button role="tab" id="tab-cams" data-tab="cams" aria-controls="app" aria-selected="false" tabindex="-1" aria-label="The mountain cams"><span class="full">The mountain cams</span><span class="brief">Cams</span></button>
+  </div>
+  <button class="liftbtn" id="lifts" aria-label="Lift status" aria-pressed="false"></button>
+</div>
+<div class="backbar"><button id="back">Back to now</button></div>
+<main id="app" role="tabpanel" aria-labelledby="tab-now"><div class="nowtop"><div class="mountain"><div class="title"><h2 class="sr">The mountain</h2></div>
+  <div class="scene solid loading empty"><div class="poster"></div><div class="wait">Loading the 3D view…</div><div class="credits"><span>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, Copernicus, ESA</span></div></div><div class="time"></div></div>
+  <div class="side"><p class="notice">Loading the forecast…</p></div></div></main>
+<div id="tip" role="tooltip" hidden></div>
+<footer>
+  <details>
+    <summary>How these numbers are made</summary>
+    <p><b>Forecast:</b> <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0), with the finest weather model it has for each hour. Cloud, wind, visibility and total precipitation are one value for an area about 5 km wide, so exposed ridges can be snowier and windier than shown. After about four days the models are coarser.</p>
+    <p><b>Measured:</b> before now, rain, snow and wind speed are readings from the <a href="https://www.jma.go.jp/bosai/amedas/">Japan Meteorological Agency</a>’s station in Hakuba village (701 m). What it doesn’t measure, such as fog, gusts and visibility, is the past forecast.</p>
+    <p><b>Temperature now and before:</b> the village reading, adjusted for the height with the forecast. The higher up, the less the reading counts: from 1,224 m up it is mostly the forecast, because cold air in the valley often doesn’t reach that high.</p>
+    <p><b>Temperature ahead:</b> the forecast, corrected by its usual error in the village in past winters. The correction shrinks with the height and ends at 1,224 m. The latest reading counts too, less and less over 36 hours.</p>
+    <p><b>Min and Max:</b> 8 in 10 of the 51 runs of the European ensemble (ECMWF) fall in this range. It is laid around the page’s own forecast and is equally wide at every altitude.</p>
+    <p><b>Rain or snow:</b> worked out from temperature and humidity at each altitude, because snow can fall a little above freezing in dry air. Colder snow is counted as fluffier.</p>
+    <p><b>Snow on the ground:</b> an estimate, also for past days. It adds up the season’s snowfall at each altitude and lets it settle and melt. It leaves out grooming, snowmaking, drifting and skiers.</p>
+    <p><b>Fog:</b> an estimate from the cloud and humidity in a Japanese and an American weather model, matched to 10 days of readings at seven mountain stations. Visibility is a separate forecast, so the two can disagree.</p>
+    <p><b>Sun and moon:</b> the circle is 24 hours, and the arc above the horizon is daylight. A body’s place shows how much of its time in the sky has passed, not its height. Moon times are for a flat horizon, good to a few minutes. The large moon is drawn from NASA’s <a href="https://svs.gsfc.nasa.gov/4720">CGI Moon Kit</a>, with north up.</p>
+    <p><b>Cameras and satellite:</b> the resort’s own live streams, played by YouTube. This page keeps no pictures. The satellite picture is from Sentinel-2, 10 m for each dot, found through <a href="https://element84.com/earth-search/">Earth Search</a>, and brightened to suit snow. It contains modified Copernicus Sentinel data.</p>
+    <p><b>This is not avalanche or safety advice.</b> Check with the resort for open lifts and runs.</p>
+  </details>
+</footer>
+</div>
+</body>
+</html>
