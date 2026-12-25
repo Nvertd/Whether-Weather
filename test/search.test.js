@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { findResorts } from "../js/search.js";
-import { groups, onMap, shared } from "../js/worldmap.js";
+import { areaOf, findResorts, nameFor, oneArea, shared } from "../js/areas.js";
+import { groups, onMap } from "../js/worldmap.js";
 import { SIZE } from "../js/world.js";
 import { RESORTS, SOON } from "../js/resorts.js";
 
@@ -28,4 +28,12 @@ test("close resorts share a mark, named after what they have in common", () => {
   assert.equal(shared(["Hakuba, Nagano, Japan", "Iiyama, Nagano, Japan"]), "Nagano");
   assert.equal(shared(["Hakuba, Nagano, Japan", "Sapporo, Hokkaido, Japan"]), "Japan");
   assert.equal(shared(["Hakuba, Nagano, Japan", "Hakuba, Nagano, Japan"]), "Hakuba");
+});
+test("a search that stays in one area leads to the whole area", () => {
+  const all = [...RESORTS, ...SOON], area = (query) => oneArea(findResorts(query, all), all)?.map((r) => r.name) ?? null, valley = ["Happo One", "Hakuba Goryu", "Hakuba Iwatake"];
+  for (const query of ["Hakuba Valley", "hakuba", "iwatake", "白馬バレー"]) assert.deepEqual(area(query), valley);
+  for (const query of ["nagano", "madarao", "zermatt", ""]) assert.equal(area(query), null);
+  assert.equal(areaOf(SOON.at(-1), all), null);
+  assert.equal(areaOf({ name: "Alone", area: "Somewhere" }, all), null); // one resort makes no area
+  assert.equal(nameFor(areaOf(RESORTS[0], all)), "Hakuba Valley");
 });

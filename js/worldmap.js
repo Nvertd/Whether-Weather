@@ -2,6 +2,7 @@
 // Those that stay together even then, such as the ones in Hakuba, fan out from their mark.
 import { SIZE, TOP, BOTTOM, LAND, BORDERS } from "./world.js";
 import { icon } from "./icons.js";
+import { nameFor } from "./areas.js";
 
 const north = (lat) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
 /** Where a [latitude, longitude] is on the map, in its own units. */
@@ -18,18 +19,12 @@ export function groups(points, gap) {
   for (const g of all) for (const k of ["x", "y"]) g[k] = g.members.reduce((sum, p) => sum + p[k], 0) / g.members.length;
   return all;
 }
-/** The smallest place that all share, such as "Nagano" for two resorts there. */
-export function shared(places) {
-  const [first, ...rest] = places.map((p) => p.split(", "));
-  return first.find((_, i) => rest.every((r) => r.slice(-(first.length - i)).join() === first.slice(i).join())) ?? "";
-}
-
-/** Fills `box` with the map. `list` holds the resorts, and those with an `id` can be opened. Returns { show(resorts, near) }. */
+/** Fills `box` with the map. `list` holds the resorts, and those with an `id` can be opened. Returns { show(resorts, near, hits) }. */
 export function startMap(box, list) {
   box.innerHTML = `<svg aria-hidden="true"><path class="land" d="${LAND}"/><path class="borders" d="${BORDERS}"/></svg><svg class="fan" aria-hidden="true"><path/></svg><div class="marks"></div>
     <div class="views"><button class="iconbtn" data-zoom="2.5" aria-label="Closer">${icon("plus")}</button><button class="iconbtn" data-zoom="0.4" aria-label="Farther">${icon("minus")}</button><button class="iconbtn" data-zoom="0" aria-label="Whole world">${icon("globe")}</button></div>`;
   const svg = box.querySelector("svg"), marks = box.querySelector(".marks");
-  let shown = list, view = null, moving = 0, keys = "", open = ""; // view: the middle { x, y } in map units, and k pixels for each unit. open: the group that is fanned out
+  let shown = list, hits = list, view = null, moving = 0, keys = "", open = ""; // view: the middle { x, y } in map units, and k pixels for each unit. open: the group that is fanned out
 
   const least = () => Math.max(box.clientWidth / SIZE, box.clientHeight / HIGH);
   function keep({ x, y, k }) { // inside the map
@@ -68,7 +63,7 @@ export function startMap(box, list) {
         const { r } = members[0], many = members.length > 1, ready = members.some((m) => m.r.id);
         const el = document.createElement(many || r.id ? "button" : "span");
         el.className = `mark${ready ? "" : " soon"}${many ? " many" : ""}`;
-        const name = many ? shared(members.map((m) => m.r.place)) : r.name;
+        const name = many ? nameFor(members.map((m) => m.r)) : r.name;
         el.innerHTML = `<i>${many ? members.length : ""}</i><b>${name}</b>`;
         if (many) { el.setAttribute("aria-label", `${members.length} resorts, ${name}. Show them`); el.members = members.map((m) => m.r); }
         else if (r.id) el.dataset.resort = r.id;
@@ -76,6 +71,7 @@ export function startMap(box, list) {
         return el;
       }));
     }
+    all.forEach((g, n) => marks.children[n].classList.toggle("dim", !g.members.some((m) => hits.includes(m.r))));
     const views = box.querySelector(".views"), taken = [{ x: views.offsetLeft, y: views.offsetTop, w: views.offsetWidth, h: views.offsetHeight, n: -1 }];
     all.forEach((g, n) => {
       const el = marks.children[n], label = el.lastChild, lw = label.offsetWidth, lh = label.offsetHeight, r = g.members.length > 1 ? 15 : 9;
@@ -97,20 +93,27 @@ export function startMap(box, list) {
     });
   }
 
-  /** Glides to a view. */
-  function go(to) {
+  /** Glides to a view. `fan` is the group that fans out on arrival. */
+  function go(to, fan = "") {
     cancelAnimationFrame(moving);
     to = keep(to);
     const from = view, start = performance.now();
-    if (!from || matchMedia("(prefers-reduced-motion: reduce)").matches) { view = to; return draw(); }
+    if (!from || matchMedia("(prefers-reduced-motion: reduce)").matches) { view = to; open = fan; return draw(); }
     const step = (time) => {
       const t = Math.min(1, Math.max(0, (time - start) / 450)), e = t * t * (3 - 2 * t), k = from.k * (to.k / from.k) ** e;
       const part = Math.abs(to.k - from.k) < 1e-9 ? e : (1 / from.k - 1 / k) / (1 / from.k - 1 / to.k); // the target stays in sight
       view = { k, x: from.x + (to.x - from.x) * part, y: from.y + (to.y - from.y) * part };
+      if (t === 1) open = fan;
       draw();
       if (t < 1) moving = requestAnimationFrame(step);
     };
     moving = requestAnimationFrame(step);
+  }
+  /** Goes to these resorts. Those that share one mark even from the nearest fan out from it. */
+  function focus(resorts) {
+    const to = around(resorts), near = resorts.map((r) => { const [x, y] = onMap(r.at); return { x: x * NEAREST, y: y * NEAREST }; });
+    if (resorts.length < 2 || to.k <= NEAREST || groups(near, 30).length > 1) return go(to);
+    go({ ...to, k: NEAREST, x: to.x - 60 / NEAREST }, resorts.map((r) => r.name).join()); // with room for the names
   }
   /** Zooms while the place under a point of the box stays there. */
   function zoomAt(by, px, py, glide) {
@@ -123,15 +126,7 @@ export function startMap(box, list) {
     const by = e.target.closest("[data-zoom]")?.dataset.zoom, mark = e.target.closest(".many");
     if (by === "0") go({ ...around(list), k: 0 });
     else if (by) zoomAt(+by, box.clientWidth / 2, box.clientHeight / 2, true);
-    else if (mark) {
-      const to = around(mark.members);
-      if (to.k > NEAREST && groups(mark.members.map((r) => { const [x, y] = onMap(r.at); return { x: x * NEAREST, y: y * NEAREST, r }; }), 30).length === 1) {
-        open = mark.members.map((r) => r.name).join();
-        to.k = NEAREST; to.x -= 60 / NEAREST; // room for the names
-      }
-      go(to);
-      if (view.k > NEAREST * 0.99) draw();
-    }
+    else if (mark) focus(mark.members);
   });
   box.addEventListener("wheel", (e) => {
     if (e.deltaY > 0 && box.classList.contains("whole")) return; // the page scrolls instead
@@ -162,10 +157,10 @@ export function startMap(box, list) {
   new ResizeObserver(draw).observe(box);
 
   return {
-    /** Shows only these resorts, from near by or on the whole world. */
-    show(resorts, near) {
-      shown = resorts;
-      if (box.clientWidth) { draw(); if (resorts.length) go(near ? around(resorts) : { ...around(list), k: 0 }); }
+    /** Shows only these resorts, from near by or on the whole world. Those that are not in `found` are paler. */
+    show(resorts, near, found = resorts) {
+      shown = resorts; hits = found;
+      if (box.clientWidth) { draw(); if (resorts.length) near ? focus(resorts) : go({ ...around(list), k: 0 }); }
     },
   };
 }

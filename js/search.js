@@ -1,14 +1,7 @@
 // The page that finds a resort. It covers the rest of the page while it is open.
 import { RESORTS, SOON } from "./resorts.js";
+import { areaOf, findResorts, oneArea, shared } from "./areas.js";
 import { icon } from "./icons.js";
-
-/** Lower case, without accents, hyphens and spaces, so that "happoone" and "Happo-One" are the same. */
-const plain = (text) => text.normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
-/** The resorts that hold every word of the query in their name, place or other names. */
-export function findResorts(query, list) {
-  const words = query.split(/\s+/).map(plain).filter(Boolean);
-  return list.filter((r) => { const text = plain(`${r.name} ${r.place} ${r.also ?? ""}`); return words.every((w) => text.includes(w)); });
-}
 
 /** Fills `box` with the search page. `choose` gets the id of a picked resort, or nothing to go back. */
 export function startSearch(box, choose) {
@@ -20,25 +13,44 @@ export function startSearch(box, choose) {
   const getMap = async () => {
     try {
       const { startMap } = await import("./worldmap.js");
-      map ??= startMap(box.querySelector(".worldmap"), [...RESORTS, ...SOON]);
+      map ??= startMap(box.querySelector(".worldmap"), all);
       list();
     } catch (error) { console.warn(error); } // the list works without it
   };
   const input = box.querySelector("input"), found = box.querySelector(".found");
-  const names = (r) => `<span><b>${r.name}</b><small>${r.place}</small></span>`;
+  const all = [...RESORTS, ...SOON];
+  const names = (name, place) => `<span><b>${name}</b><small>${place}</small></span>`;
+  const entry = (r) => (r.id ? `<li><button class="place" data-resort="${r.id}">${names(r.name, r.place)}${icon("chevron", "go")}</button></li>`
+    : `<li class="place soon">${names(r.name, r.place)}<em>Not available yet</em></li>`);
+  let open; // the names of the areas that are unfolded
+  /** An area with its resorts under it. It folds and unfolds. */
+  const areaEntry = (name, members, n) => `<li><button class="place area" data-area="${name}" aria-expanded="${open.has(name)}" aria-controls="area${n}">${names(name, `${shared(areaOf(members[0], all).map((r) => r.place))}, ${areaOf(members[0], all).length} resorts`)}${icon("chevron", "chev")}</button>
+    <ul id="area${n}" ${open.has(name) ? "" : "hidden"}>${members.map(entry).join("")}</ul></li>`;
   function list() {
-    const open = findResorts(input.value, RESORTS), soon = findResorts(input.value, SOON);
-    found.innerHTML = (open.length ? `<h2>Available</h2><ul class="card">${open.map((r) => `<li><button class="place" data-resort="${r.id}">${names(r)}${icon("chevron", "go")}</button></li>`).join("")}</ul>` : "")
-      + (soon.length ? `<h2>More resorts</h2><ul class="card">${soon.map((r) => `<li class="place soon">${names(r)}<em>Not available yet</em></li>`).join("")}</ul>` : "")
-      || '<p class="notice">No resort matches your search.</p>';
-    map?.show([...open, ...soon], Boolean(input.value.trim()));
+    const hits = findResorts(input.value, all), asked = Boolean(input.value.trim()), done = new Set();
+    open = new Set((asked ? hits : RESORTS).map((r) => r.area)); // a search unfolds what it finds. Without one, only areas with a resort that can be opened are unfolded
+    const items = hits.map((r, n) => {
+      if (!areaOf(r, all)) return entry(r);
+      if (done.has(r.area)) return "";
+      done.add(r.area);
+      return areaEntry(r.area, hits.filter((o) => o.area === r.area), n);
+    });
+    found.innerHTML = hits.length ? `<ul class="card">${items.join("")}</ul>` : '<p class="notice">No resort matches your search.</p>';
+    const area = asked && oneArea(hits, all);
+    map?.show(area || hits, asked, hits);
   }
   input.addEventListener("input", list);
   input.addEventListener("keydown", (e) => {
     if (e.key === "Enter") found.querySelector("[data-resort]")?.click();
   });
   box.addEventListener("click", (e) => {
-    const pick = e.target.closest("[data-resort]");
+    const pick = e.target.closest("[data-resort]"), area = e.target.closest("[data-area]");
+    if (area) {
+      const on = area.getAttribute("aria-expanded") !== "true";
+      area.setAttribute("aria-expanded", on);
+      area.nextElementSibling.hidden = !on;
+      return;
+    }
     if (pick) choose(pick.dataset.resort); else if (e.target.closest("[data-back]")) choose();
   });
   addEventListener("keydown", (e) => { if (e.key === "Escape" && !box.hidden) choose(); });
