@@ -42,7 +42,7 @@ export function camsTab(resort, zoned) {
       <input type="range" min="${-BACK}" max="0" step="${STEP}" value="0" aria-label="Time in the last 6 hours">
     </div>
   </article>` : ""}${resort.space ? `<article class="space">
-    <div class="title"><h2>From space</h2><details class="info"><summary class="iconbtn" aria-label="About the satellite picture">${icon("info")}</summary><div class="note"><p>The newest picture from Sentinel-2. A new one comes every 2 to 5 days, and clouds often hide the mountain.</p><p><b>Cloud cover</b> is for the whole satellite picture, 110 km wide, so the resort itself can be clearer or cloudier. From ${CLOUDY}% on it is colored, and a button brings the last picture with less.</p><p>Contains modified Copernicus Sentinel data ${new Date().getFullYear()}.</p></div></details></div>
+    <div class="title"><h2>From space</h2><details class="info"><summary class="iconbtn" aria-label="About the satellite picture">${icon("info")}</summary><div class="note"><p>The newest picture from the Sentinel-2 satellite. A new one comes every 2 to 5 days, often with clouds.</p><p><b>Cloud cover</b> is for an area 110 km wide, so the resort can be clearer or cloudier. From ${CLOUDY}% on, a button shows the last clearer picture.</p><p>Contains modified Copernicus Sentinel data ${new Date().getFullYear()}.</p></div></details></div>
     <div class="taken"><p role="status"></p><button class="clearer" hidden></button></div>
     <div class="shot" style="aspect-ratio:${(frame.wide / frame.high).toFixed(4)}"><canvas role="img" aria-label="Satellite picture of the resort"></canvas><div class="pins" hidden><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${["rim", "cut"].map((cls) => `<path class="${cls}" d="M${frame.edge.map((p) => percent(p).join(" ")).join("L")}z"/>`).join("")}</svg><svg class="compass" viewBox="0 0 44 44" role="img" aria-label="North" style="--turn:${frame.north.toFixed(1)}deg"><g class="rose"><path d="M22 14l6 17-6-4-6 4z"/><text x="22" y="11">N</text></g></svg>${resort.bands.filter((b) => !b.folded).map((b) => {
       const [x, y] = percent(frame.at(b.at));
@@ -73,7 +73,7 @@ export function camsTab(resort, zoned) {
     const link = `https://www.youtube.com/watch?v=${cam.id}`;
     stage.innerHTML = online
       ? `<button class="empty start">${icon("play", "big")}<b>${words ? "Try again" : `Play ${cam.name}`}</b><span>${words}</span></button>`
-      : `<div class="empty">${icon("camera", "big")}<b>Cameras need the web page</b><span>YouTube doesn’t play inside a file that is opened from the computer. <a href="${WEB}">Open the web page</a> or <a href="${link}">watch ${cam.name} on YouTube</a>.</span></div>`;
+      : `<div class="empty">${icon("camera", "big")}<b>Cameras need the web page</b><span>YouTube doesn’t play in a file opened from the computer. <a href="${WEB}">Open the web page</a> or <a href="${link}">watch ${cam.name} on YouTube</a>.</span></div>`;
     for (const b of root.querySelectorAll("[data-go]")) b.disabled = !online;
     if ($(".wide")) $(".wide").disabled = true;
     mark("");

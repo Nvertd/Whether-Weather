@@ -39,7 +39,7 @@ export function liftPanel(lifts, { data, picked }, at) {
     <ul class="llist" tabindex="-1">${lifts.map((l) => `<li><button data-lift="${l.id}" aria-pressed="${l.id === picked}">${dot(l.status)}
       <span><b>${l.name}</b><small>${seats(l)}<span>${long(l)}, ${ride(l)}</span></small></span>
       <span class="lnow"><b style="--v:${LIFT_COLORS[l.status]}">${NAMES[l.status]}</b><small>${l.close ? `${at(l.open)} to ${at(l.close)}` : remark(l.comment, at) || "No hours given"}</small></span></button></li>`).join("")}</ul>
-    <p class="muted lfoot">Status and hours come from the <a href="${lifts.source}">lift map</a> that the resort’s page links to (gelandemap, with yukiyama’s data). Ride times marked “about” are worked out from the length and a usual speed.</p>`;
+    <p class="muted lfoot">Status and hours: the resort’s <a href="${lifts.source}">lift map</a> (gelandemap, with yukiyama’s data). “About” means estimated from the length and a usual speed.</p>`;
 }
 
 const LATE = [3, 10]; // minutes without a sync, which runs every minute: from here on orange, and red

@@ -1,6 +1,6 @@
 // Small graphics as SVG strings. Every one also has its value in words next to it.
 import { clock, hourName, rainAmount, rainNumber, snowAmount, snowNumber, unit, units } from "./units-1275b4359a.js";
-import { amounts, mainType, parts } from "./model-0c38c38e7f.js";
+import { amounts, mainType, parts } from "./model-a14d9d17c4.js";
 
 const n1 = (v) => +v.toFixed(1);
 const svg = (w, h, inside, cls = "") => `<svg class="gfx ${cls}" viewBox="0 0 ${w} ${h}" aria-hidden="true">${inside}</svg>`;
