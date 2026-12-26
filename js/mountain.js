@@ -2,8 +2,10 @@
 // The lines to the labels are drawn in the scene, so that the mountain covers what is behind it.
 // The labels are plain buttons. Without WebGL or the model they show as a list.
 import * as T from "../vendor/three.js";
+import { t } from "./lang.js";
 import { windColor } from "./scales.js";
 import { readModel } from "./pack.js";
+import { LIFT_COLORS } from "./liftview.js";
 
 const COLORS = {
   dark: { sky: "#e6eefb", ground: "#4a4d55" },
@@ -12,12 +14,13 @@ const COLORS = {
 const PAINT = { trees: "#070e0a", forest: "#13271c" }; // the trees, and the ground between the runs that they stand on. The runs have the model's own color, and a resort can set all three: see `arrange`
 const PARTS = { trees: "trees", forest: "terrain", runs: "runs" }; // which part of the model has which color
 const OPENING = 1000; // ms that the lift view takes to open or close
-const VIEW = { turn: 65, tilt: 20 }; // the first view of a resort without its own, in degrees: see `arrange`
 const REACH = { turn: (40 * Math.PI) / 180, tilt: (20 * Math.PI) / 180 }; // how far the mountain can be turned from the first view
 const FREE = { turn: (50 * Math.PI) / 180, tilt: (30 * Math.PI) / 180 }; // the same in the lift view, where it stays as it is left
+const FADE = 0.06; // how far in from the edge of the picture the gray of linked areas fades, in parts of its width
+const SIDE = 0.03, LINKED = 0.14; // the margin around an area that is shown alone, in parts of its longer side, and what the sides get on top where linked areas go on
 const OPENS_AT = 0.9; // how much of its room the mountain takes when the lift view opens
 const CLOSEST = 6; // how many times larger the lift view can be made
-const LOOSE = (12 * Math.PI) / 180; // how far two fingers can twist before the lift view rolls with them
+const LOOSE = (12 * Math.PI) / 180; // how far two fingers can twist before the lift view turns with them
 const TURN = 1.2 * Math.PI; // how far a drag as long as the view is high would turn it without that limit
 
 const pause = () => new Promise((go) => setTimeout(go)); // lets the forecast show in between
@@ -26,16 +29,16 @@ const pause = () => new Promise((go) => setTimeout(go)); // lets the forecast sh
  * `file` is the promise of the packed model. `step` hears what it is busy with. `plain` leaves out what asks most of a phone: smooth edges and sharp pixels.
  */
 export async function startMountain(box, resort, file, { step: busy = () => {}, plain = false } = {}) {
-  busy("loading the model");
+  busy(t("loading the model"));
   const data = await file;
   await pause();
-  busy("reading the model");
+  busy(t("reading the model"));
   const { asset, parts: shapes } = readModel(data);
   await pause();
-  busy("starting the graphics");
+  busy(t("starting the graphics"));
   const renderer = new T.WebGLRenderer({ antialias: !plain, alpha: true });
   await pause();
-  busy("building the mountain");
+  busy(t("building the mountain"));
   renderer.setPixelRatio(plain ? 1 : Math.min(devicePixelRatio, 2));
   const canvas = renderer.domElement;
   const { extras = {}, copyright = "" } = asset;
@@ -68,6 +71,19 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
   /* The snow line and the freezing level are drawn on the ground itself, in the shader. The cut sides of the model have none, and neither have slopes that face away from the first viewpoint, so that no line runs round the back. */
   const FRONT = new T.Vector3(1, 0, 0), AWAY = 0.32; // FRONT is where the first view looks from
   const lines = { uFront: { value: FRONT }, uSnow: { value: -1e6 }, uZero: { value: -1e6 }, uSnowColor: { value: new T.Color() }, uZeroColor: { value: new T.Color() } };
+  /* On a mountain that several linked resorts share, the parts of the others can turn gray. `own` tells for each cell of the model's grid whether it belongs to this resort. */
+  const { areas } = extras, others = { uOwn: { value: null }, uCells: { value: null }, uGray: { value: 0 }, uFaint: { value: [0, 0] }, uEdge: { value: [0, 0, 1, 1] } }; // uFaint: how much of its light the gray keeps, and how much it gets. uEdge: the left, lower, right and upper end of the picture in its dots, where the gray and the cut sides fade out
+  const own = areas && new Uint8Array(areas.wide * areas.high); // 255 for each cell of this resort
+  if (areas) {
+    const mine = areas.ids.indexOf(resort.id);
+    for (let i = 0, at = 0; i < areas.cells.length; i += 2) own.fill(areas.cells[i + 1] === mine ? 255 : 0, at, at += areas.cells[i]);
+    const map = new T.DataTexture(own, areas.wide, areas.high, T.RedFormat);
+    map.magFilter = map.minFilter = T.LinearFilter;
+    map.unpackAlignment = 1; // its rows can have any length
+    map.needsUpdate = true;
+    others.uOwn.value = map;
+    others.uCells.value = [areas.x, areas.z, areas.wide * areas.step, areas.high * areas.step];
+  }
   const drawn = new Set();
   const lifting = { uLifts: { value: 0 } }; // 1 in the lift view, which has no such lines
   for (const name of ["terrain", "base", "runs", "trees"]) {
@@ -75,18 +91,24 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
       if (!o.isMesh) return;
       if (drawn.has(o.material)) return;
       drawn.add(o.material);
-      o.material.customProgramCacheKey = () => name;
+      o.material.customProgramCacheKey = () => `${name}${areas ? " shared" : ""}`;
       o.material.onBeforeCompile = (s) => {
-        Object.assign(s.uniforms, lines, lifting);
+        Object.assign(s.uniforms, lines, lifting, areas && others);
         s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vSpot;")
           .replace("#include <begin_vertex>", "#include <begin_vertex>\nvSpot = (modelMatrix * vec4(position, 1.0)).xyz;");
-        s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vSpot; uniform vec3 uFront; uniform float uSnow, uZero; uniform vec3 uSnowColor, uZeroColor; uniform float uLifts;")
+        s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vSpot; uniform vec3 uFront; uniform float uSnow, uZero; uniform vec3 uSnowColor, uZeroColor; uniform float uLifts;${areas ? " uniform sampler2D uOwn; uniform vec4 uCells; uniform float uGray; uniform vec2 uFaint; uniform vec4 uEdge;" : ""}`)
+          .replace("#include <dithering_fragment>", `#include <dithering_fragment>${areas ? `
+            vec2 inside = min(gl_FragCoord.xy - uEdge.xy, uEdge.zw - gl_FragCoord.xy) / (${FADE} * (uEdge.z - uEdge.x));
+            gl_FragColor *= mix(1.0, smoothstep(0.0, 1.0, inside.x) * smoothstep(0.0, 1.0, inside.y), ${name === "base" ? "uGray" : "other"});` : ""}`)
           .replace("#include <opaque_fragment>", `#include <opaque_fragment>
+            ${areas ? `float other = uGray * (1.0 - smoothstep(0.4, 0.6, texture2D(uOwn, (vSpot.xz - uCells.xy) / uCells.zw).r));
+            gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(dot(gl_FragColor.rgb, vec3(0.3, 0.59, 0.11)) * uFaint.x + uFaint.y), other);` : ""}
             vec3 bare = gl_FragColor.rgb;
             float px = max(fwidth(vSpot.y), 0.001);
             float a = abs(vSpot.y - uZero) / px, b = abs(vSpot.y - uSnow) / px;
             ${name === "trees" || name === "base" ? "a = b = 99.0;" : `vec3 face = normalize(cross(dFdx(vSpot), dFdy(vSpot)));
             if (dot(face * sign(face.y), uFront) < ${AWAY}) a = b = 99.0;`}
+            ${areas ? "if (other > 0.5) a = b = 99.0;" : ""}
             gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.0), 0.9 * (1.0 - smoothstep(3.0, 4.5, min(a, b))));
             gl_FragColor.rgb = mix(gl_FragColor.rgb, uZeroColor, 1.0 - smoothstep(1.3, 2.3, a));
             gl_FragColor.rgb = mix(gl_FragColor.rgb, uSnowColor, 1.0 - smoothstep(1.3, 2.3, b));
@@ -96,16 +118,12 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
   }
 
   const corners = []; // the triangles of the ground
-  const box3 = { x0: Infinity, x1: -Infinity, z0: Infinity, z1: -Infinity, y0: Infinity, y1: -Infinity };
   terrain.traverse((o) => {
     if (!o.isMesh) return;
     const p = o.geometry.attributes.position, v = new T.Vector3(), list = [];
     for (let i = 0; i < p.count; i++) {
       v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld);
       list.push(v.clone());
-      box3.x0 = Math.min(box3.x0, v.x); box3.x1 = Math.max(box3.x1, v.x);
-      box3.z0 = Math.min(box3.z0, v.z); box3.z1 = Math.max(box3.z1, v.z);
-      box3.y0 = Math.min(box3.y0, v.y); box3.y1 = Math.max(box3.y1, v.y);
     }
     const index = o.geometry.index, count = index ? index.count : p.count;
     for (let i = 0; i < count; i += 3) corners.push([0, 1, 2].map((k) => list[index ? index.getX(i + k) : i + k]));
@@ -129,7 +147,7 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
   function contour(y) {
     const points = [];
     const side = new T.Vector3();
-    for (const [a, b, c] of corners) {
+    for (const [a, b, c] of now.corners) {
       side.crossVectors(b.clone().sub(a), c.clone().sub(a)).normalize();
       if (side.dot(FRONT) * Math.sign(side.y) < AWAY) continue; // the shader leaves these out too
       if ((a.y - y) * (b.y - y) < 0) points.push(a.clone().lerp(b, (y - a.y) / (b.y - a.y)));
@@ -147,21 +165,16 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
   const spots = resort.bands.map((b) => onGround(b.at, b.m));
 
   /* Wind: a round arrow close over the middle of the mountain, pointing where the wind goes. */
-  const W = box3.x1 - box3.x0, D = box3.z1 - box3.z0;
-  ray.set(new T.Vector3((box3.x0 + box3.x1) / 2, 1e5, (box3.z0 + box3.z1) / 2), down);
-  const foot = ray.intersectObject(terrain, true)[0]?.point ?? spots[0];
   let blowing = false; // the wind is known for the hour
-  const near = outlineTop(foot, 280); // the highest ground that the arrow can touch as it turns
   const arrow = (() => {
     const group = new T.Group(), skin = new T.MeshLambertMaterial();
     const shaft = new T.Mesh(new T.CylinderGeometry(38, 38, 330, 28), skin), head = new T.Mesh(new T.ConeGeometry(112, 260, 36), skin);
     shaft.rotation.x = head.rotation.x = -Math.PI / 2; // their long side lies along -z, which is north
     shaft.position.z = 135; head.position.z = -160;
     group.add(shaft, head);
-    group.position.copy(foot).setY(near + 150);
     group.visible = false;
     scene.add(group);
-    return { group, skin, size: 0.85 };
+    return { group, skin };
   })();
 
   /* The lines from the labels to their spots: flat strips that face the viewer, as far away as the spot and much nearer at the label. */
@@ -222,29 +235,52 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
     const rise = -Math.max(-1, Math.min(1, Math.sin(season) / Math.cos(lat))), noon = Math.sin(lat - season); // how far south both are
     return new T.Vector3(Math.sin(a) * Math.cos(h), Math.sin(h), -Math.cos(a) * Math.cos(h) - (rise + noon) / 2);
   };
-  const heart = { area: 0, x: 0, z: 0 };
-  for (const [a, b, c] of corners) {
-    const area = Math.abs((b.x - a.x) * (c.z - a.z) - (c.x - a.x) * (b.z - a.z)); // twice the triangle's, which makes no difference here
-    heart.area += area; heart.x += (area * (a.x + b.x + c.x)) / 3; heart.z += (area * (a.z + b.z + c.z)) / 3;
-  }
   const ways = []; // where the sun can stand over the year
   for (const season of [-23.4, -12, 0, 12, 23.4]) for (let hour = -180; hour < 180; hour += 5) {
     const d = (season * Math.PI) / 180, t = (hour * Math.PI) / 180, up = Math.sin(lat) * Math.sin(d) + Math.cos(lat) * Math.cos(d) * Math.cos(t);
     if (up > 0) ways.push(wayTo(Math.asin(up), Math.atan2(-Math.cos(d) * Math.sin(t), Math.cos(lat) * Math.sin(d) - Math.sin(lat) * Math.cos(d) * Math.cos(t))));
   }
-  const { crown, size: DOME } = [0, 0.1, 0.2, 0.3].map((part) => { // how high the horizon is, in parts of the model's height
-    const crown = new T.Vector3(heart.x / heart.area, box3.y0 + (box3.y1 - box3.y0) * part, heart.z / heart.area), out = new T.Vector3();
-    let size = 0;
-    for (const v of outline) {
-      out.copy(v).sub(crown);
-      for (const way of ways) {
-        const long = way.length(), along = out.dot(way) / long, beside = out.lengthSq() - along * along;
-        if (along > 0 && beside < AIR * AIR) size = Math.max(size, (along + Math.sqrt(AIR * AIR - beside)) / long);
-      }
+  /** The middle and the size of the circle over some of the ground, given as its triangles and points. `scale` is how large the drawn sun is there. */
+  function domeOver(corners, points, scale) {
+    const heart = { area: 0, x: 0, z: 0 }, air = AIR * scale;
+    let y0 = Infinity, y1 = -Infinity;
+    for (const [a, b, c] of corners) {
+      const area = Math.abs((b.x - a.x) * (c.z - a.z) - (c.x - a.x) * (b.z - a.z)); // twice the triangle's, which makes no difference here
+      heart.area += area; heart.x += (area * (a.x + b.x + c.x)) / 3; heart.z += (area * (a.z + b.z + c.z)) / 3;
+      y0 = Math.min(y0, a.y, b.y, c.y); y1 = Math.max(y1, a.y, b.y, c.y);
     }
-    return { crown, size };
-  }).reduce((a, b) => (b.size < a.size ? b : a));
-  const onDome = ({ height, azimuth }) => wayTo((height * Math.PI) / 180, (azimuth * Math.PI) / 180).multiplyScalar(DOME).add(crown);
+    return [0, 0.1, 0.2, 0.3].map((part) => { // how high the horizon is, in parts of the model's height
+      const crown = new T.Vector3(heart.x / heart.area, y0 + (y1 - y0) * part, heart.z / heart.area), out = new T.Vector3();
+      let size = 0;
+      for (const v of points) {
+        out.copy(v).sub(crown);
+        for (const way of ways) {
+          const long = way.length(), along = out.dot(way) / long, beside = out.lengthSq() - along * along;
+          if (along > 0 && beside < air * air) size = Math.max(size, (along + Math.sqrt(air * air - beside)) / long);
+        }
+      }
+      return { crown, size };
+    }).reduce((a, b) => (b.size < a.size ? b : a));
+  }
+
+  /* What the view is made for: the whole model, or of a mountain that linked resorts share only this resort's part, while the others are gray. Each has its ground (`corners` and `points`), the middle that it turns around, its top, how large the arrow and the sun are (`scale`), the arrow's place, and the first look (`turn` and `tilt`). */
+  function viewOf(corners, points, scale) {
+    const span = (k) => corners.reduce(([low, high], [a, b, c]) => [Math.min(low, a[k], b[k], c[k]), Math.max(high, a[k], b[k], c[k])], [Infinity, -Infinity]);
+    const [x0, x1] = span("x"), [y0, y1] = span("y"), [z0, z1] = span("z");
+    const middle = new T.Vector3((x0 + x1) / 2, y0 + (y1 - y0) * 0.42, (z0 + z1) / 2);
+    ray.set(middle.clone().setY(1e5), down);
+    const foot = ray.intersectObject(terrain, true)[0]?.point ?? spots[0], near = outlineTop(foot, 280 * scale); // the highest ground that the arrow can touch as it turns
+    return { corners, ground: points, outline: [...points, foot.clone().setY(near + 690 * scale)], // the arrow and its label must fit in the view too
+      middle, top: y1, long: Math.hypot(x1 - x0, z1 - z0), scale, dome: domeOver(corners, points, scale), arrow: { position: foot.clone().setY(near + 150 * scale), size: 0.85 } };
+  }
+  const all = viewOf(corners, outline, 1);
+  const mine = ({ x, z }) => { const column = Math.floor((x - areas.x) / areas.step), row = Math.floor((z - areas.z) / areas.step); return column >= 0 && row >= 0 && column < areas.wide && row < areas.high && own[row * areas.wide + column] > 0; };
+  const part = own && (() => {
+    const inside = corners.filter((c) => c.every(mine)), points = inside.flat().filter((_, i) => i % 3 === 0), span = (k) => Math.max(...points.map((v) => v[k])) - Math.min(...points.map((v) => v[k]));
+    return points.length ? viewOf(inside, points, Math.hypot(span("x"), span("z")) / all.long) : null;
+  })();
+  let now = part ?? all;
+  const onDome = ({ height, azimuth }) => wayTo((height * Math.PI) / 180, (azimuth * Math.PI) / 180).multiplyScalar(now.dome.size).add(now.dome.crown);
   const DOTS = 60, turned = new T.Matrix4(), disc = {
     ball: new T.Mesh(new T.SphereGeometry(88, 32, 24), new T.MeshBasicMaterial({ color: "#ffc53d" })),
     halo: new T.Mesh(new T.SphereGeometry(HALO, 32, 24), new T.MeshBasicMaterial({ transparent: true, opacity: 0.3, depthWrite: false })),
@@ -252,7 +288,7 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
   };
   disc.path.frustumCulled = false;
   for (const o of Object.values(disc)) { o.visible = false; scene.add(o); }
-  const shown = { wind: true, labels: true, sun: false, lines: true };
+  const shown = { wind: true, labels: true, sun: false, lines: true, others: false };
   let sky = null;
   /* The lifts. Their view opens from 0 to 1: the weather goes, the mountain grows, and each lift gets the color of its status, from the bottom up. */
   let amount = 0, lifted = false, moving = 0;
@@ -286,6 +322,15 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
       parts.set(name, { skin, points: wayOf(node) });
     }
     return parts.get(name);
+  }
+  /** The lifts that have no live status: gray, and fainter in the parts of other resorts while those are gray. */
+  function paintLifts() {
+    for (const [name, { userData: { area } }] of nodes) {
+      const other = area && area !== resort.id;
+      if (resort.lifts && !other) continue;
+      partOf(name).skin?.color.set(LIFT_COLORS.UNKNOWN);
+      if (other && others.uGray.value) partOf(name).skin?.color.multiplyScalar(others.uFaint.value[0]).addScalar(others.uFaint.value[1]);
+    }
   }
   const ropes = new T.Mesh(new T.BufferGeometry(), new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }));
   ropes.frustumCulled = false;
@@ -384,14 +429,15 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
     strips.material.opacity = left;
     strips.visible = left > 0;
     arrow.group.visible = blowing && shown.wind && left > 0;
-    arrow.group.scale.setScalar(arrow.size * Math.max(0.01, left));
+    arrow.group.position.copy(now.arrow.position);
+    arrow.group.scale.setScalar(now.arrow.size * now.scale * Math.max(0.01, left));
     drawSun();
   }
   function drawSun() {
     const left = Math.max(0, 1 - amount * 2.5), { ball, halo, path } = disc;
     path.visible = Boolean(sky && shown.sun && left > 0);
     ball.visible = halo.visible = path.visible && sky.sun.height > 0;
-    ball.scale.setScalar(Math.max(0.01, left)); halo.scale.setScalar(Math.max(0.01, left));
+    ball.scale.setScalar(Math.max(0.01, left * now.scale)); halo.scale.copy(ball.scale);
   }
   function drawSky() {
     drawSun();
@@ -399,7 +445,7 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
       const { ball, halo, path } = disc, way = sky.path, gap = Math.max(3, way.length / DOTS); // half an hour, or more on a long way
       ball.position.copy(onDome(sky.sun)); halo.position.copy(ball.position);
       path.count = Math.min(DOTS, Math.ceil(way.length / gap));
-      for (let i = 0; i < path.count; i++) { const v = onDome(way[Math.floor(i * gap)]); path.setMatrixAt(i, turned.makeTranslation(v.x, v.y, v.z)); }
+      for (let i = 0; i < path.count; i++) { const v = onDome(way[Math.floor(i * gap)]); path.setMatrixAt(i, turned.makeScale(now.scale, now.scale, now.scale).setPosition(v)); }
       path.instanceMatrix.needsUpdate = true;
     }
     draw();
@@ -425,15 +471,15 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
   canvas.addEventListener("pointermove", (e) => {
     if (e.pointerId !== drag?.id || moving) return;
     const speed = TURN / box.clientHeight;
-    const dx = e.clientX - drag.x, dy = e.clientY - drag.y, c = Math.cos(look.roll), s = Math.sin(look.roll); // along and across the mountain, also when it is rolled
-    const by = { turn: -(dx * c + dy * s) * speed, tilt: -(dy * c - dx * s) * speed };
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    const by = { turn: -dx * speed, tilt: -dy * speed };
     for (const k of ["turn", "tilt"]) pose[k] = HOME[k] + (lifted ? Math.min(FREE[k], Math.max(-FREE[k], drag[k] + by[k] / look.zoom)) : held(drag[k] + by[k], REACH[k]));
     showTurned();
   });
   const showTurned = () => { const room = size(); if (room) { stand(...room); draw(); } };
   for (const end of ["pointerup", "pointercancel"]) canvas.addEventListener(end, (e) => { if (e.pointerId === drag?.id) { drag = anchor = null; if (!lifted) swingBack(); } });
-  /* The lift view can be made larger: with the wheel, or with two fingers, which also move and roll it. The place under the mouse or between the fingers stays there. */
-  const look = { zoom: 1, x: 0, y: 0, roll: 0 }; // x and y: which place of the whole view is in the middle, in parts of the box from its middle. roll: clockwise on the screen
+  /* The lift view can be made larger: with the wheel, or with two fingers, which also move it and turn it around its upright axis. The place under the mouse or between the fingers stays there. */
+  const look = { zoom: 1, x: 0, y: 0 }; // x and y: which place of the whole view is in the middle, in parts of the box from its middle
   let anchor = null, aim = [0, 0]; // a place on the mountain that stays at a spot of the screen: in the middle while a larger view is turned, or between the fingers
   const keepIn = () => { const most = (1 - 1 / look.zoom) / 2; for (const k of ["x", "y"]) look[k] = Math.min(most, Math.max(-most, look[k])); };
   const spotOf = ([x, y]) => { const b = canvas.getBoundingClientRect(); return [(x - b.left) / b.width - 0.5, (y - b.top) / b.height - 0.5]; };
@@ -490,12 +536,12 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
     fingers.set(e.pointerId, [e.clientX, e.clientY]);
     if (!pinch || !lifted || moving) return;
     const next = span();
-    // Two fingers never move quite straight, so the picture only rolls once they have clearly twisted. It starts from there, without a jump.
-    const step = around(next.angle - pinch.angle), twist = pinch.twist + step, rolls = pinch.rolls || Math.abs(twist) > LOOSE;
-    if (rolls) look.roll = around(look.roll + (pinch.rolls ? step : twist - Math.sign(twist) * LOOSE));
+    // Two fingers never move quite straight, so the mountain only turns once they have clearly twisted. It starts from there, without a jump.
+    const step = around(next.angle - pinch.angle), twist = pinch.twist + step, turns = pinch.turns || Math.abs(twist) > LOOSE;
+    if (turns) pose.turn = HOME.turn + Math.min(FREE.turn, Math.max(-FREE.turn, pose.turn - HOME.turn + (pinch.turns ? step : twist - Math.sign(twist) * LOOSE)));
     look.zoom = Math.min(CLOSEST, Math.max(1, (look.zoom * next.long) / pinch.long));
     aim = spotOf(next.at);
-    pinch = { ...next, twist, rolls };
+    pinch = { ...next, twist, turns };
     showTurned();
   });
   for (const type of ["pointerup", "pointercancel"]) addEventListener(type, (e) => {
@@ -534,9 +580,7 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
     const { pointerId, pointerType, isPrimary, clientX, clientY } = e;
     canvas.dispatchEvent(new PointerEvent("pointerdown", { pointerId, pointerType, isPrimary, clientX, clientY, button: 0, buttons: 1 }));
   });
-  const ground = [...outline];
-  outline.push(foot.clone().setY(near + 690)); // the arrow and its label must fit in the view too
-  const middle = new T.Vector3((box3.x0 + box3.x1) / 2, box3.y0 + (box3.y1 - box3.y0) * 0.42, (box3.z0 + box3.z1) / 2);
+  const middle = now.middle.clone(); // what the camera turns around now
 
   /** How far away the camera must be, and how far the picture must move, to fit the mountain as the first view shows it into the part of the box that is free: beside the labels, or nearly all of it in the lift view. */
   function fit(w, h) {
@@ -544,7 +588,8 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
     const [top, bottom] = lifted ? (narrow ? [2, 14] : [14, 24]) : narrow ? [8, 18] : [50, 50]; // the same above and below, so the middle is level with the middle of the labels
     const room = { w: w - left - right, h: h - top - bottom };
     const away = FRONT, was = camera.position.clone(), p = new T.Vector3(), wasZoom = camera.zoom;
-    const points = lifted ? ground : shown.sun && sky ? [...outline, ...sky.path.flatMap((at) => [-HALO, HALO].map((z) => { const v = onDome(at); v.z += z; return v; }))] : outline;
+    const { middle, outline, ground } = now, halo = HALO * now.scale;
+    const points = lifted ? ground : shown.sun && sky ? [...outline, ...sky.path.flatMap((at) => [-halo, halo].map((z) => { const v = onDome(at); v.z += z; return v; }))] : outline;
     camera.zoom = 1;
     camera.setViewOffset(w, h, 0, 0, w, h);
     let x0, x1, y0, y1;
@@ -560,30 +605,56 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
       return ((x1 - x0) * w) / 2 <= room.w && ((y1 - y0) * h) / 2 <= room.h;
     };
     // The nearest place that fits, never inside the mountain.
-    let close = outline.reduce((most, v) => Math.max(most, p.copy(v).sub(middle).dot(away)), -Infinity) + 200, far = Math.hypot(W, D) * 10;
+    let close = all.outline.reduce((most, v) => Math.max(most, p.copy(v).sub(middle).dot(away)), -Infinity) + 200, far = all.long * 10;
     for (let i = 0; i < 16; i++) { const half = (close + far) / 2; if (fits(half)) far = half; else close = half; }
+    if (now === part) return closeUp(w, h, { left, top, room, points, far, fits, done() { camera.position.copy(was); camera.zoom = wasZoom; } });
     fits(far);
     camera.position.copy(was);
     camera.zoom = wasZoom;
     // Put the middle of what shows into the middle of the room.
     const cx = (((x0 + x1) / 2 + 1) / 2) * w, cy = ((1 - (y0 + y1) / 2) / 2) * h;
-    if (lifted) return { far, near: OPENS_AT, ox: w / 2 + (cx - w / 2) * OPENS_AT - (left + room.w / 2), oy: h / 2 + (cy - h / 2) * OPENS_AT - (top + room.h / 2) };
+    const { x: mx, y: my, z: mz } = middle;
+    if (lifted) return { mx, my, mz, far, near: OPENS_AT, ox: w / 2 + (cx - w / 2) * OPENS_AT - (left + room.w / 2), oy: h / 2 + (cy - h / 2) * OPENS_AT - (top + room.h / 2) };
     const set = narrow && shown.sun && sky ? { zoom: 1, x: first.phone.x, y: 0 } : narrow ? first.phone : first.wide; // on a phone the way of the sun needs all the room
-    return { far, near: set.zoom, ox: cx - (left + room.w / 2) - set.x * w, oy: cy - (top + room.h / 2) - set.y * h };
+    return { mx, my, mz, far, near: set.zoom, ox: cx - (left + room.w / 2) - set.x * w, oy: cy - (top + room.h / 2) - set.y * h };
   }
+  /**
+   * The same for one resort's part of a shared mountain: it fills the room, with a bit more margin where linked areas go on. The camera stands as far away as the whole mountain needs, and brings the part closer like a telephoto lens, so it is never inside a neighbor.
+   */
+  function closeUp(w, h, { left, top, room, points, far, fits, done }) {
+    fits(far);
+    const edges = (list) => {
+      const p = new T.Vector3(), e = [Infinity, Infinity, -Infinity, -Infinity]; // left, top, right and bottom
+      for (const v of list) {
+        p.copy(v).project(camera);
+        const x = ((p.x + 1) / 2) * w, y = ((1 - p.y) / 2) * h;
+        e[0] = Math.min(e[0], x); e[1] = Math.min(e[1], y); e[2] = Math.max(e[2], x); e[3] = Math.max(e[3], y);
+      }
+      return e;
+    };
+    const e = edges(points), whole = edges(all.ground), long = Math.max(e[2] - e[0], e[3] - e[1]);
+    const [x0, y0, x1, y1] = e.map((at, i) => { const out = i < 2 ? -1 : 1, on = Math.max(0, (whole[i] - at) * out); return at + out * (SIDE * long + Math.min(on, LINKED * long)); });
+    done();
+    const near = Math.min(room.w / (x1 - x0), room.h / (y1 - y0)) * (lifted ? OPENS_AT : 1), at = [left + room.w / 2, top + room.h / 2], size = [(x1 - x0) * near, (y1 - y0) * near];
+    frameOf = [at[0] - size[0] / 2, at[1] - size[1] / 2, ...size];
+    const { x: mx, y: my, z: mz } = now.middle;
+    return { mx, my, mz, far, near, ox: w / 2 + ((x0 + x1) / 2 - w / 2) * near - at[0], oy: h / 2 + ((y0 + y1) / 2 - h / 2) * near - at[1] };
+  }
+  let frameOf = null; // where that part is in the box, with its margins: left, top, width and height
   const HOME = { turn: 0, tilt: 0 }; // the first view in the camera's own angles, filled by `arrange`
   const first = { wide: { zoom: 1, x: 0, y: 0 }, phone: { zoom: 1, x: 0, y: 0 } }; // what the first view adds to the fit: how much closer, and how far to the right and down, in parts of the box
-  let pose = { ...HOME, far: 1, near: 1, ox: 0, oy: 0 };
+  let faced = false; // `turnToShown` has chosen the first view
+  let pose = { ...HOME, mx: 0, my: 0, mz: 0, far: 1, near: 1, ox: 0, oy: 0 };
   function stand(w, h) {
-    const { turn, tilt, far, near, ox, oy } = pose;
+    const { turn, tilt, mx, my, mz, far, near, ox, oy } = pose;
+    middle.set(mx, my, mz);
     camera.zoom = near;
     camera.setViewOffset(w, h, ox, oy, w, h);
     camera.position.set(Math.sin(tilt) * Math.sin(turn), Math.cos(tilt), Math.sin(tilt) * Math.cos(turn)).multiplyScalar(far).add(middle);
     camera.lookAt(middle);
-    camera.rotateZ(look.roll);
     camera.updateMatrixWorld();
     const whole = { zoom: near, ox, oy };
-    if (pose.turn !== HOME.turn || pose.tilt !== HOME.tilt || look.roll) keepWhole(w, h, whole);
+    if (pose.turn !== HOME.turn || pose.tilt !== HOME.tilt) keepWhole(w, h, whole);
     if (look.zoom === 1) return;
     if (anchor) {
       const at = anchor.clone().project(camera);
@@ -598,7 +669,7 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
     // A turned mountain can be taller than a low box, or wider than the lift view: then it gets a bit smaller and moves, so that nothing is cut off.
     const EDGE = 3, v = new T.Vector3();
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-    for (const spot of ground) {
+    for (const spot of now.ground) {
       v.copy(spot).project(camera);
       const x = ((v.x + 1) / 2) * w, y = ((1 - v.y) / 2) * h;
       x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
@@ -616,6 +687,7 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
     const w = box.clientWidth, h = box.clientHeight;
     if (!w || !h) return false;
     renderer.setSize(w, h, false);
+    others.uEdge.value = [0, 0, canvas.width, canvas.height];
     camera.aspect = w / h;
     return [w, h];
   }
@@ -627,6 +699,34 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
     pose = { ...pose, ...fit(...room) };
     stand(...room);
     draw();
+  }
+  function placeArrow(to, { east, south, altitude, size }) {
+    const { position: p } = to;
+    p.set(east ?? p.x, altitude == null ? p.y : altitude * up, south ?? p.z);
+    to.size = size ?? to.size;
+  }
+  /** Sets where the first view looks from, in degrees, and what depends on it. */
+  function face(turn, tilt) {
+    if (turn == null && tilt == null) return;
+    if (turn != null) HOME.turn = Math.PI - (turn * Math.PI) / 180;
+    if (tilt != null) HOME.tilt = Math.PI / 2 - (tilt * Math.PI) / 180;
+    FRONT.setFromSphericalCoords(1, HOME.tilt, HOME.turn);
+    setLines();
+  }
+  /** A shared mountain has a first view for the resort alone and one for all of it. Turns to the one that belongs to what is in color. */
+  function turnToShown() {
+    const next = part && !shown.others ? part : all, opening = !faced;
+    faced = true;
+    if (next === now) return;
+    now = next;
+    const { turn, tilt } = now === all ? resort.view3d.whole : resort.view3d;
+    face(turn, tilt);
+    drawSky();
+    if (opening) { Object.assign(pose, HOME); setAmount(amount); frame(); return; }
+    setAmount(amount);
+    const round = 2 * Math.PI;
+    pose.turn += Math.round((HOME.turn - pose.turn) / round) * round; // the short way
+    travel(OPENING);
   }
   /**
    * Changes the first view and the wind arrow, and answers with all that is set, in the same shape. tune.html is made of this.
@@ -640,23 +740,16 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
       tint();
     }
     const rad = Math.PI / 180;
-    if (turn != null) HOME.turn = Math.PI - turn * rad;
-    if (tilt != null) HOME.tilt = Math.PI / 2 - tilt * rad;
-    if (turn != null || tilt != null) {
-      FRONT.setFromSphericalCoords(1, HOME.tilt, HOME.turn);
-      for (const tag of Object.values(tags)) if (tag.m != null) tag.points = contour(tag.m * up);
-    }
+    face(turn, tilt);
     Object.assign(first.wide, wide); Object.assign(first.phone, phone);
     if (to) {
-      const { position } = arrow.group;
-      position.set(to.east ?? position.x, to.altitude == null ? position.y : to.altitude * up, to.south ?? position.z);
-      arrow.size = to.size ?? arrow.size;
+      placeArrow(now.arrow, to);
     }
     setAmount(amount);
     Object.assign(pose, HOME);
     frame();
-    const place3d = ({ group: { position: { x, y, z } }, size: s }) => ({ east: Math.round(x), south: Math.round(z), altitude: Math.round(y / up), size: s });
-    return { turn: (180 - HOME.turn / rad + 360) % 360, tilt: 90 - HOME.tilt / rad, wide: { ...first.wide }, phone: { ...first.phone }, wind: place3d(arrow), colors: { dark: { ...tints.dark }, light: { ...tints.light } } };
+    const place3d = ({ position: { x, y, z }, size: s }) => ({ east: Math.round(x), south: Math.round(z), altitude: Math.round(y / up), size: s });
+    return { turn: (180 - HOME.turn / rad + 360) % 360, tilt: 90 - HOME.tilt / rad, wide: { ...first.wide }, phone: { ...first.phone }, wind: place3d(now.arrow), colors: { dark: { ...tints.dark }, light: { ...tints.light } } };
   }
   /** Opens or closes the lift view. It can turn back halfway. */
   function openLifts(open) {
@@ -664,7 +757,7 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
     lifted = open;
     travel(OPENING * Math.max(0.3, Math.abs((open ? 1 : 0) - amount)));
   }
-  /** Puts the lift view back as it opened, after turning, zooming and rolling. */
+  /** Puts the lift view back as it opened, after turning and zooming. */
   function resetLifts() { if (lifted && !moving) travel(450); }
   /** Moves to the first look of the view that is open now. */
   function travel(long) {
@@ -678,14 +771,14 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
       if (room) {
         const end = { ...to, ...fit(...room) };
         for (const key of Object.keys(pose)) pose[key] = start[key] + (end[key] - start[key]) * f;
-        for (const [key, end] of [["zoom", 1], ["x", 0], ["y", 0], ["roll", 0]]) look[key] = seenAt[key] + (end - seenAt[key]) * f;
+        for (const [key, end] of [["zoom", 1], ["x", 0], ["y", 0]]) look[key] = seenAt[key] + (end - seenAt[key]) * f;
         stand(...room);
         render();
       }
       if (part < 1) { requestAnimationFrame(step); return; }
       moving = 0;
       Object.assign(pose, { turn: to.turn, tilt: to.tilt });
-      Object.assign(look, { zoom: 1, x: 0, y: 0, roll: 0 });
+      Object.assign(look, { zoom: 1, x: 0, y: 0 });
       frame();
     };
     step();
@@ -695,6 +788,18 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
   const labels = resort.bands.map((_, n) => box.querySelector(`.bands [data-band="${n}"]`));
   const tags = Object.fromEntries(["snow", "zero"].map((key) => [key, { el: box.querySelector(`.tag-${key}`), points: [], m: null, ...flatMark() }]));
   const showLines = () => { for (const tag of Object.values(tags)) if (tag.uniform) tag.uniform.value = tag.m == null || !shown.lines ? -1e6 : tag.m * up; box.classList.toggle("nolines", !shown.lines); };
+  let heights = [null, null]; // of the snow line and the freezing level, in meters
+  /** Puts the two lines on the ground that the view is made for. */
+  function setLines() {
+    for (const [tag, at, uniform] of [[tags.snow, heights[0], lines.uSnow], [tags.zero, heights[1], lines.uZero]]) {
+      const m = at * up > now.top ? null : at; // no line above the top of the mountain
+      if (at != null) tag.el.hidden = m == null;
+      tag.m = m;
+      tag.uniform = uniform;
+      tag.points = m == null ? [] : contour(m * up);
+    }
+    showLines();
+  }
   /* The labels of the two lines are painted into the 3D picture, right after the ground and before all else, so that everything but the ground covers them. The buttons over them are see-through. */
   scene.traverse((o) => { if (o.isMesh && !drawn.has(o.material)) o.renderOrder = Math.max(o.renderOrder, 2); });
   function flatMark() {
@@ -778,7 +883,10 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
     camera.updateMatrixWorld(); // turning has moved it, and the places on the screen are worked out before the picture
     if (strips.visible) drawLines();
     drawRopes();
-    if (amount < 1) place2d(); else turnCompass();
+    if (amount < 1) place2d(); else {
+      turnCompass();
+      for (const { plate, dots } of Object.values(tags)) plate.visible = dots.visible = false; // without motion, place2d never sees them fade
+    }
     renderer.render(scene, camera);
     if (ropes.visible) placeNames();
   }
@@ -807,7 +915,7 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
       const w = tag.el.offsetWidth, h = tag.el.offsetHeight, end = rightEnd(tag.points);
       if (!w) { tag.plate.visible = false; continue; } // nothing is shown yet
       if (end) tag.last = end[1] - h / 2;
-      put.push({ tag, w, h, end, y: tag.m * up > box3.y1 ? 0 : tag.last ?? H / 2 }); // above the top: as high as it can be
+      put.push({ tag, w, h, end, y: tag.last ?? H / 2 });
     }
     const lowest = H - 28; // the credits are below
     if (put.length === 2 && put[1].y - put[0].y < put[0].h + 4) { // the freezing level is the higher one
@@ -828,7 +936,7 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
     }
     turnCompass();
   }
-  const turnCompass = () => box.querySelector(".compass").style.setProperty("--turn", `${(((pose.turn + look.roll) * 180) / Math.PI).toFixed(1)}deg`);
+  const turnCompass = () => box.querySelector(".compass").style.setProperty("--turn", `${((pose.turn * 180) / Math.PI).toFixed(1)}deg`);
 
   // A click beside a lift chooses it. A click that ends a turn does not.
   let pressed = null;
@@ -849,12 +957,20 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
   document.addEventListener("visibilitychange", draw);
 
   canvas.addEventListener("webglcontextrestored", draw); // a phone can take the graphics away for a while
-  busy("drawing the mountain");
+  busy(t("drawing the mountain"));
   box.prepend(canvas);
   box.classList.add("solid");
-  arrange({ ...VIEW, ...resort.view3d });
+  if (part && resort.view3d.whole.wind) placeArrow(all.arrow, resort.view3d.whole.wind);
+  arrange(resort.view3d);
   return {
-    copyright, openLifts, resetLifts, arrange,
+    copyright, openLifts,
+    /** For the pictures of tools/look.mjs: where the resort's part of a shared mountain is, in parts of the canvas (left, top, width, height), with the gray of the others fading out there. Null for a mountain that isn't shared. */
+    cutOut() {
+      if (now !== part) return null;
+      const w = box.clientWidth, h = box.clientHeight, [x, y, wide, high] = [frameOf[0] / w, frameOf[1] / h, frameOf[2] / w, frameOf[3] / h];
+      others.uEdge.value = [x * canvas.width, (1 - y - high) * canvas.height, (x + wide) * canvas.width, (1 - y) * canvas.height];
+      return [x, y, wide, high];
+    }, resetLifts, arrange,
     /** How far a drag on the screen moves something at the arrow's place: meters per pixel, and the direction of the screen's right as [east, south]. */
     scaleAt() {
       const far = arrow.group.position.distanceTo(camera.position), turn = pose.turn;
@@ -865,6 +981,7 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
       const spots = new Map(cables.map((c) => [c.id, c.spot]));
       picked = chosen;
       cables = list.map(({ id, modelNames, color, dashed, tag, length_m }) => ({ id, dashed, tag, long: length_m, spot: spots.get(id), color: new T.Color(color), parts: modelNames.map(partOf).filter(Boolean) }));
+      paintLifts(); // those that are no longer in the list lose their color
       draw();
     },
     /** Call it when the labels have changed. */
@@ -875,13 +992,8 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
       sky = now;
       drawSky();
       if (first && shown.sun) frame();
-      for (const [tag, m, uniform] of [[tags.snow, line, lines.uSnow], [tags.zero, freezing, lines.uZero]]) {
-        if (tag.m === m) continue;
-        tag.m = m;
-        tag.points = m == null ? [] : contour(m * up);
-        tag.uniform = uniform;
-      }
-      showLines();
+      heights = [line, freezing];
+      setLines();
       blowing = wind?.dir != null;
       arrow.group.visible = blowing && shown.wind && amount < 0.4;
       if (blowing) {
@@ -898,21 +1010,26 @@ export async function startMountain(box, resort, file, { step: busy = () => {}, 
       const next = () => { draw(); if (performance.now() < end) requestAnimationFrame(next); };
       next();
     },
-    /** Shows or hides the wind arrow, its label, the sun, and the snow and 0° lines: show({ labels: false }). */
+    /** Shows or hides the wind arrow, its label, the sun, and the snow and 0° lines, and gives the parts of linked resorts their colors (`others`), which has a view of its own: show({ labels: false }). */
     show(change) {
       const { sun: had } = shown;
       Object.assign(shown, change);
+      others.uGray.value = shown.others ? 0 : 1;
+      paintLifts();
       arrow.group.visible = blowing && shown.wind && amount < 0.4;
       box.classList.toggle("nowind", !(shown.wind && shown.labels));
       showLines();
       drawSky();
       if (shown.sun !== had) frame(); // its way needs some room
+      turnToShown();
       place2d();
       draw();
     },
     theme(name) {
       const c = COLORS[name];
       themed = name; tint();
+      others.uFaint.value = name === "light" ? [0.3, 0.36] : [0.12, 0.03];
+      paintLifts();
       const css = getComputedStyle(document.documentElement);
       paint.pin.set(css.getPropertyValue("--pin").trim()); paint.rim.set(css.getPropertyValue("--bg").trim());
       const color = css.getPropertyValue("--sun").trim();

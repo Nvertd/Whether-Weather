@@ -1,0 +1,26 @@
+{
+ "areas": {
+  "hakuba-goryu": {
+   "五竜テレキャビン": "Goryu Telecabine",
+   "アルプス第１ペア": "Alps 1",
+   "アルプス第２ペア": "Alps 2",
+   "アルプス第３ペア": "Alps 3",
+   "アルプス第４ペア": "Alps 4",
+   "とうみ第１ペア": "Toomi 1",
+   "とうみ第２ペア": "Toomi 2",
+   "とうみスカイフォー": "Toomi Sky Four",
+   "いいもり第１高速ペア": "Iimori 1",
+   "いいもり第６": "Iimori 6",
+   "コスモフォー": "Cosmo Four",
+   "ミルキーフォー": "Milky Four"
+  },
+  "hakuba47": {
+   "ゴンドラリフトLine8": "47 Line 8 Gondola",
+   "ペアリフト Line A,B": "47 Line A/B",
+   "クワッドリフト Line C": "47 Line C",
+   "ペアリフト Line D": "47 Line D",
+   "高速ペアリフト Line E": "47 Line E"
+  }
+ },
+ "winding": 1.8
+}

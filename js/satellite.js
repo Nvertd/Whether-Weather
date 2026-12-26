@@ -6,7 +6,6 @@
 // The ready-made color picture of each date is no use here: snow in the sun is plain white in it.
 const LIST = "https://earth-search.aws.element84.com/v1/search";
 const FILES = "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs";
-const CORNER = { "54STF": [199980, 4100040] }; // west and north edge of a map square, in meters
 export const CLOUDY = 70; // percent of cloud cover from which a picture counts as covered
 const HEAD = 16384; // the first bytes of a file hold the places of all its parts
 
@@ -77,6 +76,13 @@ async function band(url, level, box) {
 /** Brightness on screen, 0 to 255. Sunlit snow reaches 1.2, so the top is set above 1 to keep its shape visible. */
 export const tone = (value) => 255 * Math.min(1, Math.max(0, (value / 1e4 - 0.02) / 1.23)) ** (1 / 1.4);
 
+/** The west and north edge of a map square like "54STF" in meters, as the satellite's files have them: on whole dots of 60 m. `lat` is a latitude near it, because the letters repeat every 2,000 km. */
+export function cornerOf(square, lat) {
+  const zone = +square.slice(0, 2), column = "ABCDEFGHJKLMNPQRSTUVWXYZ".indexOf(square[3]) % 8, row = "ABCDEFGHJKLMNPQRSTUV".indexOf(square[4]) - (zone % 2 ? 0 : 5);
+  const near = utm(lat, zone * 6 - 183, zone)[1] / 1e5, top = row + 1 + 20 * Math.round((near - row - 0.5) / 20);
+  return [Math.floor(((column + 1) * 1e5) / 60) * 60, Math.ceil((top * 1e5) / 60) * 60];
+}
+
 /** The newest pictures of the map square, newest first, all or only those with less cloud cover than `most` percent. */
 async function list(square, most) {
   const res = await fetch(LIST, {
@@ -115,7 +121,7 @@ export function frameOf({ origin: [lat0, lon0], perDegree: [perLat, perLon], vie
  * If the newest is the one taken at `known`, nothing is loaded and `same` is true. tools/pictures.mjs uses this too, so nothing here may need a page.
  */
 export async function read(space, fine, most, known) {
-  const { square } = space, zone = +square.slice(0, 2), [west, north] = CORNER[square], frame = frameOf(space);
+  const { square } = space, zone = +square.slice(0, 2), [west, north] = cornerOf(square, space.origin[0]), frame = frameOf(space);
   const [a, b, c, d] = [[0, 0], [1, 0], [0, 1], [1, 1]].map((p) => { const [e, n] = utm(...frame.ground(p), zone); return [(e - west) / 10, (north - n) / 10]; }); // in dots of 10 m
   const [x0, x1, y0, y1] = [0, 1].flatMap((k) => { const v = [a, b, c, d].map((p) => p[k]); return [Math.floor(Math.min(...v) / 2) * 2 - 2, Math.ceil(Math.max(...v) / 2) * 2 + 2]; });
   const box = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };

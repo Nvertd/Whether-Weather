@@ -1,0 +1,20 @@
+// The names that only Hakuba Goryu has, in other languages: [Japanese, Traditional Chinese]. The page's own words are in js/words.js, and names that several resorts share in js/places.js.
+export default {
+  "Hakuba Goryu": ["白馬五竜", "白馬五龍"],
+  Toomi: ["とおみ", "Toomi 遠見"],
+  Iimori: ["いいもり", "Iimori 飯森"],
+  "Alps-daira": ["アルプス平", "阿爾卑斯平"],
+  "Upper Alps-daira": ["アルプス平 上部", "阿爾卑斯平上部"],
+  "Goryu Telecabine": ["五竜テレキャビン", "五龍箱型纜車 Telecabine"],
+  "Toomi Sky Four": ["とおみスカイフォー", "Toomi Sky Four"],
+  "Toomi 1": ["とおみ第1ペア", "Toomi 第1雙人吊椅"],
+  "Toomi 2": ["とおみ第2ペア", "Toomi 第2雙人吊椅"],
+  "Alps 1": ["アルプス第1ペア", "阿爾卑斯第1雙人吊椅"],
+  "Alps 2": ["アルプス第2ペア", "阿爾卑斯第2雙人吊椅"],
+  "Alps 3": ["アルプス第3ペア", "阿爾卑斯第3雙人吊椅"],
+  "Alps 4": ["アルプス第4ペア", "阿爾卑斯第4雙人吊椅"],
+  "Iimori 1": ["いいもり第1高速ペア", "Iimori 第1高速雙人吊椅"],
+  "Iimori 6": ["いいもり第6", "Iimori 第6吊椅"],
+  "Milky Four": ["ミルキーフォー", "Milky Four"],
+  "Cosmo Four": ["コスモフォー", "Cosmo Four"],
+};

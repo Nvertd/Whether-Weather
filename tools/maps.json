@@ -1,0 +1,55 @@
+{
+  "about": "Where the lifts stand on the resorts' trail maps, for the direction that a map looks from: `node tools/look.mjs view`. Each lift: [x, y of its lower end, x, y of its upper end], in dots of the map's picture, `wide` dots across. Lifts that are not on the map, or can't be told apart, are left out.",
+  "goryu-47": {
+    "source": "https://www.samuraisnow.com/sites/default/files/_hakuba/Hakuba-47-Goryu-Ski-Resort-Map.pdf", "wide": 2000,
+    "lifts": {
+      "47 Line 8 Gondola": [1528, 1100, 1724, 655], "47 Line D": [1492, 1085, 1422, 722], "47 Line A/B": [1610, 808, 1618, 624], "47 Line C": [1574, 848, 1265, 455], "47 Line E": [1265, 455, 920, 266],
+      "Goryu Telecabine": [540, 1012, 1000, 358], "Toomi 2": [630, 845, 872, 605], "Iimori 6": [588, 1024, 770, 772], "Cosmo Four": [830, 1118, 922, 660], "Iimori 1": [742, 1172, 592, 1048], "Milky Four": [803, 1090, 682, 970],
+      "Toomi 1": [502, 1012, 635, 848], "Toomi Sky Four": [343, 1015, 740, 686], "Alps 1": [1110, 385, 848, 245], "Alps 3": [826, 475, 858, 285], "Alps 2": [731, 436, 747, 280], "Alps 4": [720, 436, 740, 260]
+    }
+  },
+  "cortina-norikura": {
+    "source": "https://www.samuraisnow.com/sites/default/files/_hakuba/Norikura-Cortina-Trail-Map.jpg", "wide": 980,
+    "lifts": {
+      "Alps 10": [428, 368, 560, 318], "Alps 9": [462, 505, 415, 372], "Alps 8": [533, 540, 500, 450], "Alps 1": [225, 512, 58, 440], "Alps 3": [258, 508, 168, 348], "Alps 4": [268, 497, 235, 400], "Alps 5": [315, 505, 250, 360], "Alps 6": [318, 500, 332, 402],
+      "Cortina 1": [688, 478, 620, 418], "Cortina 2": [690, 480, 697, 373], "Cortina 3": [780, 470, 840, 395], "Cortina 4": [695, 373, 620, 282], "Cortina 5": [745, 378, 808, 315], "Cortina 6": [587, 540, 618, 422]
+    }
+  },
+  "hakuba-iwatake": {
+    "source": "https://www.samuraisnow.com/sites/default/files/_hakuba/Hakuba-Iwatake-Ski-Resort-Map.pdf", "wide": 2000,
+    "lifts": {
+      "3-sen North": [1646, 345, 1284, 250], "4-sen East": [1480, 328, 1267, 254], "Sawa Lift": [1775, 578, 1248, 263], "5-sen South": [805, 408, 1200, 248], "Noah Gondola": [1175, 1230, 1222, 268], "Chuo Express": [1070, 1216, 1060, 424], "Rai Pair": [1038, 1216, 1023, 960], "Kamo 1": [848, 1228, 597, 665]
+    }
+  },
+  "tsugaike": {
+    "source": "https://www.samuraisnow.com/sites/default/files/_hakuba/Hakuba-Tsugaike-Kogen-Ski-Resort-Map-2020.pdf", "wide": 2000,
+    "lifts": {
+      "Eve Gondola": [996, 1418, 1338, 355], "Karamatsu Express": [1040, 1368, 1362, 920], "Central Triple": [1134, 1377, 1485, 975], "Skyliner 3": [533, 1407, 790, 1038], "Skyliner 2": [687, 1372, 885, 1032], "Champion Quad": [1508, 1032, 1688, 718],
+      "Shirakaba Quad": [1163, 945, 1210, 590], "Maruyama 1": [962, 960, 873, 790], "Han-no-ki 1": [1130, 945, 1014, 645], "Han-no-ki Express": [1213, 400, 1323, 350], "Tsuga 2": [1378, 316, 1527, 264]
+    }
+  },
+  "shiga-central": {
+    "source": "https://piste-maps.co.uk/pistemaps/Japan/Shiga-Kogen-Piste-Ski-Map-2024.pdf", "wide": 2000,
+    "lifts": {
+      "Hosaka Quad": [1791, 1162, 1754, 940], "Maruike 1": [1611, 1090, 1673, 956], "Maruike 2": [1611, 1106, 1693, 1078], "Hasuike": [1502, 1006, 1629, 933], "Yama-no-Eki Gondola": [1262, 1075, 1375, 1145], "Giant": [1273, 1077, 1538, 848],
+      "Bunadaira Gondola": [1212, 1083, 1218, 796], "Higashidateyama Gondola": [1152, 838, 1013, 461], "Nishidateyama Quad": [1197, 1106, 994, 970], "Hoodie Quad": [930, 1047, 794, 887], "Nishidateyama 2": [896, 829, 772, 871],
+      "Takamagahara Quad": [920, 762, 1003, 508], "Takamagahara 2": [978, 793, 1010, 667], "Takamagahara 3": [912, 761, 946, 661], "Okojo Quad": [806, 756, 877, 621],
+      "Ichinose Quad": [434, 781, 797, 463], "Ichinose 2B": [446, 795, 667, 614], "Ichinose 2A": [463, 798, 592, 694], "Ichinose 3": [608, 769, 836, 472],
+      "Diamond Pair": [369, 840, 445, 829], "Diamond Quad": [338, 804, 131, 828], "Yamanokami 2": [189, 706, 110, 824], "Terakoya Quad": [1083, 432, 1276, 247], "Terakoya 1": [1090, 440, 1034, 455]
+    }
+  },
+  "madarao-tangram": {
+    "source": "https://piste-maps.co.uk/pistemaps/Japan/Madarao-Piste-Ski-Trail-Map-2023-24.jpg", "wide": 1162,
+    "lifts": {
+      "Super Quad": [371, 369, 467, 173], "Quad 2": [407, 377, 468, 244], "Lift 3": [480, 238, 513, 126], "Lift 5": [348, 355, 354, 267], "Lift 1": [366, 402, 190, 393], "Lift 11": [539, 392, 602, 309], "Lift 12": [605, 297, 617, 229], "Lift 13": [582, 232, 539, 102], "Lift 15": [612, 298, 722, 228],
+      "Pair 2": [732, 219, 672, 140], "Pair 1": [921, 353, 746, 227], "Quad 3": [934, 347, 814, 273], "Quad 5": [973, 349, 785, 196], "Pair 6": [1018, 305, 923, 268]
+    }
+  },
+  "nozawa-onsen": {
+    "source": "https://piste-maps.co.uk/pistemaps/Japan/Nozawa-Onsen-Piste-Ski-Map-2023-24.jpg", "wide": 1653,
+    "lifts": {
+      "Nagasaka Gondola": [720, 720, 836, 262], "Hikage Gondola": [463, 753, 517, 342], "Yamabiko Four": [709, 239, 857, 52], "Yamabiko Four 2": [845, 240, 907, 113], "Skyline Link": [850, 258, 926, 220], "Uenotaira Four": [459, 336, 834, 248], "Paradise Four": [433, 426, 503, 342],
+      "Challenge Pair": [315, 622, 386, 366], "Kandahar Pair": [340, 722, 32, 608], "Hikage Four": [481, 720, 499, 558], "Hikage Triple": [536, 713, 624, 611], "Nagasaka Triple": [701, 728, 647, 600], "Nagasaka Four": [739, 708, 825, 558], "Nagasaka Gondola Link": [1059, 814, 969, 671]
+    }
+  }
+}
