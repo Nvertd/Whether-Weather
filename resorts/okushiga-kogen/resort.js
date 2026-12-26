@@ -34,7 +34,7 @@ export default {
       { id: "49", name: "Okushiga 2", type: "chair", seats: 2, grip: "detachable", length: 1555, ride: 6 },
       { id: "50", name: "Okushiga 3", type: "chair", seats: 2, grip: "detachable", length: 527, ride: 2 },
       { id: "51", name: "Okushiga 4", type: "chair", seats: 2, grip: "fixed", length: 376, ride: 3 },
-      { id: "6", name: "Okushiga 6", type: "chair", seats: 2, grip: "fixed", length: 645, measured: true, without: { status: "SUSPENDED", comment: "The resort says that it doesn’t run this winter" } },
+      { id: "okushiga-6", name: "Okushiga 6", type: "chair", seats: 2, grip: "fixed", length: 645, measured: true, without: { status: "SUSPENDED", comment: "The resort says that it doesn’t run this winter" } },
     ],
   },
   station: { source: "jma", id: "42121", name: "Kusatsu", word: "town", m: 1224 }, // the nearest with rain, snow, wind and temperature, on the other side of the ridge

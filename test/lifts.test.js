@@ -82,6 +82,15 @@ test("one entry for two lifts, and several for one lift", () => {
   const of = (name) => lifts.find((l) => l.name === name).status;
   assert.deepEqual(["Alps 2", "Alps 4", "Toomi Sky Four", "Cosmo Four"].map(of), ["OPERATING", "OPERATING", "OPERATING", "UNKNOWN"]);
 });
+test("one entry for two lifts, with a remark that says which one runs", () => {
+  const goryu = RESORTS.find((r) => r.id === "hakuba-goryu");
+  const running = (comment) => readLifts(goryu, { enabled: true, fetchedAt: "2026-12-26T04:50:00Z", lifts: { 558: { status: "OPERATING", comment, startTime: "08:15", endTime: "16:30", updateDate: "2026-12-26T04:00:00Z" } } }, "").lifts.filter((l) => l.status === "OPERATING").map((l) => l.name);
+  assert.deepEqual(["アルプス第2営業", "アルプス第4営業", ""].map(running), [["Alps 2"], ["Alps 4"], ["Alps 2", "Alps 4"]]);
+});
+test("a number in Shiga Kogen's feed belongs to one lift", () => {
+  const names = new Map();
+  for (const r of RESORTS.filter((r) => r.lifts.source === "shigakogen")) for (const { id, name } of r.lifts.list) assert.equal(names.set(id, names.get(id) ?? name).get(id), name, r.id);
+});
 test("remarks in English", () => {
   assert.equal(remark("※上り最終15：00"), "Last ride up 15:00");
   assert.equal(remark("(定刻8:10)準備ができ次第、運行いたします"), "Starts at 8:10 or when it is ready");

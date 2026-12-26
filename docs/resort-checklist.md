@@ -33,12 +33,10 @@ Nothing is open.
 ## Jiigatake
 
 - [ ] **Live cameras** (asked in version 57): no source yet. Until then: “Unavailable for now”
-- [ ] **Correction of the temperature** (asked in version 72): `history`, from tools/temperature.py
 
 ## Kashimayari
 
 - [ ] **Live cameras** (asked in version 57): no source yet. Until then: “Unavailable for now”
-- [ ] **Correction of the temperature** (asked in version 72): `history`, from tools/temperature.py
 
 ## Tsugaike
 
@@ -132,7 +130,7 @@ Nothing is open.
 | Live cameras | 57 | 1 | 0 | 27 |
 | Satellite picture | 34 | 28 | 0 | 0 |
 | Weather station | 3 | 28 | 0 | 0 |
-| Correction of the temperature | 72 | 26 | 2 | 0 |
+| Correction of the temperature | 72 | 28 | 0 | 0 |
 | Resort’s own snow report | 4 | 28 | 0 | 0 |
 
 ## All resorts
@@ -146,8 +144,8 @@ Nothing is open.
 | Hakuba Norikura | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | ✓ | ✓ |
 | Hakuba Sanosaka | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | ✓ | ✓ |
 | Hakuba47 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | ✓ | ✓ |
-| Jiigatake | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
-| Kashimayari | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | to do | ✓ |
+| Jiigatake | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | ✓ | ✓ |
+| Kashimayari | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | ✓ | ✓ |
 | Tsugaike | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | ✓ | ✓ |
 | Giant | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | ✓ | ✓ |
 | Hasuike | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | ✓ | ✓ |

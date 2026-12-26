@@ -45,6 +45,7 @@ export function readLifts(resort, answer, syncedAt, more = null) {
     syncedAt, ...about,
     lifts: unknownLifts(resort).map((lift, i) => {
       const said = live[i] ?? resort.lifts.list[i].without; // what the resort says about a lift that the source leaves out
+      if (said?.written && said.written === resort.lifts.list[i].idle) return { ...lift, comment: said.comment, name_ja: said.name_ja, status: "SUSPENDED" }; // one entry for two lifts, of which the other one runs
       return { ...lift, ...said, status: Object.hasOwn(STATUS, said?.status ?? "") ? said.status : "UNKNOWN" };
     }),
   };

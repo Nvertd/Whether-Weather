@@ -11,11 +11,13 @@ export const CREDIT = t("gelandemap, with yukiyama’s data");
 
 const COMMENTS = {
   "営業期間外": t("Closed for this part of the season"), "今季営業終了　Season Closed": t("Closed for the season"), "Opening Delayed": t("Opening delayed"), "本日クローズ": t("Closed today"),
+  "観光営業のみ": t("Sightseeing only"), "営業準備中": t("Getting ready to open"),
   "ゴンドラが運休の際に運行いたします": t("Runs when the gondola doesn’t"), "輸送用リフト": t("For getting up and down the mountain"), "初級者向けコース": t("Beginner runs"),
   "アルプス第2営業": t("Of lifts 2 and 4, lift 2 runs"), "アルプス第4営業": t("Of lifts 2 and 4, lift 4 runs"),
   "白馬三山が望める絶景のオープンバーンです。": t("Open slope with a view of the three Hakuba peaks"), "全長約1,000ｍのレーシングコース": t("Racing course of about 1,000 m"),
 };
 const LASTING = new Set(["営業期間外", "今季営業終了　Season Closed", "Opening Delayed", "本日クローズ"]); // these are left standing for months
+const LIMITS = new Set(["観光営業のみ"]); // a running lift that doesn't take skiers: said in the list too
 /** The resort's remark, which is Japanese, in the language of the page where it has a known form, otherwise as written. */
 export function remark(text) {
   if (lang === "ja") return text;
@@ -42,7 +44,7 @@ export function read(feed) {
       const since = LASTING.has(now.comment) && days > 60 ? t(" (as of {month})", { month: dateWords(new Date(now.updateDate), { month: "short", year: "numeric" }) }) : "";
       const open = hour(now.startTime), close = hour(now.endTime);
       return {
-        status: now.status, comment: said + since, name_ja: now.name ?? null, updatedAt: now.updateDate ?? null,
+        status: now.status, comment: said + since, limited: LIMITS.has(now.comment), written: now.comment ?? "", name_ja: now.name ?? null, updatedAt: now.updateDate ?? null,
         // Out of season the feed can keep one leftover hour, which says nothing
         open: close ? open : null, close: open ? close : null,
       };

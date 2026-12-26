@@ -114,6 +114,15 @@ One check on Happo One itself: on 25 December 2026 at 15:36 the resort reported 
 
 It helps in every winter but 2025/26 with the Japanese model, where the cells of Iwatake, Norikura and Tsugaike came out 0.06° worse. The share of the rest that shows at Kusatsu is 0.12 to 0.14, so `reaches` stays 0.1.
 
+**The resorts with Omachi's station** (version 105): 14,376 hours, November to April, from November 2023 to 26 December 2026, each winter with the numbers from the others.
+
+| | Japanese model | American model | One hour after a reading |
+|---|---|---|---|
+| Kashimayari | 1.60 to 1.45° | 1.88 to 1.71° | 0.69° |
+| Jiigatake | 1.45 to 1.40° | 1.88 to 1.71° | 0.67° |
+
+The forecast is closer to begin with there than in Hakuba, so the correction is smaller. No winter came out worse. The share of the rest that shows at Kusatsu is 0.17 and 0.15, so `reaches` stays 0.1.
+
 **Shiga Kogen: tested, no correction needed.** The visitor center at Hasuike (1,480 m) has [read the temperature every morning at 9:00](https://visitor-center.shigakogen.gr.jp/topics/topics-5543.html/) since 2021, in whole degrees. Against 569 mornings from December 2023 to December 2026, November to April:
 
 | | Average miss | Bias | With the average of the other winters taken off | With Kusatsu's error taken off |

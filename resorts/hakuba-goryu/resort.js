@@ -25,7 +25,7 @@ export default {
   pictures: { dark: "resorts/hakuba-goryu/dark.webp", light: "resorts/hakuba-goryu/light.webp" }, // of the shared mountain, with the areas of the others gray
   report: "https://www.hakubagoryu.jp/en/?season=winter",
   cams: "https://www.hakubagoryu.jp/en/live-camera/",
-  // Lengths: surfsnow.jp/guide/htm/r0041gc1.htm. How the cable holds the chairs: skiresort.com. The feed has one entry for Alps 2 and 4, several for the Toomi Sky Four by time of day,
+  // Lengths: surfsnow.jp/guide/htm/r0041gc1.htm. How the cable holds the chairs: skiresort.com. The feed has one entry for Alps 2 and 4 and says in its remark which one runs (`idle`: the remark with which this one doesn't), several for the Toomi Sky Four by time of day,
   // and none for the lifts of Iimori: `helper` reads those from `page`, where they are `written` like this.
   lifts: {
     source: "gelandemap", area: 230, helper: "goryu", page: "https://www.hakubavalley.com/en/weather_en/detail_goryu_en/",
@@ -35,8 +35,8 @@ export default {
       { id: 555, name: "Toomi 1", type: "chair", seats: 2, grip: "fixed", length: 358 },
       { id: 556, name: "Toomi 2", type: "chair", seats: 2, grip: "fixed", length: 745, entries: [556, 841] },
       { id: 557, name: "Alps 1", type: "chair", seats: 2, grip: "fixed", length: 616 },
-      { id: "alps-2", name: "Alps 2", type: "chair", seats: 2, grip: "fixed", length: 574, entries: [558] },
-      { id: "alps-4", name: "Alps 4", type: "chair", seats: 2, grip: "fixed", length: 740, entries: [558] },
+      { id: "alps-2", name: "Alps 2", type: "chair", seats: 2, grip: "fixed", length: 574, entries: [558], idle: "アルプス第4営業" },
+      { id: "alps-4", name: "Alps 4", type: "chair", seats: 2, grip: "fixed", length: 740, entries: [558], idle: "アルプス第2営業" },
       { id: 559, name: "Alps 3", type: "chair", seats: 2, grip: "fixed", length: 672 },
       { id: "iimori-1", name: "Iimori 1", type: "chair", seats: 2, grip: "detachable", length: 537, written: "いいもり第1高速ペアリフト", without: { comment: "Its status is only on the resort’s own page" } },
       { id: "iimori-6", name: "Iimori 6", type: "chair", seats: 2, grip: "fixed", length: 648, written: "いいもり第6ペアリフト", without: { comment: "Its status is only on the resort’s own page" } },

@@ -44,6 +44,16 @@ export default {
       { id: 4237, name: "Snow escalator", type: "carpet", seats: 1, grip: "fixed", length: 37, measured: true, parts: [] },
     ],
   },
-  station: { source: "jma", id: "48191", name: "Omachi", word: "city", m: 783 },
-  done: { view: 100, pictures: 100 },
+  station: { source: "jma", id: "48191", archive: "a0399", name: "Omachi", word: "city", m: 783 },
+  // How far off the temperature forecast was at that station in past winters, by tools/temperature.py. The entries are explained in resorts/happo-one/resort.js.
+  history: {
+    cells: { jma_msm: 1105, gfs_global: 1354 }, months: [11, 12, 1, 2, 3, 4], endsAt: 1224, reaches: 0.1, cloud: [20, 80], wind: 3,
+    first: [
+      [1.1, -0.2, 0.3, 0.5, 0.2, 0.5], [1.4, -0.1, 0.3, 0.5, 0.3, 0.3], [1.1, -0.5, 0.4, -0.2, 0.2, 0.2], [0.9, -0.7, 0.8, 0.2, 0.6, 0.5],
+      [0.3, -0.9, 0.8, -0.1, 0.5, 0.5], [0.1, -0.6, 0.5, -0.3, 0.4, 0.2], [0.2, -0.6, 0.0, 0.3, 0.1, 0.3], [0.7, -0.4, 0.1, 0.2, 0.2, 0.4],
+    ],
+    later: [0.5, 0.8, 1.4, 2.2, 0.9, -0.2, -0.7, 0.0],
+    keeps: [[0, 1], [1, 0.87], [2, 0.76], [3, 0.66], [6, 0.4], [9, 0.24], [12, 0.16], [18, 0.17], [24, 0.22], [36, 0.03]],
+  },
+  done: { temperature: 105, view: 100, pictures: 100 },
 };

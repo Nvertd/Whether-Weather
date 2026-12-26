@@ -45,6 +45,16 @@ export default {
       { id: 281, name: "Pair 7", type: "chair", seats: 2, grip: "fixed", length: 280 },
     ],
   },
-  station: { source: "jma", id: "48191", name: "Omachi", word: "city", m: 783 },
-  done: { view: 100, pictures: 100 },
+  station: { source: "jma", id: "48191", archive: "a0399", name: "Omachi", word: "city", m: 783 },
+  // How far off the temperature forecast was at that station in past winters, by tools/temperature.py. The entries are explained in resorts/happo-one/resort.js.
+  history: {
+    cells: { jma_msm: 1246, gfs_global: 1354 }, months: [11, 12, 1, 2, 3, 4], endsAt: 1224, reaches: 0.1, cloud: [20, 80], wind: 3,
+    first: [
+      [1.8, 0.0, 0.7, 0.2, 0.5, 0.2], [2.2, -0.2, 1.0, 0.1, 0.6, 0.1], [2.2, -0.3, 0.9, 0.4, 0.7, -0.1], [1.4, -0.3, 1.0, 0.0, 1.0, 0.4],
+      [0.2, -1.1, 0.6, -0.3, 0.6, 0.1], [-0.2, -0.9, 0.1, -0.6, 0.3, -0.2], [0.2, -0.8, -0.1, -0.1, 0.2, 0.0], [1.3, -0.5, 0.3, 0.0, 0.4, 0.1],
+    ],
+    later: [0.5, 0.8, 1.4, 2.2, 0.9, -0.2, -0.7, 0.0],
+    keeps: [[0, 1], [1, 0.87], [2, 0.77], [3, 0.68], [6, 0.44], [9, 0.28], [12, 0.19], [18, 0.16], [24, 0.18], [36, 0.02]],
+  },
+  done: { temperature: 105, view: 100, pictures: 100 },
 };

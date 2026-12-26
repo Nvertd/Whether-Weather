@@ -299,6 +299,8 @@ export const WORDS = {
   "Closed for the season": ["今季営業終了", "本季已結束營運"],
   "Opening delayed": ["運行開始の遅れ", "延後開放"],
   "Closed today": ["本日クローズ", "今日關閉"],
+  "Sightseeing only": ["観光営業のみ", "僅供觀光"],
+  "Getting ready to open": ["営業準備中", "準備營運中"],
   "Runs when the gondola doesn’t": ["ゴンドラ運休時に運行", "箱型纜車停駛時運行"],
   "For getting up and down the mountain": ["輸送用リフト", "上下山接駁用"],
   "Beginner runs": ["初級者向けコース", "初級雪道"],
