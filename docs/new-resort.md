@@ -34,10 +34,10 @@ Copy the shape of each entry from `resorts/happo-one/resort.js`. Its comments te
 
 | Part | Entries | How to get it |
 |---|---|---|
-| 3D model | `model`, and `at` for each altitude | `python tools/model.py <id>` makes `model.glb` from open map, terrain and satellite data, then `node tools/pack.mjs resorts/<id>/model.glb`. It needs `source.json` in the folder: the lifts of the resort with their names on the map and on the page. With a picture's name after the id it only draws the runs it found, to check them first |
+| 3D model | `model`, and `at` for each altitude | `python tools/model.py <id>` makes `model.glb` from open map, terrain and satellite data, then `node tools/pack.mjs resorts/<id>/model.glb`. It needs `source.json` in the folder: the lifts of the resort with their names on the map and on the page, and `square`, the satellite's map square. `runs` names runs of the resort that lie far from its lifts, `skip` those that aren't its own. A new square needs three clear days with snow in `DAYS`. With a picture's name after the id it only draws the runs it found, to check them first |
 | First view and wind arrow | `view3d`, `done.view` | `node tools/look.mjs view <id>` finds the best angle and writes it into `resort.js`: see [The best angle](#the-best-angle). Then look at the wind arrow, by hand on `tune.html` |
 | Pictures while the model loads | `pictures`, `done.pictures` | `node tools/look.mjs pictures <id>` draws `dark.webp` and `light.webp` from the first view. Again whenever the view or the model has changed |
-| Lifts | `lifts` | The source has to be one in `js/sources/`. Many Japanese resorts use gelandemap: the name in the address of their lift map and the number after `skiarea=` in what it loads. Lengths and seats are published or measured. `page`: the resort's own lift page, where the source has none. `entries`: the numbers in the source when they are not `id`. `idle`: where two lifts share one entry, the remark that means only the other one runs. `parts: []`: a lift that the model doesn't have. `without`: what to show for a lift that the source leaves out. `helper` and `written`: such a lift when the resort's page on hakubavalley.com has it, see `js/sources/hakubavalley.js` |
+| Lifts | `lifts` | The source has to be one in `js/sources/`. Many Japanese resorts use gelandemap: the name in the address of their lift map and the number after `skiarea=` in what it loads. Lengths and seats are published or measured. `page`: the resort's own lift page, where the source has none. `entries`: the numbers in the source when they are not `id`. `idle`: where two lifts share one entry, the remark that means only the other one runs. `parts: []`: a lift that the model doesn't have. `without`: what to show for a lift that the source leaves out. `helper` and `written`: such a lift when the resort's page on hakubavalley.com has it, see `js/sources/hakubavalley.js`. `ownpage`: where only the resort's own page has the status, our helper reads it (`worker/helper.js`), and `id` is the lift's name there |
 | Cameras | `streams`, `cams` | The YouTube ids on the resort's camera page |
 | Satellite picture | `space` | `node tools/space.mjs <id>` prints it from the model |
 | Station | `station` | The nearest one that measures rain, snow, wind and temperature, from the [agency's map](https://www.jma.go.jp/bosai/amedas/) |
@@ -70,8 +70,8 @@ A view with `byHand: true` is never overwritten: that of Happo One, 82.2° and 1
 
 | Direction from | Resorts |
 |---|---|
-| Trail map | Hakuba Goryu, Hakuba47, Hakuba Cortina, Hakuba Norikura, Hakuba Iwatake, Tsugaike, and the 13 areas in the middle of Shiga Kogen |
-| Base to peak | Hakuba Sanosaka, Kashimayari, Jiigatake, Yakebitaiyama, Okushiga Kogen, Yokoteyama, Shibutoge, Kumanoyu |
+| Trail map | Hakuba Goryu, Hakuba47, Hakuba Cortina, Hakuba Norikura, Hakuba Iwatake, Tsugaike, Madarao Kogen, Tangram, Nozawa Onsen, and the 13 areas in the middle of Shiga Kogen |
+| Base to peak | Hakuba Sanosaka, Kashimayari, Jiigatake, Yakebitaiyama, Okushiga Kogen, Yokoteyama, Shibutoge, Kumanoyu, Sapporo Teine |
 
 ### Languages
 

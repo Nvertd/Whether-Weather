@@ -37,5 +37,19 @@
       "Ichinose Quad": [434, 781, 797, 463], "Ichinose 2B": [446, 795, 667, 614], "Ichinose 2A": [463, 798, 592, 694], "Ichinose 3": [608, 769, 836, 472],
       "Diamond Pair": [369, 840, 445, 829], "Diamond Quad": [338, 804, 131, 828], "Yamanokami 2": [189, 706, 110, 824], "Terakoya Quad": [1083, 432, 1276, 247], "Terakoya 1": [1090, 440, 1034, 455]
     }
+  },
+  "madarao-tangram": {
+    "source": "https://piste-maps.co.uk/pistemaps/Japan/Madarao-Piste-Ski-Trail-Map-2023-24.jpg", "wide": 1162,
+    "lifts": {
+      "Super Quad": [371, 369, 467, 173], "Quad 2": [407, 377, 468, 244], "Lift 3": [480, 238, 513, 126], "Lift 5": [348, 355, 354, 267], "Lift 1": [366, 402, 190, 393], "Lift 11": [539, 392, 602, 309], "Lift 12": [605, 297, 617, 229], "Lift 13": [582, 232, 539, 102], "Lift 15": [612, 298, 722, 228],
+      "Pair 2": [732, 219, 672, 140], "Pair 1": [921, 353, 746, 227], "Quad 3": [934, 347, 814, 273], "Quad 5": [973, 349, 785, 196], "Pair 6": [1018, 305, 923, 268]
+    }
+  },
+  "nozawa-onsen": {
+    "source": "https://piste-maps.co.uk/pistemaps/Japan/Nozawa-Onsen-Piste-Ski-Map-2023-24.jpg", "wide": 1653,
+    "lifts": {
+      "Nagasaka Gondola": [720, 720, 836, 262], "Hikage Gondola": [463, 753, 517, 342], "Yamabiko Four": [709, 239, 857, 52], "Yamabiko Four 2": [845, 240, 907, 113], "Skyline Link": [850, 258, 926, 220], "Uenotaira Four": [459, 336, 834, 248], "Paradise Four": [433, 426, 503, 342],
+      "Challenge Pair": [315, 622, 386, 366], "Kandahar Pair": [340, 722, 32, 608], "Hikage Four": [481, 720, 499, 558], "Hikage Triple": [536, 713, 624, 611], "Nagasaka Triple": [701, 728, 647, 600], "Nagasaka Four": [739, 708, 825, 558], "Nagasaka Gondola Link": [1059, 814, 969, 671]
+    }
   }
 }

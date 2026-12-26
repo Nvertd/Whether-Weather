@@ -114,24 +114,40 @@ Nothing is open.
 
 - [ ] **Live cameras** (asked in version 57): no source yet. Until then: “Unavailable for now”
 
+## Madarao Kogen
+
+- [ ] **Live cameras** (asked in version 57): no source yet. Until then: “Unavailable for now”
+
+## Tangram
+
+- [ ] **Live cameras** (asked in version 57): no source yet. Until then: “Unavailable for now”
+
+## Nozawa Onsen
+
+- [ ] **Live cameras** (asked in version 57): no source yet. Until then: “Unavailable for now”
+
+## Sapporo Teine
+
+- [ ] **Live cameras** (asked in version 57): no source yet. Until then: “Unavailable for now”
+
 ## All parts
 
 “Asked in” is the version of the page that last needed something from each resort for this part.
 
 | Part | Asked in | Done | To do | No source yet |
 |---|---|---|---|---|
-| Name, place and altitudes | 3 | 28 | 0 | 0 |
-| Lift station of each altitude | 3 | 28 | 0 | 0 |
-| Names in Japanese and Chinese | 99 | 28 | 0 | 0 |
-| 3D model | 3 | 28 | 0 | 0 |
-| First view, wind arrow and colors | 66 | 28 | 0 | 0 |
-| Pictures shown while the model loads | 66 | 28 | 0 | 0 |
-| Lift status and facts | 55 | 28 | 0 | 0 |
-| Live cameras | 57 | 1 | 0 | 27 |
-| Satellite picture | 34 | 28 | 0 | 0 |
-| Weather station | 3 | 28 | 0 | 0 |
-| Correction of the temperature | 72 | 28 | 0 | 0 |
-| Resort’s own snow report | 4 | 28 | 0 | 0 |
+| Name, place and altitudes | 3 | 32 | 0 | 0 |
+| Lift station of each altitude | 3 | 32 | 0 | 0 |
+| Names in Japanese and Chinese | 99 | 32 | 0 | 0 |
+| 3D model | 3 | 32 | 0 | 0 |
+| First view, wind arrow and colors | 66 | 32 | 0 | 0 |
+| Pictures shown while the model loads | 66 | 32 | 0 | 0 |
+| Lift status and facts | 55 | 32 | 0 | 0 |
+| Live cameras | 57 | 1 | 0 | 31 |
+| Satellite picture | 34 | 32 | 0 | 0 |
+| Weather station | 3 | 32 | 0 | 0 |
+| Correction of the temperature | 72 | 32 | 0 | 0 |
+| Resort’s own snow report | 4 | 32 | 0 | 0 |
 
 ## All resorts
 
@@ -165,3 +181,7 @@ Nothing is open.
 | Terakoya | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | ✓ | ✓ |
 | Yakebitaiyama | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | ✓ | ✓ |
 | Yokoteyama | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | ✓ | ✓ |
+| Madarao Kogen | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | ✓ | ✓ |
+| Tangram | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | ✓ | ✓ |
+| Nozawa Onsen | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | ✓ | ✓ |
+| Sapporo Teine | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | no source yet | ✓ | ✓ | ✓ | ✓ |

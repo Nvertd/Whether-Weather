@@ -29,6 +29,10 @@ export const LIST = [
   {"id":"terakoya","name":"Terakoya","also":"寺小屋","place":"Yamanouchi, Nagano, Japan","area":"Shiga Kogen","at":[36.7301,138.5261],"linked":"shiga-central","words":{"Terakoya":["寺小屋","寺小屋"]}},
   {"id":"yakebitaiyama","name":"Yakebitaiyama","also":"焼額山","place":"Yamanouchi, Nagano, Japan","area":"Shiga Kogen","at":[36.7527,138.5181],"linked":"yakebitaiyama-okushiga","words":{"Yakebitaiyama":["焼額山","燒額山"]}},
   {"id":"yokoteyama","name":"Yokoteyama","also":"横手山","place":"Yamanouchi, Nagano, Japan","area":"Shiga Kogen","at":[36.6779,138.5114],"linked":"yokoteyama-kumanoyu","words":{"Yokoteyama":["横手山","橫手山"]}},
+  {"id":"madarao-kogen","name":"Madarao Kogen","also":"斑尾高原 Madarao Mountain Resort","place":"Iiyama, Nagano, Japan","area":"Madarao","at":[36.8492,138.2806],"linked":"madarao-tangram","words":{"Madarao Kogen":["斑尾高原","斑尾高原"]}},
+  {"id":"tangram","name":"Tangram","also":"タングラム斑尾 Tangram Ski Circus Madarao","place":"Shinano, Nagano, Japan","area":"Madarao","at":[36.8495,138.264],"linked":"madarao-tangram","words":{"Tangram":["タングラム","Tangram"]}},
+  {"id":"nozawa-onsen","name":"Nozawa Onsen","also":"野沢温泉","place":"Nozawaonsen, Nagano, Japan","area":"","at":[36.917,138.469],"words":{"Nozawa Onsen":["野沢温泉","野澤溫泉"]}},
+  {"id":"sapporo-teine","name":"Sapporo Teine","also":"札幌 サッポロテイネ","place":"Sapporo, Hokkaido, Japan","area":"Sapporo","at":[43.087,141.205],"words":{"Sapporo Teine":["サッポロテイネ","札幌手稻"]}},
 ];
 export const FILES = {
   "happo-one": () => import("../resorts/happo-one/resort.js"),
@@ -59,6 +63,10 @@ export const FILES = {
   "terakoya": () => import("../resorts/terakoya/resort.js"),
   "yakebitaiyama": () => import("../resorts/yakebitaiyama/resort.js"),
   "yokoteyama": () => import("../resorts/yokoteyama/resort.js"),
+  "madarao-kogen": () => import("../resorts/madarao-kogen/resort.js"),
+  "tangram": () => import("../resorts/tangram/resort.js"),
+  "nozawa-onsen": () => import("../resorts/nozawa-onsen/resort.js"),
+  "sapporo-teine": () => import("../resorts/sapporo-teine/resort.js"),
 };
 export const MOUNTAINS = {
   "goryu-47": () => import("../resorts/goryu-47/resort.js"),
@@ -66,4 +74,5 @@ export const MOUNTAINS = {
   "shiga-central": () => import("../resorts/shiga-central/resort.js"),
   "yakebitaiyama-okushiga": () => import("../resorts/yakebitaiyama-okushiga/resort.js"),
   "yokoteyama-kumanoyu": () => import("../resorts/yokoteyama-kumanoyu/resort.js"),
+  "madarao-tangram": () => import("../resorts/madarao-tangram/resort.js"),
 };

@@ -292,6 +292,9 @@ export const WORDS = {
 
   /* What the lift sources say. Remarks on lifts are Japanese at the source, and the page shows those as they are in Japanese */
   "gelandemap, with yukiyama’s data": ["gelandemap、データ提供 yukiyama", "gelandemap，資料來自 yukiyama"],
+  "the resort’s own page": ["スキー場の公式ページ", "滑雪場官方頁面"],
+  "Not open yet this season": ["今季の営業は準備中", "本季尚未開放"],
+  "The run over to Madarao Kogen is closed": ["斑尾高原への連絡コースは閉鎖中", "通往斑尾高原的連絡雪道關閉中"],
   "Shiga Kogen Tourism Association": ["志賀高原観光協会", "志賀高原觀光協會"],
   "Japan Meteorological Agency": ["気象庁", "日本氣象廳"],
   "Waiting for better weather": ["天候の回復待ち", "等待天氣好轉"],

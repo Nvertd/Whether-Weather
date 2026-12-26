@@ -23,7 +23,7 @@ Collected on 25 December 2026.
 - **Left out because they are closed or paused:** Echo Valley, Grandee Hatoriko, Hakuba Highland, Hakuba Minekata.
 - **Unsure:** Yamaboku Wild Snow Park is large enough, but not in the list of this winter, so it is left out. Mizuho Highland isn't in that list either, but its own site announces the season, so it is in.
 
-## Altitudes of Hakuba Valley and Shiga Kogen
+## Altitudes
 
 Read on 25 December 2026. An altitude that is marked in a resort's file isn't published: it comes from `tools/altitudes.py`.
 
@@ -33,9 +33,10 @@ Read on 25 December 2026. An altitude that is marked in a resort's file isn't pu
 | Gondola stations of Goryu and Tsugaike | [tabi-mag: Goryu](https://tabi-mag.jp/nn405/), [Tsugaike](https://tabi-mag.jp/nn709/) |
 | Base and top of the 13 areas in the middle of Shiga Kogen, rise of their lifts | [Shiga Kogen Resort](https://shigakogen.co.jp/snow-slope/), one page for each area |
 | Okushiga Kogen, Yakebitaiyama, Kumanoyu | Weathernews: [34821](https://weathernews.jp/ski/spot/34821/), [34803](https://weathernews.jp/ski/spot/34803/), [34822](https://weathernews.jp/ski/spot/34822/) |
+| Madarao Kogen, Tangram, Nozawa Onsen, Sapporo Teine (read on 26 December 2026) | Weathernews: [34805](https://weathernews.jp/ski/spot/34805/), [35508](https://weathernews.jp/ski/spot/35508/), [34801](https://weathernews.jp/ski/spot/34801/), [31401](https://weathernews.jp/ski/spot/31401/) |
 | Yokoteyama and Shibutoge, 1,705 to 2,307 m | [Orion Tour](https://www.orion-tour.co.jp/ski/navi/articles/gelande/7282) |
 
-Stations: the nearest one that measures rain, snow, wind and temperature. That is Hakuba (701 m), Omachi (783 m) for Kashimayari and Jiigatake, and Kusatsu (1,224 m) for Shiga Kogen. Kusatsu lies 8 to 18 km away on the other side of the ridge, where it often snows less. Kasadake (1,477 m, 7 km) is nearer to Shiga Kogen but only measures rain. The [visitor center at Hasuike](https://visitor-center.shigakogen.gr.jp/topics/topics-5543.html/) (1,480 m) reads snow depth, temperature and weather every morning at 9:00. Its depth and new snow show on the pages of Shiga Kogen (`snow` in the resort’s file, js/sources/hasuike.js), and rain, wind and temperature by the hour stay with Kusatsu. The center says that its place gets less snow than other parts of Shiga Kogen.
+Stations: the nearest one that measures rain, snow, wind and temperature. That is Hakuba (701 m), Omachi (783 m) for Kashimayari and Jiigatake, Kusatsu (1,224 m) for Shiga Kogen, Shinano (685 m) for Madarao Kogen and Tangram, Nozawa Onsen (576 m), and Sapporo (17 m, in the city) for Sapporo Teine. On the slopes of Mt. Teine (576 m) and near Madarao (Tarumoto, 637 m) there are gauges that only measure rain. Kusatsu lies 8 to 18 km away on the other side of the ridge, where it often snows less. Kasadake (1,477 m, 7 km) is nearer to Shiga Kogen but only measures rain. The [visitor center at Hasuike](https://visitor-center.shigakogen.gr.jp/topics/topics-5543.html/) (1,480 m) reads snow depth, temperature and weather every morning at 9:00. Its depth and new snow show on the pages of Shiga Kogen (`snow` in the resort’s file, js/sources/hasuike.js), and rain, wind and temperature by the hour stay with Kusatsu. The center says that its place gets less snow than other parts of Shiga Kogen.
 
 ## Linked resorts
 

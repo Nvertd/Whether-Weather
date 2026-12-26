@@ -5,7 +5,8 @@ import { STATUS, readLifts, loadLifts } from "../js/lifts.js";
 import { remark } from "../js/sources/gelandemap.js";
 import { RESORTS } from "../tools/resorts.mjs";
 import { statusOf } from "../js/sources/hakubavalley.js";
-import { lifts as tableOf } from "../worker/helper.js";
+import { lifts as tableOf, madarao, tangram, nozawa, teine, moment } from "../worker/helper.js";
+import { read as readOwn } from "../js/sources/ownpage.js";
 
 const happo = RESORTS.find((r) => r.id === "happo-one");
 
@@ -109,4 +110,43 @@ test("the lifts of Iimori come from the helper, and without it they are unknown"
   assert.equal(live["iimori-1"].comment, "Last ride up 15:00");
   for (const none of [null, { error: "x" }, { ...answer, updatedAt: "2026-12-20T00:00:00Z" }]) assert.equal(of(none)["iimori-1"].status, "UNKNOWN");
   assert.deepEqual(["運行準備中", "減速運行中", "一時運休", "営業時間外", "運行中", "?"].map(statusOf), ["STANDBY", "OPERATION_SLOWED", "OPERATION_TEMPORARILY_SUSPENDED", "TODAY_CLOSED", "OPERATING", "UNKNOWN"]);
+});
+
+// Cut from the resorts' own pages, 2026-12-26
+const PAGES = {
+  "madarao-kogen": [madarao, `<p>発表 12/26 16:55 / 天候 16:54確認</p><div id="lift_1404" class="OPERATING"></div><div id="lift_1405" class="TODAY_CLOSED"></div><div id="lift_1408" class="SUSPENDED"></div><div id="lift_4252" class="SUSPENDED"></div>
+    <table><tr><th>第1リフト</th> <td class="is-center"> <span style="font-weight: bold;">8:30〜16:30</span> </td></tr><tr><th>スーパークワッドリフト</th> <td class="is-center"> 運休 </td></tr></table>`],
+  tangram: [tangram, `<div class="lift list"><h3>リフト</h3><div class="head"><div>リフト名</div></div><div class="line OPERATING"><div>第1ペア</div><div class="cond">運行中</div><div>885m　9:00～16:00　斑尾高原への連絡コースは閉鎖中</div></div>
+    <div class="line TODAY_CLOSED"><div>第2ペア</div><div class="cond">運休/本日終了</div><div>476m　2026-27シーズン準備中</div></div><div class="line OPERATING"><div>第5クワッド（野尻湖ﾃﾗｽ観光ﾘﾌﾄ）</div><div class="cond">運行中</div><div>974m　8:30～16:30</div></div></div><div class="course list"><div class="line OPEN"><div>x</div><div>y</div><div>z</div></div></div>`],
+  "nozawa-onsen": [nozawa, `<h4>更新日時：12/26 16:18</h4><table><tr> <td class="font-en num">1</td> <td>長坂ゴンドラ</td> <td>8:30~15:30 下り16:00</td> <td class="lift_1">◯</td> </tr><!-- <tr> <td class="font-en num">8</td> <td>湯の峰ペア</td> <td>休止</td> <td class="lift_4">×</td> </tr> -->
+    <tr> <td class="font-en num">2</td> <td>日影ゴンドラ</td> <td></td> <td class="lift_4">×</td> </tr><tr> <td class="font-en num">3</td> <td>やまびこフォー</td> <td>8:45～15:30</td> <td class="lift_3">△</td> </tr></table>`],
+  "sapporo-teine": [teine, `<p class="update">UPDATED<br>2026.12.26 11:35</p><p class="list-label__title list-label__title--has-icon icon-lift4">Summit Express</p> <p class="list-label__text">9:00〜15:30</p> <p class="list-label__status close">Suspended</p>
+    <p class="list-label__title list-label__title--has-icon icon-lift2">SHIRAKABA No.1</p> <p class="list-label__text">9:00〜16:00</p> <p class="list-label__status open">Operating</p><p class="list-label__title list-label__title--has-icon icon-">Snow Escalater</p> <p class="list-label__text">10:00〜16:00</p> <p class="list-label__status">Weather Investigation</p>`],
+};
+test("the helper reads the resorts' own pages, and every name in them is one of our lifts", () => {
+  const at = Date.parse("2026-12-26T12:00:00Z"), made = Object.fromEntries(Object.entries(PAGES).map(([id, [read, page]]) => [id, read(page, at)]));
+  const short = (id) => made[id].lifts.map((l) => [l.name, l.status, l.open, l.close, l.remark]);
+  assert.deepEqual(short("madarao-kogen"), [["第1リフト", "OPERATING", "08:30", "16:30", ""], ["第2クワッドリフト", "TODAY_CLOSED", null, null, ""], ["スーパークワッドリフト", "SUSPENDED", null, null, ""]]);
+  assert.deepEqual(short("tangram"), [["第1ペア", "OPERATING", "09:00", "16:00", "斑尾高原への連絡コースは閉鎖中"], ["第2ペア", "SUSPENDED", null, null, "2026-27シーズン準備中"], ["第5クワッド", "OPERATING", "08:30", "16:30", ""]]);
+  assert.deepEqual(short("nozawa-onsen"), [["長坂ゴンドラ", "OPERATING", "08:30", "15:30", ""], ["日影ゴンドラ", "SUSPENDED", null, null, ""], ["やまびこフォー", "OPERATION_TEMPORARILY_SUSPENDED", "08:45", "15:30", ""]]);
+  assert.deepEqual(made["sapporo-teine"].lifts.map((l) => l.status), ["SUSPENDED", "OPERATING", "OPERATION_TEMPORARILY_SUSPENDED"]);
+  assert.deepEqual(Object.values(made).map((a) => a.updatedAt), ["2026-12-26T07:55:00.000Z", null, "2026-12-26T07:18:00.000Z", "2026-12-26T02:35:00.000Z"]);
+  for (const [id, { lifts }] of Object.entries(made)) {
+    const ours = RESORTS.find((r) => r.id === id).lifts.list.flatMap((l) => l.entries ?? [l.id]);
+    for (const { name } of lifts) assert.ok(ours.includes(name), `${id}: ${name}`);
+  }
+  const two = readLifts(RESORTS.find((r) => r.id === "sapporo-teine"), { ...made["sapporo-teine"], updatedAt: new Date().toISOString() }, "").lifts;
+  assert.deepEqual(two.filter((l) => l.status === "OPERATING").map((l) => l.name), ["Shirakaba 1 (A)", "Shirakaba 1 (B)"]);
+});
+test("a day without its year is the last one that has been", () => {
+  assert.equal(moment(["12", "31", "16:00"], null, Date.parse("2027-01-01T01:00:00Z")), "2026-12-31T07:00:00.000Z");
+  assert.equal(moment(["1", "1", "7:00"], null, Date.parse("2026-12-31T22:30:00Z")), "2026-12-31T22:00:00.000Z");
+  assert.equal(moment(undefined), null);
+});
+test("yesterday's status on a resort's own page doesn't tell what runs today", () => {
+  const answer = { updatedAt: "2026-12-26T07:18:00Z", lifts: [{ name: "a", status: "OPERATING", open: "08:30", close: "15:30" }, { name: "b", status: "SUSPENDED", open: null, close: null }, { name: "c", status: "OPERATING" }] };
+  const at = (time) => { const now = readOwn(answer, Date.parse(time)); return ["a", "b", "c"].map((id) => now.of(id).status); };
+  assert.deepEqual(at("2026-12-26T14:00:00Z"), ["OPERATING", "SUSPENDED", "OPERATING"]); // 23:00 on the same day
+  assert.deepEqual(at("2026-12-27T00:00:00Z"), ["UNKNOWN", "SUSPENDED", "UNKNOWN"]); // 9:00 on the next
+  assert.equal(readOwn({ lifts: [] }), null);
 });

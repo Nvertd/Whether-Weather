@@ -4,8 +4,9 @@ import { t } from "./lang.js";
 import * as gelandemap from "./sources/gelandemap.js";
 import * as shigakogen from "./sources/shigakogen.js";
 import * as hakubavalley from "./sources/hakubavalley.js";
+import * as ownpage from "./sources/ownpage.js";
 
-const SOURCES = { gelandemap, shigakogen };
+const SOURCES = { gelandemap, shigakogen, ownpage };
 
 export const STATUS = {
   OPERATING: t("Running"),

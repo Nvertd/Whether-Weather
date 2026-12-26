@@ -9,9 +9,10 @@ export const IDS = [
   "hakuba-cortina", "hakuba-goryu", "hakuba-iwatake", "hakuba-norikura", "hakuba-sanosaka", "hakuba47", "jiigatake", "kashimayari", "tsugaike",
   "giant", "hasuike", "higashidateyama", "hoppo-bunadaira", "ichinose-diamond", "ichinose-family", "ichinose-yamanokami", "kumanoyu", "maruike", "nishidateyama",
   "okushiga-kogen", "shibutoge", "sun-valley", "takamagahara-mammoth", "tannenomori-okojo", "terakoya", "yakebitaiyama", "yokoteyama",
+  "madarao-kogen", "tangram", "nozawa-onsen", "sapporo-teine",
 ];
 /** The mountains that linked resorts share. Each has one model, view and satellite picture for all of its `members`. A chain of linked resorts that is too large for one model has several of these. */
-const MOUNTAIN_IDS = ["goryu-47", "cortina-norikura", "shiga-central", "yakebitaiyama-okushiga", "yokoteyama-kumanoyu"];
+const MOUNTAIN_IDS = ["goryu-47", "cortina-norikura", "shiga-central", "yakebitaiyama-okushiga", "yokoteyama-kumanoyu", "madarao-tangram"];
 
 const files = (ids) => Promise.all(ids.map(async (id) => (await import(`../resorts/${id}/resort.js`)).default));
 export const SHARED = await files(MOUNTAIN_IDS);

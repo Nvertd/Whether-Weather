@@ -161,7 +161,7 @@ def main():
                 a, b = rest[:-n], rest[n:]
                 ok = (hours[n:] - hours[:-n] == n) & np.isfinite(a + b)
                 k = (a[ok] * b[ok]).sum() / (a[ok] ** 2).sum()
-                keeps.append([n, round(float(k), 2)])
+                keeps.append([n, max(0, round(float(k), 2))])  # below zero is only noise
                 print(f"  {n:2} h after a reading: {k:.2f} of the rest is left; off by {abs(b[ok]).mean():.2f} without it, {abs(b[ok] - k * a[ok]).mean():.2f} with it")
             history["keeps"] = keeps
             ok = np.isfinite(rest + up)

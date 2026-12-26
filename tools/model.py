@@ -2,7 +2,7 @@
 
 resorts/<id>/source.json tells what belongs to the resort: `lifts`, its lifts as {name on the map: name on the page}, and if need be
 `areas` instead of `lifts` for a mountain that several resorts share, with the lifts of each resort under its id,
-`skip`, runs on the map that aren't its own, by name, `winding`, how many times longer than the straight way a run without a name can be (1.6), and `trees`, how many at most. Then: node tools/pack.mjs resorts/<id>/model.glb
+`skip`, runs on the map that aren't its own, by name, `runs`, its own ones far from its lifts, by name, `winding`, how many times longer than the straight way a run without a name can be (1.6), `trees`, how many at most, and `square`, the satellite's map square, for an area that isn't in SQUARE. Then: node tools/pack.mjs resorts/<id>/model.glb
 With a second name it only draws the runs that it found into that picture, over the winter pictures from space.
 
 Lifts and run lines: OpenStreetMap through Overture Maps. Terrain: Copernicus DEM GLO-30. Shapes of the runs: snow in clear winter pictures of Sentinel-2.
@@ -34,10 +34,11 @@ NEAR = 3500      # m from the middle of the resort. A lift farther away with one
 PIXEL = 5.0      # m of a picture's dot after stretching
 # Clear winter days, by the satellite's map square
 DAYS = {"53SQA": ["2024/3/S2B_53SQA_20240330_0_L2A", "2025/3/S2B_53SQA_20250325_0_L2A", "2024/3/S2A_53SQA_20240315_0_L2A"],
-        "54STF": ["2024/3/S2A_54STF_20240315_0_L2A", "2024/2/S2A_54STF_20240214_0_L2A", "2026/3/S2B_54STF_20260317_0_L2A"]}
+        "54STF": ["2024/3/S2A_54STF_20240315_0_L2A", "2024/2/S2A_54STF_20240214_0_L2A", "2026/3/S2B_54STF_20260317_0_L2A"],
+        "54TWN": ["2023/3/S2A_54TWN_20230328_0_L2A", "2024/3/S2B_54TWN_20240327_0_L2A", "2026/4/S2C_54TWN_20260401_0_L2A"]}
 SQUARE = {"Hakuba Valley": "53SQA", "Shiga Kogen": "54STF"}
 CREDIT = ("Terrain: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. "
-          "Lifts and run lines: © OpenStreetMap contributors, Overture Maps Foundation (ODbL). Run shapes and trees: contains modified Copernicus Sentinel data 2024-2026; "
+          "Lifts and run lines: © OpenStreetMap contributors, Overture Maps Foundation (ODbL). Run shapes and trees: contains modified Copernicus Sentinel data {years}; "
           "© ESA WorldCover project / contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium (CC BY 4.0).")
 
 who, picture = sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None
@@ -49,7 +50,7 @@ if whose:
 text = open(f"{home}/resort.js").read()
 lat, lon = json.loads("[" + text.split("\n  at: [")[1].split("]")[0] + "]")
 area = text.split('area: "')[1].split('"')[0]
-square = SQUARE[area]
+square = source.get("square") or SQUARE[area]
 
 
 # ---- the map
@@ -103,7 +104,7 @@ for name, kind, tags, shape in features("land_use"):
     g = flat(shape)
     middle = g.interpolate(0.5, normalized=True)
     winding = g.length / max(1, Point(g.coords[0]).distance(Point(g.coords[-1])))
-    ours = np.mean([own.distance(p) <= others.distance(p) for p in (g.interpolate(t, normalized=True) for t in np.linspace(0, 1, 9))]) > 0.5 and own.distance(middle) < 500
+    ours = name in source.get("runs", []) or np.mean([own.distance(p) <= others.distance(p) for p in (g.interpolate(t, normalized=True) for t in np.linspace(0, 1, 9))]) > 0.5 and own.distance(middle) < 500
     major = winding < (2 if name else source.get("winding", 1.6)) and "林道" not in name and "迂回路" not in name and g.length > 150 and tags.get("piste:grooming") != "backcountry"
     if ours:
         print("run " if major else "out ", name or "-", tags.get("piste:difficulty"), round(g.length), round(winding, 2))
@@ -330,7 +331,7 @@ def shares():
     return {"ids": ids, "x": x, "z": z, "step": step, "wide": wide, "high": high, "cells": np.c_[np.diff(np.r_[starts, len(cells)]), cells[starts]].ravel().tolist()}
 
 
-gltf = {"asset": {"version": "2.0", "copyright": CREDIT, "extras": {"units": "meters; x is east, z is south, y is altitude above sea level times vertical_scale", "vertical_scale": VSCALE,
+gltf = {"asset": {"version": "2.0", "copyright": CREDIT.format(years="{}-{}".format(*(f(d[:4] for d in DAYS[square]) for f in (min, max)))), "extras": {"units": "meters; x is east, z is south, y is altitude above sea level times vertical_scale", "vertical_scale": VSCALE,
                                                                      "origin_lat_lon": [lat0, lon0], "meters_per_degree_lat_lon": [KZ, KX], "grid_m": GRID, **({"areas": shares()} if whose else {})}},
         "scene": 0, "scenes": [{"name": who, "nodes": list(range(len(parts)))}], "nodes": parts, "meshes": meshes, "accessors": accessors, "bufferViews": views, "buffers": [{"byteLength": len(body)}],
         "materials": [{"name": k, "doubleSided": k == "side", "pbrMetallicRoughness": {"baseColorFactor": [x ** 2.2 for x in v] + [1], "metallicFactor": 0, "roughnessFactor": 0.95}} for k, v in COLORS.items()]}

@@ -79,7 +79,7 @@ test("the area in the middle of the map opens first, one that was asked for befo
 });
 test("the map puts places where they belong", () => {
   assert.equal(onMap([0, 0])[0], SIZE / 2);
-  const [happo, teine] = [RESORTS[0].at, SOON.find((r) => r.name === "Sapporo Teine").at].map(onMap);
+  const [happo, teine] = [RESORTS[0].at, RESORTS.find((r) => r.name === "Sapporo Teine").at].map(onMap);
   assert.ok(teine[0] > happo[0] && teine[1] < happo[1]); // Hokkaido is to the north-east
 });
 test("close resorts share a mark, named after what they have in common", () => {

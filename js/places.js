@@ -34,13 +34,13 @@ const SOON = {
   "Marunuma Kogen": ["丸沼高原", "丸沼高原"], "Oguna Hotaka": ["オグナほたか", "Oguna 武尊"], "Oze Iwakura": ["尾瀬岩鞍", "尾瀨岩鞍"], Kawaba: ["川場", "川場"], Kiroro: ["キロロ", "Kiroro"], "Mt. Kosha": ["高社山", "高社山"], "Ryuo Ski Park": ["竜王スキーパーク", "龍王滑雪公園"],
   "Kurohime Kogen": ["黒姫高原", "黑姬高原"], "Kusatsu Onsen": ["草津温泉", "草津溫泉"], "Blanche Takayama": ["ブランシュたかやま", "Blanche 鷹山"], "Ikenotaira Snow Park": ["池の平スノーパーク", "池之平 Snow Park"], "Kurumayama Kogen": ["車山高原", "車山高原"],
   "Pilatus Tateshina": ["ピラタス蓼科", "Pilatus 蓼科"], "Shirakaba 2in1": ["しらかば2in1", "白樺 2in1"], "Shirakaba Kogen Kokusai": ["白樺高原国際", "白樺高原國際"], "Shirakabako Royal Hill": ["白樺湖ロイヤルヒル", "白樺湖 Royal Hill"], "Tateshina Tokyu": ["蓼科東急", "蓼科東急"],
-  "Madarao Kogen": ["斑尾高原", "斑尾高原"], Tangram: ["タングラム", "Tangram"], "Minakami Hodaigi": ["みなかみほうだいぎ", "水上寶台樹"], "Mt.T": ["Mt.T（谷川岳）", "Mt.T（谷川岳）"], Daikura: ["だいくら", "Daikura"], Takatsue: ["たかつえ", "Takatsue"],
+  "Minakami Hodaigi": ["みなかみほうだいぎ", "水上寶台樹"], "Mt.T": ["Mt.T（谷川岳）", "Mt.T（谷川岳）"], Daikura: ["だいくら", "Daikura"], Takatsue: ["たかつえ", "Takatsue"],
   "Joetsu Kokusai": ["上越国際", "上越國際"], Maiko: ["舞子", "舞子"], "Muikamachi Hakkaisan": ["六日町八海山", "六日町八海山"], "Miyagi Zao Eboshi": ["みやぎ蔵王えぼし", "宮城藏王烏帽子"], "Mizuho Highland": ["瑞穂ハイランド", "瑞穗 Highland"],
   "Mount Racey": ["マウントレースイ", "Mount Racey"], "Mt. Norikura": ["Mt.乗鞍", "Mt. 乘鞍"], "Akakura Kanko": ["赤倉観光", "赤倉觀光"], "Akakura Onsen": ["赤倉温泉", "赤倉溫泉"], "Arai Mountain Resort": ["アライマウンテンリゾート", "新井山度假村"],
   "Ikenotaira Onsen": ["池の平温泉", "池之平溫泉"], "Kyukamura Myoko RunRun": ["休暇村妙高ルンルン", "休暇村妙高 RunRun"], "Myoko Suginohara": ["妙高杉ノ原", "妙高杉之原"], "Seki Onsen": ["関温泉", "關溫泉"],
   "Niseko Annupuri": ["ニセコアンヌプリ国際", "二世谷安努普利國際"], "Niseko Grand Hirafu": ["ニセコ東急 グラン・ヒラフ", "二世谷 Grand Hirafu 比羅夫"], "Niseko Hanazono": ["ニセコHANAZONO", "二世谷花園 Hanazono"], "Niseko Moiwa": ["ニセコモイワ", "二世谷 Moiwa"], "Niseko Village": ["ニセコビレッジ", "二世谷 Village"],
-  "Nozawa Onsen": ["野沢温泉", "野澤溫泉"], Ontake: ["御嶽", "御嶽"], Pippu: ["ぴっぷ", "比布"], Rusutsu: ["ルスツ", "留壽都"], Sahoro: ["サホロ", "佐幌"], "Sapporo Bankei": ["さっぽろばんけい", "札幌盤溪"], "Sapporo Kokusai": ["札幌国際", "札幌國際"],
-  "Sapporo Moiwayama": ["札幌藻岩山", "札幌藻岩山"], "Sapporo Teine": ["サッポロテイネ", "札幌手稻"], Shizukuishi: ["雫石", "雫石"], "Sugadaira Davos": ["菅平高原ダボス", "菅平高原 Davos"], "Sugadaira Pine Beak": ["菅平高原パインビーク", "菅平高原 Pine Beak"], "Sugadaira Taro": ["菅平高原太郎", "菅平高原太郎"],
+  Ontake: ["御嶽", "御嶽"], Pippu: ["ぴっぷ", "比布"], Rusutsu: ["ルスツ", "留壽都"], Sahoro: ["サホロ", "佐幌"], "Sapporo Bankei": ["さっぽろばんけい", "札幌盤溪"], "Sapporo Kokusai": ["札幌国際", "札幌國際"],
+  "Sapporo Moiwayama": ["札幌藻岩山", "札幌藻岩山"], Shizukuishi: ["雫石", "雫石"], "Sugadaira Davos": ["菅平高原ダボス", "菅平高原 Davos"], "Sugadaira Pine Beak": ["菅平高原パインビーク", "菅平高原 Pine Beak"], "Sugadaira Taro": ["菅平高原太郎", "菅平高原太郎"],
   Tainai: ["胎内", "胎內"], "Tateyama Sanroku": ["立山山麓", "立山山麓"], Tazawako: ["たざわ湖", "田澤湖"], Togakushi: ["戸隠", "戶隱"], "Togari Onsen": ["戸狩温泉", "戶狩溫泉"], Tomamu: ["トマム", "Tomamu 星野"], "Kazawa Snow Area": ["鹿沢スノーエリア", "鹿澤 Snow Area"],
   "Manza Onsen": ["万座温泉", "萬座溫泉"], "Palcall Tsumagoi": ["パルコール嬬恋", "Palcall 嬬戀"], "Yabuhara Kogen": ["やぶはら高原", "藪原高原"], "GALA Yuzawa": ["ガーラ湯沢", "GALA 湯澤"], "Ishiuchi Maruyama": ["石打丸山", "石打丸山"], Iwappara: ["岩原", "岩原"],
   Kagura: ["かぐら", "神樂"], Kandatsu: ["神立", "神立"], Naeba: ["苗場", "苗場"], "Yuzawa Nakazato": ["湯沢中里", "湯澤中里"], "Yuzawa Park": ["湯沢パーク", "湯澤 Park"], "Zao Onsen": ["蔵王温泉", "藏王溫泉"],
@@ -50,7 +50,7 @@ const COMMON = {
   "gondola base": ["ゴンドラ山麓駅", "箱型纜車山麓站"], "gondola middle station": ["ゴンドラ中間駅", "箱型纜車中間站"], "gondola top": ["ゴンドラ山頂駅", "箱型纜車山頂站"], "quad base": ["クワッド乗り場", "四人吊椅起點"], "quad top": ["クワッド降り場", "四人吊椅終點"],
   "{lift} base": ["{lift}乗り場", "{lift}起點"], "{lift} top": ["{lift}降り場", "{lift}終點"], "{place} (Gondola Top)": ["{place}（ゴンドラ山頂駅）", "{place}（箱型纜車山頂站）"], Summit: ["山頂", "山頂"],
   "Its status is only on the resort’s own page": ["運行状況はスキー場のページだけにあります", "狀態只列在滑雪場自己的頁面"], "The resort says that it doesn’t run this winter": ["スキー場によると今季は運休です", "滑雪場表示本季不營運"],
-  "Hakuba village": ["白馬村", "白馬村"], Omachi: ["大町市", "大町市"], Kusatsu: ["草津町", "草津町"], village: ["村", "村裡"], town: ["町", "鎮上"], city: ["市街地", "市區"],
+  "Hakuba village": ["白馬村", "白馬村"], Omachi: ["大町市", "大町市"], Kusatsu: ["草津町", "草津町"], Shinano: ["信濃町", "信濃町"], village: ["村", "村裡"], town: ["町", "鎮上"], city: ["市街地", "市區"],
 };
 
 const own = (list, name, to) => (Object.hasOwn(list, name) ? list[name][PLACE[to]] : undefined);

@@ -49,8 +49,6 @@ const LIST = [
   ["Shirakaba Kogen Kokusai", "Tateshina, Nagano", "Lake Shirakaba", "白樺高原国際", 36.1313, 138.2809],
   ["Shirakabako Royal Hill", "Chino, Nagano", "Lake Shirakaba", "白樺湖ロイヤルヒル", 36.0971, 138.2388],
   ["Tateshina Tokyu", "Chino, Nagano", "Lake Shirakaba", "蓼科東急", 36.0695, 138.2578],
-  ["Madarao Kogen", "Iiyama, Nagano", "Madarao", "斑尾高原 Madarao Mountain", 36.8525, 138.2897],
-  ["Tangram", "Shinano, Nagano", "Madarao", "タングラム Tangram Ski Circus Madarao", 36.8503, 138.2636],
   ["Minakami Hodaigi", "Minakami, Gunma", "Minakami", "みなかみほうだいぎ 宝台樹", 36.8319, 139.0828],
   ["Mt.T", "Minakami, Gunma", "Minakami", "谷川岳 天神平 Tanigawadake Tenjindaira", 36.8254, 138.9537],
   ["Daikura", "Minamiaizu, Fukushima", "Minamiaizu", "だいくら Aizu Kogen", 37.1783, 139.6302],
@@ -74,7 +72,6 @@ const LIST = [
   ["Niseko Hanazono", "Kutchan, Hokkaido", "Niseko", "ニセコ 花園 HANAZONO", 42.8907, 140.6913],
   ["Niseko Moiwa", "Niseko, Hokkaido", "Niseko", "ニセコモイワ", 42.8555, 140.6324],
   ["Niseko Village", "Niseko, Hokkaido", "Niseko", "ニセコビレッジ", 42.8563, 140.6757],
-  ["Nozawa Onsen", "Nozawaonsen, Nagano", "", "野沢温泉", 36.9083, 138.4819],
   ["Ontake", "Otaki, Nagano", "", "御嶽 Ontake2240", 35.8665, 137.5214],
   ["Pippu", "Pippu, Hokkaido", "", "ぴっぷ", 43.9339, 142.5016],
   ["Rusutsu", "Rusutsu, Hokkaido", "", "ルスツ", 42.7313, 140.9147],
@@ -82,7 +79,6 @@ const LIST = [
   ["Sapporo Bankei", "Sapporo, Hokkaido", "Sapporo", "さっぽろばんけい", 43.0273, 141.2776],
   ["Sapporo Kokusai", "Sapporo, Hokkaido", "Sapporo", "札幌国際", 43.0731, 141.07],
   ["Sapporo Moiwayama", "Sapporo, Hokkaido", "Sapporo", "札幌藻岩山", 43.0202, 141.3271],
-  ["Sapporo Teine", "Sapporo, Hokkaido", "Sapporo", "札幌 サッポロテイネ", 43.0961, 141.2098],
   ["Shizukuishi", "Shizukuishi, Iwate", "", "雫石", 39.7843, 140.9174],
   ["Sugadaira Davos", "Ueda, Nagano", "Sugadaira Kogen", "菅平高原 ダボス", 36.5408, 138.3521],
   ["Sugadaira Pine Beak", "Ueda, Nagano", "Sugadaira Kogen", "菅平高原 パインビーク", 36.5205, 138.3109],
@@ -108,5 +104,5 @@ const LIST = [
   ["Zao Onsen", "Yamagata, Yamagata", "", "蔵王温泉", 38.1613, 140.4062],
 ];
 // Resorts that one can ski between and that are small enough to share a mountain later (`MOUNTAIN_IDS` in tools/resorts.mjs). The search shows them together.
-const LINKED = [["Madarao Kogen", "Tangram"], ["Takasu Snow Park", "Dynaland"], ["Akakura Kanko", "Akakura Onsen"], ["GALA Yuzawa", "Ishiuchi Maruyama"]];
+const LINKED = [["Takasu Snow Park", "Dynaland"], ["Akakura Kanko", "Akakura Onsen"], ["GALA Yuzawa", "Ishiuchi Maruyama"]];
 export const SOON = LIST.map(([name, town, area, also, ...at]) => named({ name, place: `${town}, Japan`, area, also, at, linked: LINKED.find((l) => l.includes(name))?.[0] }));

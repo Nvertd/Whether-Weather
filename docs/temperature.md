@@ -123,6 +123,17 @@ It helps in every winter but 2025/26 with the Japanese model, where the cells of
 
 The forecast is closer to begin with there than in Hakuba, so the correction is smaller. No winter came out worse. The share of the rest that shows at Kusatsu is 0.17 and 0.15, so `reaches` stays 0.1.
 
+**Madarao Kogen, Tangram and Nozawa Onsen** (version 106): the same test with the readings of Shinano (685 m, for the first two, which share their grid cells) and Nozawa Onsen (576 m), about 14,375 hours each.
+
+| | Japanese model | American model | One hour after a reading |
+|---|---|---|---|
+| Madarao Kogen, Tangram | 1.40 to 1.24° | 1.37 to 1.33° | 0.68° |
+| Nozawa Onsen | 1.85 to 1.53° | 1.68 to 1.60° | 0.83° |
+
+It helps in every winter, except that the American model at Shinano came out 0.02° worse in the few weeks of 2026/27 so far. The share of the rest that shows at Kusatsu is 0.17 and 0.15, so `reaches` stays 0.1.
+
+**Sapporo Teine: tested, not corrected.** Sapporo's station (17 m) stands in the city, 10 km from the slopes and more than 300 m below the lowest lift. The forecast is 0.9° too cold there with the Japanese model and 1.4° with the American one, mostly in the evening and at night, which fits the warmth of a city. A correction would make the forecast better in the city (1.41 to 1.01°), but nothing shows that the slopes are off in the same way, and no station in the area measures the temperature on a slope. So the page shows the plain forecast.
+
 **Shiga Kogen: tested, no correction needed.** The visitor center at Hasuike (1,480 m) has [read the temperature every morning at 9:00](https://visitor-center.shigakogen.gr.jp/topics/topics-5543.html/) since 2021, in whole degrees. Against 569 mornings from December 2023 to December 2026, November to April:
 
 | | Average miss | Bias | With the average of the other winters taken off | With Kusatsu's error taken off |
