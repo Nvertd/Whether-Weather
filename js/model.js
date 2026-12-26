@@ -59,6 +59,15 @@ export function recordedHour(reading, metres) {
 }
 
 /**
+ * The same with the precipitation of a gauge nearer to the slopes. It measures only water, so what fell is worked out with the past forecast `air` ({ temp, rh }) at its
+ * altitude: the station's own temperature, far below, would turn snow into rain. The rise of the snow at the station says nothing about the gauge either.
+ */
+export function gaugedHour(reading, gauged, air, metres) {
+  const { rose, snowCm, snowMm, rainMm, phase, mm } = recordedHour({ temp: air?.temp ?? null, rh: air?.rh ?? null, mm: gauged?.mm ?? null, snowCm: null }, metres);
+  return { ...reading, rose, snowCm, snowMm, rainMm, phase, mm };
+}
+
+/**
  * What falls in an hour, or in several, by type: snow in cm of new snow, rain in mm. A centimetre of snow is drawn as
  * high as a millimetre of rain. What falls together is slush, and counts both. The three add up to snowCm + rainMm.
  */

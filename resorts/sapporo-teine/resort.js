@@ -52,7 +52,8 @@ export default {
       { id: "Snow Escalater", name: "Snow Escalator", type: "carpet", seats: 1, grip: "fixed", length: 117, measured: true, parts: [] },
     ],
   },
-  station: { source: "jma", id: "14163", archive: "s47412", name: "Sapporo", word: "city", m: 17 }, // the nearest with rain, snow, wind and temperature. Yamaguchi (14116, 7 km) has no snow depth, Mt. Teine (14157, on the slopes) only rain
+  station: { source: "jma", id: "14163", archive: "s47412", name: "Sapporo", word: "city", m: 17, far: true }, // the nearest with snow depth, wind and temperature; Yamaguchi (14116, 7 km) has no snow depth. `far`: too far below to say how warm the slopes are
+  gauge: { source: "jma", id: "14157", name: "Mt. Teine", m: 576 }, // on the slopes, but it only measures precipitation
   // No `history`: Sapporo's station tells little about the slopes, so the page shows the plain forecast (docs/temperature.md)
   done: { view: 106, pictures: 106, temperature: 106 },
 };

@@ -1,8 +1,8 @@
 // The words and pictures of the lift view: the panel beside the 3D view, and the card and labels in it.
-import { t } from "./lang-d6b02be5de.js";
-import { STATUS } from "./lifts-56a1bc3187.js";
-import { icon } from "./icons-def6b54d62.js";
-import { metres } from "./units-4e013b5a30.js";
+import { t } from "./lang-9890b4440a.js";
+import { STATUS } from "./lifts-da2dc1d056.js";
+import { icon } from "./icons-f7104eb31e.js";
+import { metres } from "./units-76152d6df2.js";
 
 /** Green runs, orange is about to change or runs with limits, red is done for today and gray doesn't run. The words always stand beside it, and an unknown lift is also dashed. */
 const GREEN = "#25b564", ORANGE = "#ff9417", RED = "#e5414b";
@@ -48,7 +48,7 @@ export function liftPanel(lifts, { data, picked }, at, source) {
     <p class="lkey">${used.map((s) => `<span>${dot(s)}${NAMES[s]} <b>${count(s)}</b></span>`).join("")}</p>
     <ul class="llist" tabindex="-1">${lifts.map((l, i) => `${l.of && l.of !== lifts[i - 1]?.of ? `<li class="lof">${l.of}</li>` : ""}<li><button data-lift="${l.id}" aria-pressed="${l.id === picked}">${dot(l.status)}
       <span><b>${l.name}</b><small>${seats(l)}<span>${long(l)}${t(", ")}${ride(l)}</span></small></span>
-      <span class="lnow"><b style="--v:${LIFT_COLORS[l.status]}">${NAMES[l.status]}</b><small>${l.close ? t("{from} to {to}", { from: at(l.open), to: at(l.close) }) : remark(l.comment, at) || t("No hours given")}</small></span></button></li>`).join("")}</ul>
+      <span class="lnow"><b style="--v:${LIFT_COLORS[l.status]}">${NAMES[l.status]}</b><small>${l.close ? t("{from} to {to}", { from: at(l.open), to: at(l.close) }) : remark(l.comment, at) || t("No hours given")}${l.close && l.limited ? `<br>${remark(l.comment, at)}` : ""}</small></span></button></li>`).join("")}</ul>
     <p class="muted lfoot">${t("Status and hours: the resort’s {link} ({source}). “About” means estimated from the length and a usual speed.", { link: `<a href="${source.page}">${t("lift page")}</a>`, source: source.credit })}</p>`;
 }
 

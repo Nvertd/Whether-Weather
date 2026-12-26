@@ -1,6 +1,10 @@
 // The change log, newest first: { version, date, text }. Small changes that nobody would miss are left out.
 // Every release adds its entry here (test/changes.test.js checks the order).
 export const CHANGES = [
+  [107, "2026-12-26", "Sapporo Teine: past rain and snow come from the gauge on Mt. Teine (576 m), on the slopes, instead of the station in the city"],
+  [106, "2026-12-26", "Four more resorts: Madarao Kogen and Tangram on one shared mountain, Nozawa Onsen, and Sapporo Teine, the first in Hokkaido. With forecast, 3D view, satellite picture and live lift status. The first three correct temperatures by the forecast’s error in past winters"],
+  [105, "2026-12-26", "Kashimayari and Jiigatake: temperatures are corrected by the forecast’s error in past winters and by Omachi’s latest reading. Lifts: at Goryu only the one of Alps 2 and 4 that runs shows as running, Okushiga 6 no longer takes the status of a lift in Maruike, and a lift that runs for sightseeing only says so in the list"],
+  [104, "2026-12-26", "Hakuba Goryu: live status for the four lifts of Iimori too, from the resort’s page on hakubavalley.com"],
   [103, "2026-12-26", "The page loads only the resort that you open, and none while you are on the page of resorts. While you type there, it already loads the likely ones once three or fewer are left"],
   [102, "2026-12-26", "Shiga Kogen: snow depth and new snow as the visitor center at Hasuike (1,480 m) reads them every morning, in the notes of the 3D view, instead of the depth in Kusatsu on the other side of the ridge"],
   [101, "2026-12-26", "Temperatures at seven more Hakuba resorts are corrected by the forecast’s error in past winters and by the village’s latest reading: Cortina, Goryu, Hakuba47, Iwatake, Norikura, Sanosaka and Tsugaike"],

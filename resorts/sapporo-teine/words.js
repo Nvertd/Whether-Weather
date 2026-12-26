@@ -17,5 +17,6 @@ export default {
   "Shirakaba 3": ["白樺第3リフト", "白樺第3吊椅"],
   "Seikadai 1": ["聖火台第1リフト", "聖火台第1吊椅"],
   "Snow Escalator": ["スノーエスカレーター", "雪地電動步道"],
+  "Mt. Teine": ["手稲山", "手稻山"],
   Sapporo: ["札幌", "札幌"],
 };

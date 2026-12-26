@@ -1,7 +1,7 @@
 // Loads the resorts that a search will most likely end at, before one is picked. The files then wait in the browser, and the weather where js/api.js keeps it.
 // Each resort's weather counts toward the free daily limit of Open-Meteo, so this waits until the typing pauses and only helps when few resorts are left.
-import { openResort } from "./resorts-1b3c8af7fe.js";
-import { loadForecast, loadSeason, loadSpread } from "./api-4c6660559a.js";
+import { openResort } from "./resorts-dffe29fbf0.js";
+import { loadForecast, loadSeason, loadSpread } from "./api-79c497020e.js";
 
 export const MOST = 3; // resorts: with more of them left, none is likely enough
 const PAUSE = 500; // ms without a key

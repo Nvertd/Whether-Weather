@@ -2,10 +2,10 @@
 // The lines to the labels are drawn in the scene, so that the mountain covers what is behind it.
 // The labels are plain buttons. Without WebGL or the model they show as a list.
 import * as T from "./three-60d70deb82.js";
-import { t } from "./lang-d6b02be5de.js";
-import { windColor } from "./scales-eff65fd445.js";
+import { t } from "./lang-9890b4440a.js";
+import { windColor } from "./scales-72ada870e8.js";
 import { readModel } from "./pack-a146277cbe.js";
-import { LIFT_COLORS } from "./liftview-cd53693957.js";
+import { LIFT_COLORS } from "./liftview-47e977f5a3.js";
 
 const COLORS = {
   dark: { sky: "#e6eefb", ground: "#4a4d55" },

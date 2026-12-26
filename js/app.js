@@ -5,7 +5,7 @@ import { RESORTS, openResort } from "./resorts.js";
 import { loadForecast, loadSeason, loadSpread, loadRecorded, loadSnow, snowPlace, addDays } from "./api.js";
 import { CHANGES } from "./changes.js";
 import { localTime, momentOf as momentIn, offsetName, sameClock, zoneCode } from "./zones.js";
-import { build, recordedHour, snowAt, amounts, mainType, parts, allParts, steps, DAY_ENDS } from "./model.js";
+import { build, recordedHour, gaugedHour, snowAt, amounts, mainType, parts, allParts, steps, DAY_ENDS } from "./model.js";
 import { reachAt } from "./temperature.js";
 import { icon, sky, notHere } from "./icons.js";
 import { startSearch } from "./search.js";
@@ -567,12 +567,14 @@ function groundPart(band) {
  * and says why where it has nothing. From now on it shows the forecast for the chosen altitude: hours for the first days, then longer steps.
  */
 function hoursTable(id) {
-  const { bands, nowIndex } = state.view, { station } = resort, s = station, band = bands[state.band];
+  const { bands, nowIndex } = state.view, { station, gauge } = resort, s = station, band = bands[state.band], falling = gauge ?? station; // `falling`: where precipitation is measured
+  const beside = gauge && bands.reduce((a, b) => (Math.abs(b.m - gauge.m) < Math.abs(a.m - gauge.m) ? b : a)); // the altitude nearest to the gauge
+  const got = (h, i) => { const read = state.station?.hours[h.local]; return !station || !state.station ? null : gauge ? gaugedHour(read, state.station.gauge?.hours[h.local], beside.hours[i], gauge.m) : recordedHour(read, station.m); };
   const hours = band.days.flatMap((d, n) => {
     const first = n ? d.first : Math.max(0, Math.min(d.first, nowIndex - LOOK_BACK)), listed = band.hours.slice(first, d.first + d.hours.length), size = stepOf(n);
     const list = size > 1 ? steps(listed, size).map((h) => ({ h, past: false, now: false, got: null })) : listed.map((h, i) => {
       const past = first + i < nowIndex;
-      return { h, past, now: first + i === nowIndex, got: past && station ? recordedHour(state.station?.hours[h.local], station.m) : null };
+      return { h, past, now: first + i === nowIndex, got: past ? got(h, first + i) : null };
     });
     list[0].starts = n;
     return list;
@@ -583,11 +585,11 @@ function hoursTable(id) {
   const split = hours.filter((x) => x.past).length, ahead = hours.length - split;
   const missing = (art, words, tip) => `<span class="gap" data-tip="${tip}">${icon(art)}<span class="sr">${words}</span></span>`;
   /** Why an hour has no reading. */
-  const gap = (h) => {
-    const why = state.station?.gaps[h.local], at = clock(h.time);
+  const gap = (h, place = station) => {
+    const from = place === gauge ? state.station?.gauge : state.station, why = from ? from.gaps[h.local] : "lost", at = clock(h.time);
     return why === "lost" ? missing("refresh", t("didn’t load"), t("The reading for {time} didn’t load. Refresh to try again.", { time: at }))
       : why === "late" ? missing("clock", t("not in yet"), t("The reading for {time} isn’t published yet.", { time: at }))
-      : missing("close", t("no reading"), t("No valid reading from {place} for {time}.", { place: station?.name, time: at }));
+      : missing("close", t("no reading"), t("No valid reading from {place} for {time}.", { place: place?.name, time: at }));
   };
   const loaded = !split || Boolean(state.station); // until then, one cell stands for the past of a measured row
   const waiting = `<td colspan="${split}" class="blank"><span>${!station ? t("Unavailable for now") : state.waiting ? t("Loading…") : `${t("Didn’t load.")} <button data-retry aria-label="${t("Load the recorded values again")}">${t("Retry")}</button>`}</span></td>`;
@@ -615,7 +617,7 @@ function hoursTable(id) {
       <tr class="temp"><th scope="row">${head("tempmin", t("Min"), unit("temp"), t("Lowest likely temperature"))}</th>${hours.map((x, i) => (x.h.likely ? lowest(x, i) : "")).join("")}</tr>`;
   };
   const speed = unit("wind");
-  const recorded = (h) => t("{time}, recorded in {place}", { time: clock(h.time), place: station.name });
+  const recorded = (h, place = station) => t("{time}, recorded at {place}", { time: clock(h.time), place: place.name });
 
   const total = (x) => { const p = parts(x); return p.snow + p.mix + p.rain; };
   const tops = Object.fromEntries([[1, 4], [6, 12], [12, 18]].map(([size, least]) => [size, Math.max(least, ...hours.filter(({ h }) => (h.span ?? 1) === size).map(({ h, past, got }) => total(past ? got ?? {} : h)))])); // cm of snow and mm of rain that fill the column, for each length of step
@@ -665,7 +667,7 @@ function hoursTable(id) {
     row(head("body", t("Feels"), "", t("Feels like")), (h) => tempCell(h.feels)),
     row(head("drop", t("Precip."), "", t("Precipitation: snow in {snow}, slush and rain in {rain}, and its chance in percent", { snow: unit("snow"), rain: unit("rain") })) + `<small class="measures" aria-hidden="true">${TYPES.map(([kind, name]) => `<b class="n-${kind}">${name} ${typeUnit(kind)}</b>`).join("")}</small><small class="measures oddsname" aria-hidden="true">${t("Chance %")}</small>`,
       (h) => falls(h, `${when(h)}: ${fallWords(h)}`, h.chance == null ? "" : `<span class="n-${mainType(h)?.kind ?? "none"}">${h.chance}</span>`),
-      (r, h) => (r.mm == null && !r.rose ? gap(h) : falls(r, `${recorded(h)}: ${r.phase ? `${fallWords(r)}${r.rose || amounts(r).snow == null ? "" : t(". Depth worked out from the recorded water and temperature")}` : t("no rain or snow")}`, "", "0")), "falls"),
+      (r, h) => (r.mm == null && !r.rose ? gap(h, falling) : falls(r, `${recorded(h, falling)}: ${r.phase ? `${fallWords(r)}${gauge ? t(". Type and depth worked out from the recorded water and the past forecast’s temperature") : r.rose || amounts(r).snow == null ? "" : t(". Depth worked out from the recorded water and temperature")}` : t("no rain or snow")}`, "", "0")), "falls"),
     hours.some(({ h }) => h.fog != null) ? row(head("fog", t("Fog"), "%", t("Chance of fog")), (h) => (h.fog == null ? none
       : `<span class="chip fogchip" style="--f:${tens(h.fog)}%" data-tip="${t("Fog at {height}, {time}: about {n}%, from two weather models", { height: metres(band.m), time: when(h), n: tens(h.fog) })}">${tens(h.fog)}</span>`)) : "",
     row(head("eye", t("View"), farUnit(), t("Visibility")), (h) => (h.visibility == null ? none : farNumber(h.visibility))),
@@ -697,7 +699,7 @@ function forecastNote() {
   <h3>${t("Good to know")}</h3>
   <dl class="guide">
     ${part("", t("Days"), [t("Tap a day for its hours, slide the table for other days."), sameClock(resort.timezone, state.at) ? t("A day’s snow and rain run from {time} the evening before to {time}, the table from midnight to midnight.", { time: evening }) : t("A day’s snow and rain run from {time} the evening before to {time}, resort time, the table from midnight to midnight.", { time: evening }), t("Today’s chance is for the hours still to come. Wind is the strongest hour, without gusts.")].join(space))}
-    ${part("", t("Before Now"), s ? [t("Rain, snow and wind speed are measured at {place} ({height}), the nearest station.", where), resort.history ? t("Temperature is its reading, adjusted to your altitude with the forecast.") : t("Temperature is its reading."), t("Past snow is how much the depth there grew, or estimated from the water. The rest is the past forecast.")].join(space) : t("No station near this resort is connected, so there are no measured values. The rest is the past forecast."))}
+    ${part("", t("Before Now"), s ? [...(resort.gauge ? [t("Rain and snow are measured on the slopes, at {place} ({height}), as water. Whether it was snow is worked out from the past forecast’s temperature there.", { place: resort.gauge.name, height: metres(resort.gauge.m) }), t("Wind speed is measured at {place} ({height}), the nearest station.", where)] : [t("Rain, snow and wind speed are measured at {place} ({height}), the nearest station.", where)]), resort.history ? t("Temperature is its reading, adjusted to your altitude with the forecast.") : t("Temperature is its reading."), resort.gauge ? t("The rest is the past forecast.") : t("Past snow is how much the depth there grew, or estimated from the water. The rest is the past forecast.")].join(space) : t("No station near this resort is connected, so there are no measured values. The rest is the past forecast."))}
     ${s ? part("", t("Missing readings"), t("{late} not published yet, {lost} didn’t load, {bad} not valid.", { late: icon("clock"), lost: icon("refresh"), bad: icon("close") })) : ""}
   </dl>`;
 }

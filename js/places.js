@@ -74,7 +74,7 @@ function say(words, text, to) {
   return known ?? text;
 }
 /** The names and remarks of a resort that have no translation yet, for tools/checklist.mjs. It takes the resort with its English names. */
-export const untranslated = ({ words = {}, name, bands = [], streams = [], lifts, station }) => [...new Set([name, ...bands.flatMap((b) => [b.name, b.lift, b.known]), ...streams.map((s) => s.name), ...(lifts?.list ?? []).flatMap((l) => [l.name, l.without?.comment]), station?.name, station?.word])]
+export const untranslated = ({ words = {}, name, bands = [], streams = [], lifts, station, gauge }) => [...new Set([name, ...bands.flatMap((b) => [b.name, b.lift, b.known]), ...streams.map((s) => s.name), ...(lifts?.list ?? []).flatMap((l) => [l.name, l.without?.comment]), station?.name, station?.word, gauge?.name])]
   .filter((text) => text && Object.keys(PLACE).some((to) => find(words, text, to) == null));
 /** Every name of a resort or area, for the search: one can type any of them, whatever the language of the page. */
 const otherNames = (name, list) => [name, ...(Object.hasOwn(list, name) ? list[name] : [])].join(" ");
@@ -94,5 +94,6 @@ export function named(resort, to = lang) {
     ...(resort.streams && { streams: resort.streams.map((s) => ({ ...s, name: it(s.name) })) }),
     ...(resort.lifts && { lifts: { ...resort.lifts, list: resort.lifts.list.map((l) => ({ ...l, parts: l.parts ?? [l.name], name: it(l.name), ...(l.without && { without: { ...l.without, comment: it(l.without.comment) } }) })) } }), // the 3D model knows them by their English names
     ...(resort.station && { station: { ...resort.station, name: it(resort.station.name), word: it(resort.station.word) } }),
+    ...(resort.gauge && { gauge: { ...resort.gauge, name: it(resort.gauge.name) } }),
   };
 }

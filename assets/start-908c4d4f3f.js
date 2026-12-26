@@ -1,11 +1,11 @@
 // The first script of the page. The program of a resort (js/app.js) starts with the resort that opens. The page of resorts needs none of them, so on a first visit,
 // or when the page loads again on that page, only the search starts. A picked resort then loads the page anew, in js/app.js too, because everything there is made for one.
 import "./taps-22ce17e157.js"; // first, so that it sees a click before the others
-import { t } from "./lang-d6b02be5de.js";
+import { t } from "./lang-9890b4440a.js";
 
-if (!window.landing) await import("./app-9de7656a4e.js"); // the head of page.html knows
+if (!window.landing) await import("./app-2b0327c117.js"); // the head of page.html knows
 else {
-  const { startSearch } = await import("./search-72e88ed1af.js"), read = () => { try { return localStorage.getItem("weather:last"); } catch { return null; } };
+  const { startSearch } = await import("./search-153a12d2bf.js"), read = () => { try { return localStorage.getItem("weather:last"); } catch { return null; } };
   const { content: version } = document.querySelector("meta[name=version]"), box = document.getElementById("search");
   if (!version) wordPage((words) => t(words)); // a released page has them written in
   // The first visit starts here, and this page then stays behind the picked resort for the browser's back button.
@@ -18,7 +18,7 @@ else {
     location.reload();
   });
   /** Opens a resort without loading the page again. */
-  const openHere = (id) => { window.picked = id; box.hidden = true; box.replaceWith(box.cloneNode(false)); document.getElementById("page").hidden = false; import("./app-9de7656a4e.js"); };
+  const openHere = (id) => { window.picked = id; box.hidden = true; box.replaceWith(box.cloneNode(false)); document.getElementById("page").hidden = false; import("./app-2b0327c117.js"); };
   addEventListener("popstate", () => { if (!history.state?.resorts && !window.picked) location.reload(); });
   if (document.documentElement.dataset.theme === "light") document.querySelector('meta[name="theme-color"]').content = "#e9edf3";
   box.hidden = false;

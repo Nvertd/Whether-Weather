@@ -114,7 +114,12 @@ export async function loadSeason(resort, signal) {
 /** Who measures at the resort's station, as a link. */
 export const measuredBy = ({ station }) => STATIONS[station.source].CREDIT;
 /** The readings of the resort's station, or null without one. Every source in js/sources/ gives the same: see `readings` in js/sources/jma.js. */
-export const loadRecorded = async (resort) => (resort.station ? STATIONS[resort.station.source].readings(resort) : null);
+export const loadRecorded = async (resort) => {
+  if (!resort.station) return null;
+  // A gauge nearer to the slopes may fail on its own. Then only the precipitation is missing: the station's never stands in for it.
+  const [all, gauge] = await Promise.all([resort.station, resort.gauge].map((place, i) => place && STATIONS[place.source].readings(resort, i ? "gauge" : "station").catch((error) => { if (!i) throw error; console.warn(error); return null; })));
+  return resort.gauge ? { ...all, gauge } : all;
+};
 /** The snow depth measured nearer to the resort than at its station, with `m`, the altitude, and `link`, the page of the readings. Null for a resort without such a place: `snow` in its file. */
 export const snowPlace = ({ snow }) => (snow ? { m: SNOW[snow].PLACE.m, link: SNOW[snow].LINK } : null);
 export const loadSnow = async (resort) => (resort.snow ? SNOW[resort.snow].snow() : null);

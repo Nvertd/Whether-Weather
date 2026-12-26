@@ -2,6 +2,7 @@ process.env.TZ = "Asia/Tokyo"; // the files that are asked for depend on the dev
 import test from "node:test";
 import assert from "node:assert/strict";
 import { loadRecorded } from "../js/api.js";
+import { gaugedHour } from "../js/model.js";
 import { RESORTS } from "../tools/resorts.mjs";
 
 /** Runs with a clock at 18:10 in Japan and an agency that answers each file with `answer(hour)`. */
@@ -26,4 +27,19 @@ test("an hour that didn't load, one that isn't out yet and one without a valid v
   assert.equal(gaps["2026-12-24T18:00"], "late");
   assert.equal(hours["2026-12-24T10:00"].mm, null);
   assert.equal(hours["2026-12-24T11:00"].mm, 0);
+});
+
+test("a gauge on the slopes gives the precipitation, and the station the rest", async () => {
+  const { fetch } = globalThis, teine = RESORTS.find((r) => r.id === "sapporo-teine");
+  const load = async (answer) => { globalThis.fetch = async (url) => answer(url.includes(`/${teine.gauge.id}/`), url); try { return await loadRecorded(teine); } finally { globalThis.fetch = fetch; } };
+  const file = (url, reading) => { const [, day, hour] = /(\d{8})_(\d\d)\.json/.exec(url); return new Response(JSON.stringify({ [`${day}${hour}0000`]: reading })); };
+  const both = await load((gauge, url) => file(url, gauge ? { precipitation1h: [3, 0] } : { temp: [4, 0], humidity: [90, 0], precipitation1h: [1, 0] })), [time] = Object.keys(both.hours);
+  assert.equal(both.gauge.hours[time].mm, 3);
+  assert.equal(both.hours[time].temp, 4);
+  const got = gaugedHour(both.hours[time], both.gauge.hours[time], { temp: -4, rh: 90 }, 576);
+  assert.deepEqual([got.temp, got.mm, got.phase], [4, 3, "snow"]); // rain at the station's 4 degrees
+  assert.equal(gaugedHour(both.hours[time], undefined, { temp: -4, rh: 90 }, 576).mm, null); // the station's amount never stands in
+  const alone = await load((gauge, url) => (gauge ? new Response("", { status: 404 }) : file(url, { temp: [4, 0] })));
+  assert.equal(alone.gauge, null);
+  assert.equal(alone.hours[time].temp, 4);
 });

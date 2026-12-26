@@ -10,10 +10,11 @@ export const CREDIT = `<a href="https://www.jma.go.jp/bosai/amedas/">${t("Japan 
  * Hourly readings of the station near the resort, from the first hour the page shows up to now:
  * { hours: { "2026-12-24T16:00": reading }, gaps: { time: "lost" or "late" }, latest: { depth, new24, time } }.
  * A gap is "lost" when its file did not load and "late" when the agency has not published it yet.
+ * `which` names the entry in the resort's file: `station`, or `gauge`, which only measures precipitation.
  * Only values that passed the agency's quality check count. A missing one is null and is never filled in.
  */
-export async function readings(resort) {
-  const root = `https://www.jma.go.jp/bosai/amedas/data/point/${resort.station.id}`;
+export async function readings(resort, which = "station") {
+  const root = `https://www.jma.go.jp/bosai/amedas/data/point/${resort[which].id}`;
   const now = Date.now(), hourOf = (ms) => localTime(resort.timezone, new Date(ms));
   const blockOf = (time) => `${time.slice(0, 10).replaceAll("-", "")}_${String(Math.floor(+time.slice(11, 13) / 3) * 3).padStart(2, "0")}`;
   // The files hold 3 hours each. From midnight on the device's clock, and at least 6 hours back.
@@ -24,7 +25,7 @@ export async function readings(resort) {
     if (back > 6 && dayOf(now - back * 3600e3) !== today) break;
     blocks.add(blockOf(time));
   }
-  const key = `${resort.id}:station`;
+  const key = `${resort.id}:${which}`;
   const saved = store.get(key) ?? {}, keep = {};
   const open = [blockOf(hourOf(now)), blockOf(hourOf(now - 20 * 60e3))]; // may still get readings
   const gaps = {};

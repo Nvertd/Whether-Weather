@@ -1,6 +1,6 @@
 // The resorts that can be opened. The page starts with a short list, js/list.js, and loads the rest of a resort only when it opens. Add a resort: docs/new-resort.md.
-import { LIST, FILES, MOUNTAINS } from "./list-56ccc73c92.js";
-import { named } from "./places-10f60a1135.js";
+import { LIST, FILES, MOUNTAINS } from "./list-3b9faf1feb.js";
+import { named } from "./places-2190360a1f.js";
 
 /** What holds for a resort that doesn't say otherwise. */
 const USUAL = {

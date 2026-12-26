@@ -1,12 +1,12 @@
 // The page that finds a resort. It covers the rest of the page while it is open.
-import { t } from "./lang-d6b02be5de.js";
-import { RESORTS } from "./resorts-1b3c8af7fe.js";
-import { placeWords } from "./places-10f60a1135.js";
-import { SOON } from "./soon-2f6a6ece97.js";
-import { areaOf, findResorts, markMatches, oneArea, shared } from "./areas-666574981a.js";
-import { icon } from "./icons-def6b54d62.js";
+import { t } from "./lang-9890b4440a.js";
+import { RESORTS } from "./resorts-dffe29fbf0.js";
+import { placeWords } from "./places-2190360a1f.js";
+import { SOON } from "./soon-145cb7b07a.js";
+import { areaOf, findResorts, markMatches, oneArea, shared } from "./areas-81c6bf2a5f.js";
+import { icon } from "./icons-f7104eb31e.js";
 import { pane } from "./pane-46d902dbb2.js";
-import { loadAhead } from "./ahead-9489dcd1d7.js";
+import { loadAhead } from "./ahead-046b2ebe60.js";
 
 const KEY = "weather:pins"; // the English names of the pinned resorts, first pinned first
 const readPins = () => { try { return JSON.parse(localStorage.getItem(KEY)) ?? []; } catch { return []; } };
@@ -20,7 +20,7 @@ export function startSearch(box, choose) {
   let map = null; // comes the first time that the page opens, because its coasts are a large file
   const getMap = async () => {
     try {
-      const { startMap } = await import("./worldmap-11888c2a0b.js");
+      const { startMap } = await import("./worldmap-5330b3e3d8.js");
       map ??= startMap(box.querySelector(".worldmap"), all);
       list();
     } catch (error) { console.warn(error); } // the list works without it
