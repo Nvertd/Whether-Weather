@@ -29,16 +29,18 @@ test("an hour that didn't load, one that isn't out yet and one without a valid v
   assert.equal(hours["2026-12-24T11:00"].mm, 0);
 });
 
-test("a gauge on the slopes gives the precipitation, and the station the rest", async () => {
+test("a gauge on the slopes gives the rain, and the station the snow and the rest", async () => {
   const { fetch } = globalThis, teine = RESORTS.find((r) => r.id === "sapporo-teine");
   const load = async (answer) => { globalThis.fetch = async (url) => answer(url.includes(`/${teine.gauge.id}/`), url); try { return await loadRecorded(teine); } finally { globalThis.fetch = fetch; } };
   const file = (url, reading) => { const [, day, hour] = /(\d{8})_(\d\d)\.json/.exec(url); return new Response(JSON.stringify({ [`${day}${hour}0000`]: reading })); };
-  const both = await load((gauge, url) => file(url, gauge ? { precipitation1h: [3, 0] } : { temp: [4, 0], humidity: [90, 0], precipitation1h: [1, 0] })), [time] = Object.keys(both.hours);
-  assert.equal(both.gauge.hours[time].mm, 3);
-  assert.equal(both.hours[time].temp, 4);
-  const got = gaugedHour(both.hours[time], both.gauge.hours[time], { temp: -4, rh: 90 }, 576);
-  assert.deepEqual([got.temp, got.mm, got.phase], [4, 3, "snow"]); // rain at the station's 4 degrees
-  assert.equal(gaugedHour(both.hours[time], undefined, { temp: -4, rh: 90 }, 576).mm, null); // the station's amount never stands in
+  const both = await load((gauge, url) => file(url, gauge ? { precipitation1h: [3, 0] } : { temp: [-1, 0], humidity: [90, 0], precipitation1h: [1, 0] })), [time] = Object.keys(both.hours);
+  const at = (air, gauged = both.gauge.hours[time]) => { const { temp, mm, phase, gauged: used = false } = gaugedHour(both.hours[time], 17, gauged, 576, air); return [temp, mm, phase, used]; };
+  assert.deepEqual(at({ temp: 6, rh: 90 }), [-1, 3, "rain", true]);
+  assert.deepEqual(at({ temp: -4, rh: 90 }), [-1, 1, "snow", false]); // snow on the slopes
+  assert.deepEqual(at({ temp: 1.2, rh: 90 }), [-1, 1, "snow", false]); // slush there
+  assert.deepEqual(at({ temp: 6, rh: 90 }, null), [-1, 1, "snow", false]); // no reading from the gauge
+  assert.equal(at({ temp: 6, rh: 90 }, { mm: 0 })[2], null); // dry there
+  assert.equal(gaugedHour(undefined, 17, undefined, 576, undefined), null);
   const alone = await load((gauge, url) => (gauge ? new Response("", { status: 404 }) : file(url, { temp: [4, 0] })));
   assert.equal(alone.gauge, null);
   assert.equal(alone.hours[time].temp, 4);

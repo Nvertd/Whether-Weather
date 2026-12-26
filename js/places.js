@@ -50,7 +50,7 @@ const COMMON = {
   "gondola base": ["ゴンドラ山麓駅", "箱型纜車山麓站"], "gondola middle station": ["ゴンドラ中間駅", "箱型纜車中間站"], "gondola top": ["ゴンドラ山頂駅", "箱型纜車山頂站"], "quad base": ["クワッド乗り場", "四人吊椅起點"], "quad top": ["クワッド降り場", "四人吊椅終點"],
   "{lift} base": ["{lift}乗り場", "{lift}起點"], "{lift} top": ["{lift}降り場", "{lift}終點"], "{place} (Gondola Top)": ["{place}（ゴンドラ山頂駅）", "{place}（箱型纜車山頂站）"], Summit: ["山頂", "山頂"],
   "Its status is only on the resort’s own page": ["運行状況はスキー場のページだけにあります", "狀態只列在滑雪場自己的頁面"], "The resort says that it doesn’t run this winter": ["スキー場によると今季は運休です", "滑雪場表示本季不營運"],
-  "Hakuba village": ["白馬村", "白馬村"], Omachi: ["大町市", "大町市"], Kusatsu: ["草津町", "草津町"], Shinano: ["信濃町", "信濃町"], village: ["村", "村裡"], town: ["町", "鎮上"], city: ["市街地", "市區"],
+  "Hakuba village": ["白馬村", "白馬村"], Omachi: ["大町市", "大町市"], Kusatsu: ["草津町", "草津町"], Shinano: ["信濃町", "信濃町"], Tarumoto: ["樽本", "樽本"], village: ["村", "村裡"], town: ["町", "鎮上"], city: ["市街地", "市區"],
 };
 
 const own = (list, name, to) => (Object.hasOwn(list, name) ? list[name][PLACE[to]] : undefined);

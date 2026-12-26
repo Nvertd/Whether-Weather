@@ -41,7 +41,7 @@ Copy the shape of each entry from `resorts/happo-one/resort.js`. Its comments te
 | Cameras | `streams`, `cams` | The YouTube ids on the resort's camera page |
 | Satellite picture | `space` | `node tools/space.mjs <id>` prints it from the model |
 | Station | `station` | The nearest one that measures rain, snow, wind and temperature, from the [agency's map](https://www.jma.go.jp/bosai/amedas/) |
-| Nearer precipitation | `gauge` | Only where a gauge on the slopes measures precipitation and the station is far below, such as Mt. Teine: its source, number, name and altitude. Past rain and snow then come from it alone. It measures water, so the past forecast at the altitude nearest to it tells snow from rain. `far: true` in `station` says that the station's temperature tells little about the slopes |
+| Nearer rain | `gauge` | A gauge nearer to the slopes than the station that only measures precipitation, such as Mt. Teine: its source, number, name and altitude. It gives past rain only, because wind carries much of the snow past a gauge. Snow, slush, and hours without its reading stay the station's. What falls is told by the station's temperature and humidity, or, with `far: true` in `station` (too far below the slopes), by the past forecast at the altitude nearest to the gauge. Check first that the two agree on rainy days: [resorts.md](resorts.md) |
 | Nearer snow depth | `snow` | Only where someone measures the depth nearer than the station: a file in js/sources/ and its name here, such as `hasuike` for Shiga Kogen |
 | Temperature correction | `history`, `done.temperature` | [temperature.md](temperature.md). Until it is worked out, the page shows the plain forecast |
 | Fog | `fogSpot` | A point high on the slopes. Without it, `at` |

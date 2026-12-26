@@ -36,7 +36,17 @@ Read on 25 December 2026. An altitude that is marked in a resort's file isn't pu
 | Madarao Kogen, Tangram, Nozawa Onsen, Sapporo Teine (read on 26 December 2026) | Weathernews: [34805](https://weathernews.jp/ski/spot/34805/), [35508](https://weathernews.jp/ski/spot/35508/), [34801](https://weathernews.jp/ski/spot/34801/), [31401](https://weathernews.jp/ski/spot/31401/) |
 | Yokoteyama and Shibutoge, 1,705 to 2,307 m | [Orion Tour](https://www.orion-tour.co.jp/ski/navi/articles/gelande/7282) |
 
-Stations: the nearest one that measures rain, snow, wind and temperature. That is Hakuba (701 m), Omachi (783 m) for Kashimayari and Jiigatake, Kusatsu (1,224 m) for Shiga Kogen, Shinano (685 m) for Madarao Kogen and Tangram, Nozawa Onsen (576 m), and Sapporo (17 m, in the city) for Sapporo Teine. The gauge on the slopes of Mt. Teine (14157, 576 m) gives Sapporo Teine's precipitation. Near Madarao there is one too (Tarumoto, 54892, 637 m), not used. Kusatsu lies 8 to 18 km away on the other side of the ridge, where it often snows less. Kasadake (1,477 m, 7 km) is nearer to Shiga Kogen but only measures rain. The [visitor center at Hasuike](https://visitor-center.shigakogen.gr.jp/topics/topics-5543.html/) (1,480 m) reads snow depth, temperature and weather every morning at 9:00. Its depth and new snow show on the pages of Shiga Kogen (`snow` in the resort’s file, js/sources/hasuike.js), and rain, wind and temperature by the hour stay with Kusatsu. The center says that its place gets less snow than other parts of Shiga Kogen.
+Stations: the nearest one that measures rain, snow, wind and temperature. That is Hakuba (701 m), Omachi (783 m) for Kashimayari and Jiigatake, Kusatsu (1,224 m) for Shiga Kogen, Shinano (685 m) for Madarao Kogen and Tangram, Nozawa Onsen (576 m), and Sapporo (17 m, in the city) for Sapporo Teine. Two gauges nearer to the slopes give the past rain, but not the snow: Mt. Teine (14157, 576 m) for Sapporo Teine, and Tarumoto (54892, 637 m, 4.6 km from both) for Madarao Kogen and Tangram.
+
+How the gauges compare with the stations, in hourly readings of the agency from November 2023 to 25 December 2026, November to April only:
+
+| Gauge and station | Rain (over 4° at the gauge) | Below 0° | Rainy days agree (correlation) |
+|---|---|---|---|
+| Tarumoto to Shinano | 990 to 690 mm, 1.44 times | 1,680 to 746 mm, 2.25 times | 0.89 |
+| Mt. Teine to Sapporo | 518 to 362 mm, 1.43 times | 1,646 to 1,466 mm, 1.12 times | 0.97 |
+
+The temperature is the station's, moved to the gauge's altitude by 0.65° per 100 m. On Mt. Teine the lead over the station shrinks in the cold, which fits snow that blows past the gauge. In Tarumoto it grows, so Shinano records less than half of Tarumoto's water in the cold. There the depth that grew at Shinano counts first, and its water only when the depth did not grow.
+ Kusatsu lies 8 to 18 km away on the other side of the ridge, where it often snows less. Kasadake (1,477 m, 7 km) is nearer to Shiga Kogen but only measures rain. The [visitor center at Hasuike](https://visitor-center.shigakogen.gr.jp/topics/topics-5543.html/) (1,480 m) reads snow depth, temperature and weather every morning at 9:00. Its depth and new snow show on the pages of Shiga Kogen (`snow` in the resort’s file, js/sources/hasuike.js), and rain, wind and temperature by the hour stay with Kusatsu. The center says that its place gets less snow than other parts of Shiga Kogen.
 
 ## Linked resorts
 

@@ -59,12 +59,14 @@ export function recordedHour(reading, metres) {
 }
 
 /**
- * The same with the precipitation of a gauge nearer to the slopes. It measures only water, so what fell is worked out with the past forecast `air` ({ temp, rh }) at its
- * altitude: the station's own temperature, far below, would turn snow into rain. The rise of the snow at the station says nothing about the gauge either.
+ * The same with a gauge nearer to the slopes, for rain only: wind carries much of the snow past a gauge. `air` ({ temp, rh }) tells what falls there. When that is rain, the
+ * amount is the gauge's (`gauged` is its reading, `at` its altitude). Snow, slush, and hours that the gauge misses stay the station's.
  */
-export function gaugedHour(reading, gauged, air, metres) {
-  const { rose, snowCm, snowMm, rainMm, phase, mm } = recordedHour({ temp: air?.temp ?? null, rh: air?.rh ?? null, mm: gauged?.mm ?? null, snowCm: null }, metres);
-  return { ...reading, rose, snowCm, snowMm, rainMm, phase, mm };
+export function gaugedHour(reading, metres, gauged, at, air) {
+  const wet = gauged?.mm == null || air?.temp == null || air.rh == null ? null : splitHour(air.temp, air.rh, 1, at);
+  if (!wet || phaseOf(wet.snowMm, wet.rainMm) !== "rain") return recordedHour(reading, metres);
+  const { rose, snowCm, snowMm, rainMm, phase, mm } = recordedHour({ temp: air.temp, rh: air.rh, mm: gauged.mm, snowCm: null }, at);
+  return { ...reading, rose, snowCm, snowMm, rainMm, phase, mm, gauged: true };
 }
 
 /**

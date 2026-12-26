@@ -41,6 +41,7 @@ export default {
     ],
   },
   station: { source: "jma", id: "48061", archive: "a0394", name: "Shinano", word: "town", m: 685 }, // the nearest with rain, snow, wind and temperature
+  gauge: { source: "jma", id: "54892", name: "Tarumoto", m: 637 }, // 4.6 km to the north. It only measures precipitation, and only its rain counts
   // From Shinano's readings of November 2023 to December 2026: docs/temperature.md
   history: {
     cells: { jma_msm: 719, gfs_global: 699 }, months: [11, 12, 1, 2, 3, 4], endsAt: 1224, reaches: 0.1, cloud: [20, 80], wind: 3,
