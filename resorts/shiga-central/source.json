@@ -1,0 +1,54 @@
+{
+ "areas": {
+  "giant": {
+   "ジャイアントペア": "Giant"
+  },
+  "hasuike": {
+   "志賀高原リゾートゴンドラ": "Yama-no-Eki Gondola",
+   "蓮池トリプル": "Hasuike"
+  },
+  "higashidateyama": {
+   "東館山ゴンドラリフト": "Higashidateyama Gondola"
+  },
+  "hoppo-bunadaira": {
+   "ブナ平ゴンドラリフト": "Bunadaira Gondola"
+  },
+  "nishidateyama": {
+   "西館山クワッド": "Nishidateyama Quad",
+   "西館第2トリプル": "Nishidateyama 2",
+   "西館山第1フーディクワッド": "Hoodie Quad"
+  },
+  "ichinose-diamond": {
+   "一の瀬ダイヤモンドクワッド": "Diamond Quad",
+   "一の瀬ダイヤモンドペア": "Diamond Pair"
+  },
+  "ichinose-family": {
+   "一の瀬第3クワッド": "Ichinose 3",
+   "一の瀬第2ペアB線": "Ichinose 2B",
+   "一の瀬クワッド": "Ichinose Quad",
+   "一の瀬第2ペアA線": "Ichinose 2A"
+  },
+  "ichinose-yamanokami": {
+   "一の瀬山の神第2": "Yamanokami 2"
+  },
+  "maruike": {
+   "丸池第1トリプル": "Maruike 1",
+   "丸池第2ペア": "Maruike 2"
+  },
+  "sun-valley": {
+   "法坂第1クワッド": "Hosaka Quad"
+  },
+  "takamagahara-mammoth": {
+   "高天ヶ原クワッド": "Takamagahara Quad",
+   "高天ヶ原第2トリプル": "Takamagahara 2",
+   "高天ヶ原第3ペア": "Takamagahara 3"
+  },
+  "tannenomori-okojo": {
+   "一の瀬第8クワッド": "Okojo Quad"
+  },
+  "terakoya": {
+   "寺小屋第1ペア": "Terakoya 1",
+   "寺小屋クワッド": "Terakoya Quad"
+  }
+ }
+}

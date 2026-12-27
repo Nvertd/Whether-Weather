@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
   push:
     branches: [happo-one-app]
-    paths: [.github/workflows/pictures.yml, tools/pictures.mjs, js/satellite.js, js/resorts.js]
+    paths: [.github/workflows/pictures.yml, tools/pictures.mjs, js/satellite.js, js/resorts.js, "resorts/*/resort.js"]
 permissions:
   contents: write # only for the branch `pictures`
 concurrency:

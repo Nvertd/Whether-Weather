@@ -1,5 +1,7 @@
 // Resorts that the search and its map show, but that can't be opened yet: [name, town and prefecture, area, other names, latitude, longitude].
 // Places come from OpenStreetMap through OpenSkiMap. docs/resorts.md tells how they were chosen and checked.
+import { named } from "./places.js";
+
 const LIST = [
   ["Aomori Spring", "Ajigasawa, Aomori", "", "青森スプリング", 40.6825, 140.2851],
   ["Appi Kogen", "Hachimantai, Iwate", "", "安比高原", 39.9874, 140.9634],
@@ -21,15 +23,6 @@ const LIST = [
   ["Hachimantai Resort", "Hachimantai, Iwate", "", "八幡平 パノラマ 下倉 Panorama Shimokura", 39.8837, 140.9779],
   ["Hakkoda", "Aomori, Aomori", "", "八甲田", 40.6768, 140.8451],
   ["Hakodate Nanae", "Nanae, Hokkaido", "", "函館七飯", 41.9722, 140.7571],
-  ["Hakuba Cortina", "Otari, Nagano", "Hakuba Valley", "白馬コルチナ", 36.7784, 137.8809],
-  ["Hakuba Goryu", "Hakuba, Nagano", "Hakuba Valley", "白馬五竜", 36.6631, 137.8333],
-  ["Hakuba Iwatake", "Hakuba, Nagano", "Hakuba Valley", "白馬岩岳", 36.7175, 137.8536],
-  ["Hakuba Norikura", "Otari, Nagano", "Hakuba Valley", "白馬乗鞍温泉", 36.7694, 137.8705],
-  ["Hakuba Sanosaka", "Hakuba, Nagano", "Hakuba Valley", "白馬さのさか White Resort", 36.6233, 137.8359],
-  ["Hakuba47", "Hakuba, Nagano", "Hakuba Valley", "白馬47", 36.6726, 137.8219],
-  ["Jiigatake", "Omachi, Nagano", "Hakuba Valley", "爺ガ岳", 36.5605, 137.7968],
-  ["Kashimayari", "Omachi, Nagano", "Hakuba Valley", "鹿島槍", 36.5995, 137.8293],
-  ["Tsugaike", "Otari, Nagano", "Hakuba Valley", "栂池高原 Tsugaike Kogen Mountain Resort", 36.7596, 137.8463],
   ["Hida Nagareha", "Hida, Gifu", "", "ひだ流葉", 36.3161, 137.2363],
   ["Hunter Mountain", "Nasushiobara, Tochigi", "", "ハンターマウンテン塩原 Shiobara", 36.9306, 139.7629],
   ["Charmant Hiuchi", "Itoigawa, Niigata", "Itoigawa", "シャルマン火打", 36.997, 138.0691],
@@ -56,8 +49,6 @@ const LIST = [
   ["Shirakaba Kogen Kokusai", "Tateshina, Nagano", "Lake Shirakaba", "白樺高原国際", 36.1313, 138.2809],
   ["Shirakabako Royal Hill", "Chino, Nagano", "Lake Shirakaba", "白樺湖ロイヤルヒル", 36.0971, 138.2388],
   ["Tateshina Tokyu", "Chino, Nagano", "Lake Shirakaba", "蓼科東急", 36.0695, 138.2578],
-  ["Madarao Kogen", "Iiyama, Nagano", "Madarao", "斑尾高原 Madarao Mountain", 36.8525, 138.2897],
-  ["Tangram", "Shinano, Nagano", "Madarao", "タングラム Tangram Ski Circus Madarao", 36.8503, 138.2636],
   ["Minakami Hodaigi", "Minakami, Gunma", "Minakami", "みなかみほうだいぎ 宝台樹", 36.8319, 139.0828],
   ["Mt.T", "Minakami, Gunma", "Minakami", "谷川岳 天神平 Tanigawadake Tenjindaira", 36.8254, 138.9537],
   ["Daikura", "Minamiaizu, Fukushima", "Minamiaizu", "だいくら Aizu Kogen", 37.1783, 139.6302],
@@ -81,7 +72,6 @@ const LIST = [
   ["Niseko Hanazono", "Kutchan, Hokkaido", "Niseko", "ニセコ 花園 HANAZONO", 42.8907, 140.6913],
   ["Niseko Moiwa", "Niseko, Hokkaido", "Niseko", "ニセコモイワ", 42.8555, 140.6324],
   ["Niseko Village", "Niseko, Hokkaido", "Niseko", "ニセコビレッジ", 42.8563, 140.6757],
-  ["Nozawa Onsen", "Nozawaonsen, Nagano", "", "野沢温泉", 36.9083, 138.4819],
   ["Ontake", "Otaki, Nagano", "", "御嶽 Ontake2240", 35.8665, 137.5214],
   ["Pippu", "Pippu, Hokkaido", "", "ぴっぷ", 43.9339, 142.5016],
   ["Rusutsu", "Rusutsu, Hokkaido", "", "ルスツ", 42.7313, 140.9147],
@@ -89,25 +79,6 @@ const LIST = [
   ["Sapporo Bankei", "Sapporo, Hokkaido", "Sapporo", "さっぽろばんけい", 43.0273, 141.2776],
   ["Sapporo Kokusai", "Sapporo, Hokkaido", "Sapporo", "札幌国際", 43.0731, 141.07],
   ["Sapporo Moiwayama", "Sapporo, Hokkaido", "Sapporo", "札幌藻岩山", 43.0202, 141.3271],
-  ["Sapporo Teine", "Sapporo, Hokkaido", "Sapporo", "札幌 サッポロテイネ", 43.0961, 141.2098],
-  ["Giant", "Yamanouchi, Nagano", "Shiga Kogen", "ジャイアント", 36.7165, 138.4947],
-  ["Hasuike", "Yamanouchi, Nagano", "Shiga Kogen", "蓮池", 36.7152, 138.4932],
-  ["Higashidateyama", "Yamanouchi, Nagano", "Shiga Kogen", "東館山", 36.7264, 138.5165],
-  ["Hoppo Bunadaira", "Yamanouchi, Nagano", "Shiga Kogen", "発哺ブナ平", 36.7222, 138.5037],
-  ["Ichinose Diamond", "Yamanouchi, Nagano", "Shiga Kogen", "一の瀬ダイヤモンド", 36.7396, 138.5099],
-  ["Ichinose Family", "Yamanouchi, Nagano", "Shiga Kogen", "一の瀬ファミリー", 36.7361, 138.5201],
-  ["Ichinose Yamanokami", "Yamanouchi, Nagano", "Shiga Kogen", "一の瀬山の神", 36.7424, 138.5103],
-  ["Kumanoyu", "Yamanouchi, Nagano", "Shiga Kogen", "熊の湯", 36.6794, 138.496],
-  ["Maruike", "Yamanouchi, Nagano", "Shiga Kogen", "丸池", 36.7151, 138.4893],
-  ["Nishidateyama", "Yamanouchi, Nagano", "Shiga Kogen", "西館山", 36.7273, 138.5022],
-  ["Okushiga Kogen", "Yamanouchi, Nagano", "Shiga Kogen", "奥志賀高原", 36.7704, 138.5232],
-  ["Shibutoge", "Yamanouchi, Nagano", "Shiga Kogen", "渋峠", 36.6688, 138.5291],
-  ["Sun Valley", "Yamanouchi, Nagano", "Shiga Kogen", "サンバレー", 36.7154, 138.4841],
-  ["Takamagahara Mammoth", "Yamanouchi, Nagano", "Shiga Kogen", "高天ヶ原マンモス", 36.7305, 138.515],
-  ["Tannenomori Okojo", "Yamanouchi, Nagano", "Shiga Kogen", "タンネの森オコジョ", 36.7334, 138.5144],
-  ["Terakoya", "Yamanouchi, Nagano", "Shiga Kogen", "寺小屋", 36.7301, 138.5261],
-  ["Yakebitaiyama", "Yamanouchi, Nagano", "Shiga Kogen", "焼額山", 36.7527, 138.5181],
-  ["Yokoteyama", "Yamanouchi, Nagano", "Shiga Kogen", "横手山", 36.6779, 138.5114],
   ["Shizukuishi", "Shizukuishi, Iwate", "", "雫石", 39.7843, 140.9174],
   ["Sugadaira Davos", "Ueda, Nagano", "Sugadaira Kogen", "菅平高原 ダボス", 36.5408, 138.3521],
   ["Sugadaira Pine Beak", "Ueda, Nagano", "Sugadaira Kogen", "菅平高原 パインビーク", 36.5205, 138.3109],
@@ -132,4 +103,6 @@ const LIST = [
   ["Yuzawa Park", "Yuzawa, Niigata", "Yuzawa", "湯沢パーク", 36.9242, 138.8597],
   ["Zao Onsen", "Yamagata, Yamagata", "", "蔵王温泉", 38.1613, 140.4062],
 ];
-export const SOON = LIST.map(([name, town, area, also, ...at]) => ({ name, place: `${town}, Japan`, area, also, at }));
+// Resorts that one can ski between and that are small enough to share a mountain later (`MOUNTAIN_IDS` in tools/resorts.mjs). The search shows them together.
+const LINKED = [["Takasu Snow Park", "Dynaland"], ["Akakura Kanko", "Akakura Onsen"], ["GALA Yuzawa", "Ishiuchi Maruyama"]];
+export const SOON = LIST.map(([name, town, area, also, ...at]) => named({ name, place: `${town}, Japan`, area, also, at, linked: LINKED.find((l) => l.includes(name))?.[0] }));

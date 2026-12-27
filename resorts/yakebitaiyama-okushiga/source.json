@@ -1,0 +1,19 @@
+{
+ "areas": {
+  "yakebitaiyama": {
+   "第3高速リフト": "Yakebitai 3",
+   "焼額山第1ゴンドラリフト": "Gondola 1",
+   "第2ゴンドラリフト": "Gondola 2",
+   "第2高速リフト": "Yakebitai 2",
+   "第4ロマンスリフト": "Yakebitai 4"
+  },
+  "okushiga-kogen": {
+   "第４ペア": "Okushiga 4",
+   "第3高速ペア": "Okushiga 3",
+   "第2高速ペア": "Okushiga 2",
+   "第1ペア": "Okushiga 1",
+   "奥志賀ゴンドラ": "Okushiga Gondola",
+   "第6ペア": "Okushiga 6"
+  }
+ }
+}

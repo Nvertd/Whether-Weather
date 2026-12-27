@@ -1,0 +1,22 @@
+// The names that only Sapporo Teine has, in other languages: [Japanese, Traditional Chinese]. The page's own words are in js/words.js, and names that several resorts share in js/places.js.
+export default {
+  "Sapporo Teine": ["サッポロテイネ", "札幌手稻"],
+  Seikadai: ["聖火台", "聖火台"],
+  Olympia: ["オリンピア", "Olympia"],
+  Highland: ["ハイランド", "Highland"],
+  Paradise: ["パラダイス", "Paradise"],
+  "Highland Top": ["ハイランド 山頂エリア", "Highland 頂部"],
+  "Summit Express": ["サミットエクスプレス", "Summit Express"],
+  "Panorama 1": ["パノラマ第1リフト", "Panorama 第1吊椅"],
+  "Panorama 2": ["パノラマ第2リフト", "Panorama 第2吊椅"],
+  "Paradise Lift": ["パラダイスリフト", "Paradise 吊椅"],
+  "Eight Gondola": ["エイトゴンドラ", "Eight 箱型纜車"],
+  "Shirakaba 1 (A)": ["白樺第1リフトA線", "白樺第1吊椅A線"],
+  "Shirakaba 1 (B)": ["白樺第1リフトB線", "白樺第1吊椅B線"],
+  "Shirakaba 2": ["白樺第2リフト", "白樺第2吊椅"],
+  "Shirakaba 3": ["白樺第3リフト", "白樺第3吊椅"],
+  "Seikadai 1": ["聖火台第1リフト", "聖火台第1吊椅"],
+  "Snow Escalator": ["スノーエスカレーター", "雪地電動步道"],
+  "Mt. Teine": ["手稲山", "手稻山"],
+  Sapporo: ["札幌", "札幌"],
+};

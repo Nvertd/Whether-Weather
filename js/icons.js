@@ -1,4 +1,6 @@
 // Line icons on a 24 grid. The classes s, r, y and m take the colors of snow, rain, the sun and the moon, and f fills a shape.
+import { t } from "./lang.js";
+
 const CLOUD = '<path d="M7 15a4 4 0 0 1-.4-8A5.500 5.500 0 0 1 17 6.600 4.200 4.200 0 0 1 17.500 15"/>';
 // What falls is the main thing in the icons of rain and snow, under a small cloud.
 const SMALL = '<path d="M8.200 10.200a3.300 3.300 0 0 1-.3-6.600A4.400 4.400 0 0 1 16 3.400a3.450 3.450 0 0 1 .3 6.800"/>';
@@ -41,35 +43,38 @@ const ART = {
   tempmax: '<path d="M4.500 13.500V5.500a2.500 2.500 0 0 1 5 0v8a4.500 4.500 0 1 1-5 0z"/><path d="M7 8v9"/><path class="warm" d="M14 7h8.500M18.250 2.750v8.500"/>',
   temp: '<path d="M9.500 13.500V5.500a2.500 2.500 0 0 1 5 0v8a4.500 4.500 0 1 1-5 0z"/><path d="M12 9v8"/>',
   body: '<circle cx="12" cy="6" r="3.500"/><path d="M5.500 21c0-6 2.500-9 6.500-9s6.500 3 6.500 9"/>',
-  flake: '<path class="s" d="M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9M9.500 4.500L12 7l2.500-2.500M9.500 19.500L12 17l2.500 2.500"/>',
   water: '<path class="r" d="M12 3.500c3.500 4 6 7 6 10.500a6 6 0 0 1-12 0c0-3.500 2.500-6.500 6-10.500z"/>',
   eye: '<path d="M2.500 12c5-7.500 14-7.500 19 0-5 7.500-14 7.500-19 0z"/><circle cx="12" cy="12" r="2.800"/>',
   clock: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5.500l3.500 2"/>',
+  halfpeak: '<path class="f" d="M2.500 20L9.500 6l3 5.600V20z"/><path class="rest" d="M12.500 11.600l1 1.900 2-3L21.500 20h-9z"/><path d="M2.500 20L9.500 6l4 7.500 2-3L21.500 20z"/>',
   peak: '<path d="M2.500 20L9.500 6l4 7.500 2-3L21.500 20z"/><path class="s" d="M6.500 12.500l3 2 3-2.500"/>',
   gust: '<path d="M2.500 9h9.500a2.800 2.800 0 1 0-2.700-3.600M2.500 15h12.500a2.800 2.800 0 1 1-2.700 3.600M17 6l4.500 4M17.500 11l4 3.500"/>',
-  flag: '<path d="M5.500 21.500V3M5.500 4l14 3.500-14 4.500"/>',
   levels: '<path d="M2.500 21L10 4.500l4 7.500 2-3 5.500 12"/><path class="r" d="M3.500 11.500H21"/><path class="w" d="M2 16.500h20"/>',
   expand: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
   shrink: '<path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/>',
   play: '<circle cx="12" cy="12" r="9.500"/><path class="f" d="M10 8l6.500 4-6.500 4z"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  link: '<path d="M10 13.500a4 4 0 0 0 5.700.3l3-3a4 4 0 0 0-5.700-5.700l-1.200 1.200M14 10.500a4 4 0 0 0-5.700-.3l-3 3a4 4 0 0 0 5.700 5.700l1.200-1.200"/>',
   chevron: '<path d="M6 9l6 6 6-6"/>',
   arrow: '<path d="M12 20V4M6 10l6-6 6 6"/>',
 };
 export const icon = (name, cls = "", style = "") =>
   `<svg class="icon ${cls}"${style ? ` style="${style}"` : ""} viewBox="0 0 24 24" aria-hidden="true">${ART[name]}</svg>`;
 
+/** Fills a place on the page whose source this resort doesn't have. `what` names it where no heading does. */
+export const notHere = (art, what = "") => `<div class="nothere">${icon(art, "big")}${what && `<b>${what}</b>`}<span>${t("Unavailable for now")}</span></div>`;
+
 /** Icon and words for the sky, or for what is falling from it. */
 export function sky(phase, code, day = true) {
   if (phase) {
     return {
-      snow: ["snow", "Snow"], rain: ["rain", "Rain"], mix: ["mix", "Slush"],
-      "snow-rain": ["mix", "Snow, then rain"], "rain-snow": ["mix", "Rain, then snow"],
+      snow: ["snow", t("Snow")], rain: ["rain", t("Rain")], mix: ["mix", t("Slush")],
+      "snow-rain": ["mix", t("Snow, then rain")], "rain-snow": ["mix", t("Rain, then snow")],
     }[phase];
   }
-  if (code >= 95) return ["thunder", "Thunder"];
-  if (code === 45 || code === 48) return ["fog", "Fog"];
-  if (code === 0 || code === 1) return [day ? "sun" : "moon", code ? "Mostly clear" : "Clear"];
-  if (code === 2) return [day ? "partly" : "partlynight", "Partly cloudy"];
-  return ["cloud", "Cloudy"];
+  if (code >= 95) return ["thunder", t("Thunder")];
+  if (code === 45 || code === 48) return ["fog", t("Fog")];
+  if (code === 0 || code === 1) return [day ? "sun" : "moon", code ? t("Mostly clear") : t("Clear")];
+  if (code === 2) return [day ? "partly" : "partlynight", t("Partly cloudy")];
+  return ["cloud", t("Cloudy")];
 }

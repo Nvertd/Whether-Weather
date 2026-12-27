@@ -3,7 +3,7 @@
 // - The page itself is asked for fresh each time. The saved one only stands in without a connection, or after a few seconds on a weak one.
 // - The files in assets/ have a fingerprint in their names, so a saved one is always the right one.
 // - Everything else, such as the weather and the lifts, passes by and is never saved here.
-const ON = "%ON%", FILES = "%FILES%", OLDER = "%OLDER%"; // this release, and the one before it, which an open page may still use
+const ON = "%ON%", FILES = "%FILES%", LATER = "%LATER%", OLDER = "%OLDER%"; // this release, what of it is only saved once it is asked for, and the one before it, which an open page may still use
 const NAME = "whether-weather:files", PAGE = new URL("./", self.location).href, ASSETS = `${PAGE}assets/`;
 const PATIENCE = 4000; // ms to wait for a fresh page when there is a saved one
 
@@ -29,7 +29,7 @@ self.addEventListener("activate", (event) => {
       await self.registration.unregister();
       return;
     }
-    const cache = await caches.open(NAME), wanted = new Set([PAGE, ...[...FILES, ...OLDER].map((f) => ASSETS + f)]);
+    const cache = await caches.open(NAME), wanted = new Set([PAGE, ...[...FILES, ...LATER, ...OLDER].map((f) => ASSETS + f)]);
     for (const { url } of await cache.keys()) if (!wanted.has(url)) await cache.delete(url);
     await self.clients.claim();
   })());

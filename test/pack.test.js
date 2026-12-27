@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { readModel } from "../js/pack.js";
 
-const file = (name) => fs.readFileSync(new URL(`../models/${name}`, import.meta.url));
-const glb = file("source/happo-one.glb"), long = glb.readUInt32LE(12), gltf = JSON.parse(glb.subarray(20, 20 + long).toString());
-const { parts, asset } = readModel(JSON.parse(file("happo-one.json")));
+const file = (name) => fs.readFileSync(new URL(`../resorts/happo-one/${name}`, import.meta.url));
+const glb = file("model.glb"), long = glb.readUInt32LE(12), gltf = JSON.parse(glb.subarray(20, 20 + long).toString());
+const { parts, asset } = readModel(JSON.parse(file("model.json")));
 function full(name) { // the corners of all triangles in the source
   const { attributes, indices } = gltf.meshes[gltf.nodes.find((n) => n.name === name).mesh].primitives[0];
   const from = (n) => { const a = gltf.accessors[n]; return [28 + long + (gltf.bufferViews[a.bufferView].byteOffset ?? 0) + (a.byteOffset ?? 0), a.count]; };

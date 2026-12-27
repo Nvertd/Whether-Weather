@@ -1,4 +1,5 @@
 // Colors for temperature and wind. All are light enough for dark text, in both themes.
+import { t } from "./lang.js";
 const mixHex = (a, b, f) => "#" + [1, 3, 5].map((i) => {
   const x = parseInt(a.slice(i, i + 2), 16), y = parseInt(b.slice(i, i + 2), 16);
   return Math.round(x + (y - x) * f).toString(16).padStart(2, "0");
@@ -20,5 +21,5 @@ export const windColor = ramp([[0, "#dfe5e3"], [10, "#c2e8cf"], [20, "#f5e58a"],
 /** The same scales in full colors. The tables lay them thinly over the page's own background, so they read well in the dark and in the light. */
 export const tempInk = ramp([[-18, "#796af9"], [-12, "#4f7cff"], [-5, "#23a6f5"], [0, "#9aa6b2"], [4, "#d5b938"]]);
 export const windInk = ramp([[0, "#8fa39c"], [10, "#2fb56a"], [20, "#e6c200"], [30, "#ff8a1f"], [41, "#f2452e"], [54, "#d633b5"]]);
-export const UV = [[3, "Low", "#8fcf8a"], [6, "Moderate", "#f5dc6a"], [8, "High", "#f9b05c"], [11, "Very high", "#f27b68"], [99, "Extreme", "#c58bea"]];
+export const UV = [[3, t("Low|UV"), "#8fcf8a"], [6, t("Moderate|UV"), "#f5dc6a"], [8, t("High|UV"), "#f9b05c"], [11, t("Very high|UV"), "#f27b68"], [99, t("Extreme|UV"), "#c58bea"]];
 

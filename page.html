@@ -5,83 +5,111 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#36393f">
 <script>
-  try { if (!localStorage.getItem("weather:last")) document.documentElement.classList.add("first"); } catch { document.documentElement.classList.add("first"); } // js/app.js opens the page of resorts then
+  // Whether the page of resorts opens, and no resort loads: on a first visit, or when it was open and the page loads again. js/start.js goes by this.
+  window.landing = location.hash !== "#cams";
+  try { if (localStorage.getItem("weather:last")) landing = location.hash === "#resorts" || Boolean(history.state?.resorts); } catch { /* private window */ }
+  if (landing) document.documentElement.classList.add("first");
+  // The language: the one picked in the settings, else the first of the device's that the page speaks, else English. js/lang.js reads it from here.
+  const SPEAKS = { en: "en", ja: "ja", zh: "zh-Hant" };
+  window.deviceLanguage = (navigator.languages ?? [navigator.language]).map((l) => l.slice(0, 2).toLowerCase()).find((l) => SPEAKS[l]) ?? "en";
+  let speaks = deviceLanguage;
+  try { const picked = localStorage.getItem("weather:lang"); if (SPEAKS[picked]) speaks = picked; } catch { /* private window */ }
+  document.documentElement.lang = SPEAKS[speaks];
   try { document.documentElement.dataset.theme = localStorage.getItem("weather:theme") || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"); } catch { document.documentElement.dataset.theme = "dark"; }
 </script>
 <meta name="version" content="">
 <meta name="saving" content="">
-<title>Whether Weather: Happo One</title>
+<title>Whether Weather</title>
 <meta name="description" content="Snow, rain or a mix, hour by hour and at every altitude of the mountain.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='32' height='32' rx='8' fill='%232f3136'/%3E%3Cpath d='M5 25L14 8l5 9 3-4 5 12' stroke='%23f0f1f2'/%3E%3Cpath d='M9.500 17h9' stroke='%233fa9e0'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://api.open-meteo.com" crossorigin>
 <link rel="preconnect" href="https://www.jma.go.jp" crossorigin>
 <link rel="preload" href="vendor/red-hat-display.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="models/happo-one.webp" as="image" type="image/webp" media="not (prefers-color-scheme: light)">
-<link rel="preload" href="models/happo-one-light.webp" as="image" type="image/webp" media="(prefers-color-scheme: light)">
+<script>
+  // The resort that opens shows its name and its picture before the program is here. tools/release.mjs writes in every resort's, from its own files,
+  // and the words of this file in the other languages, from js/words.js.
+  const LOOKS = {}, PAGE_WORDS = {};
+  let look = null;
+  try { look = LOOKS[localStorage.getItem("weather:last")]; } catch { /* private window */ }
+  look = landing ? null : look ?? Object.values(LOOKS)[0];
+  if (look) look = { ...look, ...look.names[speaks] };
+  /** Puts the words of this file into the language of the page: `say` translates the English ones. */
+  function wordPage(say) {
+    for (const el of document.querySelectorAll("[data-t]")) el.textContent = say(el.dataset.t);
+    for (const el of document.querySelectorAll("[data-label]")) el.setAttribute("aria-label", say(el.dataset.label));
+  }
+  /** Sets the title and the picture that stands in for the 3D view: { names: { en: { name, place }, … }, dark, light, model, files }. js/app.js does it where nothing is written in. */
+  function showLook({ name, dark, light, model, files = [] }) {
+    document.title = `Whether Weather: ${name}`;
+    if (dark) document.head.append(Object.assign(document.createElement("style"), { id: "look", textContent: `.poster { background-image: url("${dark}"); } [data-theme="light"] .poster { background-image: url("${light}"); }` }));
+    const ahead = (href, more) => href.startsWith("data:") || document.head.append(Object.assign(document.createElement("link"), { rel: "preload", href, ...more }));
+    for (const href of files) document.head.append(Object.assign(document.createElement("link"), { rel: "modulepreload", href }));
+    if (dark) ahead(document.documentElement.dataset.theme === "light" ? light : dark, { as: "image", type: "image/webp" });
+    if (model) ahead(model, { as: "fetch", crossOrigin: "", fetchPriority: "low" }); // the numbers go first
+  }
+  if (look) showLook(look);
+</script>
 <link rel="stylesheet" href="style.css">
 <link rel="modulepreload" href="js/api.js">
 <link rel="modulepreload" href="js/gfx.js">
 <link rel="modulepreload" href="js/icons.js">
+<link rel="modulepreload" href="js/lang.js">
 <link rel="modulepreload" href="js/lifts.js">
+<link rel="modulepreload" href="js/list.js">
 <link rel="modulepreload" href="js/liftview.js">
+<link rel="modulepreload" href="js/net.js">
 <link rel="modulepreload" href="js/model.js">
 <link rel="modulepreload" href="js/moon.js">
 <link rel="modulepreload" href="js/pack.js">
 <link rel="modulepreload" href="js/physics.js">
+<link rel="modulepreload" href="js/places.js">
 <link rel="modulepreload" href="js/resorts.js">
 <link rel="modulepreload" href="js/scales.js">
 <link rel="modulepreload" href="js/saving.js">
 <link rel="modulepreload" href="js/search.js">
 <link rel="modulepreload" href="js/units.js">
+<link rel="modulepreload" href="js/words.js">
 <!-- The 3D view: these come with the page, but the numbers go first -->
 <link rel="modulepreload" href="js/mountain.js" fetchpriority="low">
 <link rel="modulepreload" href="vendor/three.js" fetchpriority="low">
-<link rel="preload" href="models/happo-one.json" as="fetch" crossorigin fetchpriority="low">
-<script type="module" src="js/app.js"></script>
+<link rel="modulepreload" href="js/app.js">
+<script type="module" src="js/start.js"></script>
 </head>
 <body>
-<section id="search" aria-label="Resorts" hidden></section>
+<section id="search" data-label="Resorts" aria-label="Resorts" hidden></section>
 <div id="page">
 <header class="top">
   <div>
-    <h1><button id="resort" aria-label="Happo One, choose another resort">Happo One</button></h1>
-    <p class="muted" id="place">Hakuba, Nagano, Japan</p>
+    <h1><button id="resort"></button></h1>
+    <p class="muted" id="place"></p>
+    <script>if (look) { document.getElementById("resort").textContent = look.name; document.getElementById("place").textContent = look.place; }</script>
   </div>
   <div class="tools">
-    <button class="iconbtn" id="refresh" aria-label="Refresh"></button>
+    <button class="iconbtn" id="refresh" data-label="Refresh" aria-label="Refresh"></button>
     <button class="iconbtn" id="theme"></button>
-    <button class="iconbtn" id="settings" aria-label="Settings" aria-haspopup="dialog"></button>
+    <button class="iconbtn" id="settings" data-label="Settings" aria-label="Settings" aria-haspopup="dialog"></button>
   </div>
 </header>
 <div class="segment tabs" id="tabs" data-on="now">
-  <div role="tablist" aria-label="View">
-  <button role="tab" id="tab-now" data-tab="now" aria-controls="app" aria-selected="true" aria-label="The mountain now"><span class="full">The mountain now</span><span class="brief">Now</span></button>
-  <button role="tab" id="tab-forecast" data-tab="forecast" aria-controls="app" aria-selected="false" tabindex="-1" aria-label="The mountain forecast"><span class="full">The mountain forecast</span><span class="brief">Forecast</span></button>
-    <button role="tab" id="tab-cams" data-tab="cams" aria-controls="app" aria-selected="false" tabindex="-1" aria-label="The mountain cams"><span class="full">The mountain cams</span><span class="brief">Cams</span></button>
+  <div role="tablist" data-label="View|tabs" aria-label="View">
+  <button role="tab" id="tab-now" data-tab="now" aria-controls="app" aria-selected="true" data-label="The mountain now" aria-label="The mountain now"><span class="full" data-t="The mountain now">The mountain now</span><span class="brief" data-t="Now">Now</span></button>
+  <button role="tab" id="tab-forecast" data-tab="forecast" aria-controls="app" aria-selected="false" tabindex="-1" data-label="The mountain forecast" aria-label="The mountain forecast"><span class="full" data-t="The mountain forecast">The mountain forecast</span><span class="brief" data-t="Forecast">Forecast</span></button>
+    <button role="tab" id="tab-cams" data-tab="cams" aria-controls="app" aria-selected="false" tabindex="-1" data-label="The mountain cams" aria-label="The mountain cams"><span class="full" data-t="The mountain cams">The mountain cams</span><span class="brief" data-t="Cams">Cams</span></button>
   </div>
-  <button class="liftbtn" id="lifts" aria-label="Lift status" aria-pressed="false"></button>
+  <button class="liftbtn" id="lifts" data-label="Lift status" aria-label="Lift status" aria-pressed="false"></button>
 </div>
-<div class="backbar"><button id="back">Back to now</button></div>
-<main id="app" role="tabpanel" aria-labelledby="tab-now"><div class="nowtop"><div class="mountain"><div class="title"><h2 class="sr">The mountain</h2></div>
-  <div class="scene solid loading empty"><div class="poster"></div><div class="wait">Loading the 3D view…</div><div class="credits"><span>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, Copernicus, ESA</span></div></div><div class="time"></div></div>
-  <div class="side"><p class="notice">Loading the forecast…</p></div></div></main>
+<div class="backbar"><button id="back" data-t="Back to now">Back to now</button></div>
+<main id="app" role="tabpanel" aria-labelledby="tab-now"><div class="nowtop"><div class="mountain"><div class="title"><h2 class="sr" data-t="The mountain">The mountain</h2></div>
+  <div class="scene solid loading empty"><div class="poster"></div><div class="wait" data-t="Loading the 3D view…">Loading the 3D view…</div><div class="credits"><span>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, Copernicus, ESA</span></div></div><div class="time"></div></div>
+  <div class="side"><p class="notice" data-t="Loading the forecast…">Loading the forecast…</p></div></div></main>
 <div id="tip" role="tooltip" hidden></div>
 <footer>
   <details>
-    <summary>How these numbers are made</summary>
-    <p><b>Forecast:</b> <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0), with the finest weather model it has for each hour. Cloud, wind, visibility and total precipitation are one value for an area about 5 km wide, so exposed ridges can be snowier and windier than shown. After about four days the models are coarser.</p>
-    <p><b>Measured:</b> before now, rain, snow and wind speed are readings from the <a href="https://www.jma.go.jp/bosai/amedas/">Japan Meteorological Agency</a>’s station in Hakuba village (701 m). What it doesn’t measure, such as fog, gusts and visibility, is the past forecast.</p>
-    <p><b>Temperature now and before:</b> the village reading, adjusted for the height with the forecast. The higher up, the less the reading counts: from 1,224 m up it is mostly the forecast, because cold air in the valley often doesn’t reach that high.</p>
-    <p><b>Temperature ahead:</b> the forecast, corrected by its usual error in the village in past winters. The correction shrinks with the height and ends at 1,224 m. The latest reading counts too, less and less over 36 hours.</p>
-    <p><b>Min and Max:</b> 8 in 10 of the 51 runs of the European ensemble (ECMWF) fall in this range. It is laid around the page’s own forecast and is equally wide at every altitude.</p>
-    <p><b>Rain or snow:</b> worked out from temperature and humidity at each altitude, because snow can fall a little above freezing in dry air. Colder snow is counted as fluffier.</p>
-    <p><b>Snow on the ground:</b> an estimate, also for past days. It adds up the season’s snowfall at each altitude and lets it settle and melt. It leaves out grooming, snowmaking, drifting and skiers.</p>
-    <p><b>Fog:</b> an estimate from the cloud and humidity in a Japanese and an American weather model, matched to 10 days of readings at seven mountain stations. Visibility is a separate forecast, so the two can disagree.</p>
-    <p><b>Sun and moon:</b> the circle is 24 hours, and the arc above the horizon is daylight. A body’s place shows how much of its time in the sky has passed, not its height. Moon times are for a flat horizon, good to a few minutes. The large moon is drawn from NASA’s <a href="https://svs.gsfc.nasa.gov/4720">CGI Moon Kit</a>, with north up.</p>
-    <p><b>Cameras and satellite:</b> the resort’s own live streams, played by YouTube. This page keeps no pictures. The satellite picture is from Sentinel-2, 10 m for each dot, found through <a href="https://element84.com/earth-search/">Earth Search</a>, and brightened to suit snow. It contains modified Copernicus Sentinel data.</p>
-    <p><b>This is not avalanche or safety advice.</b> Check with the resort for open lifts and runs.</p>
+    <summary data-t="How these numbers are made">How these numbers are made</summary>
+    <div id="about"></div>
   </details>
 </footer>
 </div>
+<script>if (PAGE_WORDS[speaks]) wordPage((words) => PAGE_WORDS[speaks][words] ?? words);</script>
 </body>
 </html>

@@ -1,0 +1,22 @@
+{
+ "areas": {
+  "yokoteyama": {
+   "横手山第4ペアリフト": "Yokoteyama 4",
+   "横手山第2スカイリフト": "Sky Lift 2",
+   "横手山第1スカイリフトA,B線": "Sky Lift 1",
+   "横手山第5リフト": "Yokoteyama 5",
+   "横手山第6リフト": "Yokoteyama 6",
+   "横手山第3スカイリフト": "Sky Lift 3"
+  },
+  "shibutoge": {
+   "渋峠第1ロマンスリフト": "Romance Lift"
+  },
+  "kumanoyu": {
+   "熊の湯第3クワッド": "Kumanoyu 3",
+   "熊の湯第2ペアB": "Kumanoyu 2B",
+   "熊の湯第2ペアA": "Kumanoyu 2A",
+   "熊の湯第4ペア": "Kumanoyu 4",
+   "熊の湯第1ペア": "Kumanoyu 1"
+  }
+ }
+}

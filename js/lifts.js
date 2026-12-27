@@ -1,109 +1,78 @@
-// Happo One lift status, and facts about each lift.
-// The resort's lift page (happo-one.jp/en/gelande/lift-report) shows a map from gelandemap.com. This reads
-// that map's public data, which any page may read, also one opened as a file. The data behind it is yukiyama's.
+// The lifts of a resort: facts that never change, and their live status. The facts are in the resort's own file, and what reads the
+// status is a source like js/sources/gelandemap.js. Every source gives the same: page, address, EVERY, CREDIT and read. Times are ISO, UTC; opening and closing are the resort's.
+import { t } from "./lang.js";
+import * as gelandemap from "./sources/gelandemap.js";
+import * as shigakogen from "./sources/shigakogen.js";
+import * as hakubavalley from "./sources/hakubavalley.js";
+import * as ownpage from "./sources/ownpage.js";
 
-export const LIFT_PAGE = "https://gelandemap.com/v/happo-one?theme=english";
-const FEED = "https://gelandemap.com/api/public/external/yukiyama?skiarea=229";
-const EVERY = 60e3; // the feed itself is renewed once a minute
+const SOURCES = { gelandemap, shigakogen, ownpage };
 
 export const STATUS = {
-  OPERATING: "Running",
-  OPERATION_SLOWED: "Running slowly",
-  STANDBY: "Not started yet",
-  OPERATION_TEMPORARILY_SUSPENDED: "On hold",
-  SUSPENDED: "Not running",
-  TODAY_CLOSED: "Finished for today",
-  UNKNOWN: "Unknown",
+  OPERATING: t("Running"),
+  OPERATION_SLOWED: t("Running slowly"),
+  STANDBY: t("Not started yet"),
+  OPERATION_TEMPORARILY_SUSPENDED: t("On hold"),
+  SUSPENDED: t("Not running"),
+  TODAY_CLOSED: t("Finished for today"),
+  UNKNOWN: t("Unknown"),
 };
 
-// Lengths: surfsnow.jp/guide/htm/r0142gc1.htm. They agree with the map to within 10%, except Kokusai 1:
-// 970 m there, about 1,300 m between its two stations on the map, so that one is measured on the map.
-// `grip` is how the cable holds the chairs. Detachable ones slow down in the stations and run faster between them.
-const TABLE = [
-  // feed id, name, nodes in models/happo-one.json, type, seats, grip, length in m
-  [60, "Gondola Adam", ["Gondola Adam"], "gondola", 6, "detachable", 2064],
-  [53, "Grat Quad", ["Grat Quad"], "chair", 4, "detachable", 598],
-  [54, "Alpen Quad", ["Alpen Quad"], "chair", 4, "detachable", 782],
-  [55, "Usagidaira Pair", ["Usagidaira Pair"], "chair", 2, "fixed", 488],
-  [67, "Kurobishi Quad", ["Kurobishi Quad"], "chair", 4, "fixed", 275],
-  [68, "Kurobishi 3", ["Kurobishi 3"], "chair", 2, "fixed", 415],
-  [64, "Panorama Pair", ["Panorama Pair"], "chair", 2, "fixed", 702],
-  [66, "Kokusai 3", ["Kokusai 3 (A)", "Kokusai 3 (B)"], "chair", 2, "fixed", 690],
-  [65, "Kokusai 1", ["Kokusai 1"], "chair", 2, "fixed", 1300],
-  [69, "Skyline 2", ["Skyline 2"], "chair", 2, "fixed", 953],
-  [56, "Riesen Quad", ["Riesen Quad"], "chair", 4, "detachable", 1682],
-  [59, "Nakiyama 3", ["Nakiyama 3 (A)", "Nakiyama 3 (B)"], "chair", 3, "fixed", 609],
-  [58, "Nakiyama 2", ["Nakiyama 2 (A)"], "chair", 2, "fixed", 263],
-  [62, "Shirakaba 1", ["Shirakaba 1"], "chair", 2, "fixed", 400],
-  [63, "Shirakaba 2", ["Shirakaba 2"], "chair", 2, "fixed", 312],
-  [72, "Sakka Kitaone Quad", ["Sakka Kitaone Quad"], "chair", 4, "detachable", 1099],
-  [71, "Sakka 3", ["Sakka 3"], "chair", 3, "fixed", 360],
-  [70, "Sakka 2", ["Sakka 2"], "chair", 2, "fixed", 558],
-  [73, "Kitaone 3", ["Kitaone 3"], "chair", 2, "fixed", 465],
-];
-const MEASURED = new Set([65]);
-const PUBLISHED_RIDE = { 60: 8 }; // minutes, shinshu-style.com. Those found for other lifts are for summer walkers, at a slower speed
-const SPEED = { detachable: 4, fixed: 2 }; // m/s, typical for such lifts, not measured here
+const SPEED = { detachable: 4, fixed: 2 }; // m/s, typical for lifts whose chairs let go of the cable in the stations and for those that don't. Not measured here
 
 /** What never changes about each lift. Usable on its own, also while the live status can't be read. */
-export const LIFTS = TABLE.map(([id, name, modelNames, type, seats, grip, length_m]) => ({
-  id, name, modelNames, type, seats, grip, length_m,
-  length_source: MEASURED.has(id) ? "estimate" : "published",
-  ride_min: PUBLISHED_RIDE[id] ?? Math.max(1, Math.round(length_m / SPEED[grip] / 60)),
-  ride_source: PUBLISHED_RIDE[id] ? "published" : "estimate",
+export const factsOf = ({ lifts }) => lifts.list.map(({ id, name, type, seats, grip, length, parts = [name], measured, ride }) => ({
+  id, name, modelNames: parts, type, seats, grip, length_m: length,
+  length_source: measured ? "estimate" : "published",
+  ride_min: ride ?? Math.max(1, Math.round(length / SPEED[grip] / 60)),
+  ride_source: ride ? "published" : "estimate",
 }));
+/** Where the status comes from, for the words under the list. */
+export const sourceOf = ({ lifts }) => ({ page: lifts.page ?? SOURCES[lifts.source].page(lifts), credit: SOURCES[lifts.source].CREDIT });
 
-const COMMENTS = { "営業期間外": "Closed for this part of the season" };
-/** The resort's remark in English where it has a known form, otherwise as written. */
-export function remark(text) {
-  const last = /^上り最終(\d{1,2}:\d{2})$/.exec(text), runs = /^コース閉鎖(\d{1,2}:\d{2})$/.exec(text);
-  return last ? `Last ride up ${last[1]}` : runs ? `Runs close ${runs[1]}` : COMMENTS[text] ?? text;
-}
+// Which one counts where a source has several entries for one lift, for example one for the day and one for the evening
+const FIRST = ["OPERATING", "OPERATION_SLOWED", "OPERATION_TEMPORARILY_SUSPENDED", "STANDBY", "TODAY_CLOSED", "SUSPENDED"];
+const rank = (live) => (FIRST.indexOf(live.status) + FIRST.length + 1) % (FIRST.length + 1);
 
-const hour = (text) => (/^\d{1,2}:\d{2}$/.test(text ?? "") ? text.padStart(5, "0") : null);
+/** The lifts before the source has answered: every status is unknown. */
+export const unknownLifts = (resort) => factsOf(resort).map((l) => ({ ...l, status: "UNKNOWN", name_ja: null, comment: "", updatedAt: null, open: null, close: null }));
 
-/** Turns the feed into what the page shows. Times are ISO, UTC; opening and closing are Japan time. */
-export function readLifts(feed, syncedAt) {
-  if (!feed?.enabled || !LIFTS.some((lift) => feed.lifts?.[lift.id])) throw new Error("The lift page has no status to read");
+/** Turns the answer of the source into what the page shows. `more` is that of the helper, for the lifts that the source leaves out. */
+export function readLifts(resort, answer, syncedAt, more = null) {
+  const now = SOURCES[resort.lifts.source].read(answer), extra = hakubavalley.read(more), live = resort.lifts.list.map(({ id, entries = [id], written }) => (written && extra?.(written)) || entries.map((n) => now?.of(n)).filter(Boolean).sort((a, b) => rank(a) - rank(b))[0]);
+  if (!live.some(Boolean)) throw new Error("The lift page has no status to read");
+  const { of, ...about } = now;
   return {
-    syncedAt,
-    officialUpdatedAt: feed.updatedAt ?? null,
-    sourceFetchedAt: feed.fetchedAt ?? null,
-    // The map site's own flag, passed on. It is not documented; it seems to mean that the site could not renew its
-    // copy from yukiyama lately, so the statuses may be old. Also true here when the flag is missing.
-    // It does not mean that a status is hours old: that is normal at night, see officialUpdatedAt.
-    stale: feed.stale !== false,
-    sourceUrl: LIFT_PAGE,
-    lifts: LIFTS.map((lift) => {
-      const now = feed.lifts[lift.id];
-      const status = now && Object.hasOwn(STATUS, now.status) ? now.status : "UNKNOWN";
-      const open = hour(now?.startTime), close = hour(now?.endTime);
-      return {
-        ...lift, name_ja: now?.name ?? null,
-        status, statusLabel: STATUS[status], comment: remark(now?.comment ?? ""), updatedAt: now?.updateDate ?? null,
-        // Out of season the feed can keep one leftover hour, which says nothing
-        open: close ? open : null, close: open ? close : null,
-      };
+    syncedAt, ...about,
+    lifts: unknownLifts(resort).map((lift, i) => {
+      const said = live[i] ?? resort.lifts.list[i].without; // what the resort says about a lift that the source leaves out
+      if (said?.written && said.written === resort.lifts.list[i].idle) return { ...lift, comment: said.comment, name_ja: said.name_ja, status: "SUSPENDED" }; // one entry for two lifts, of which the other one runs
+      return { ...lift, ...said, status: Object.hasOwn(STATUS, said?.status ?? "") ? said.status : "UNKNOWN" };
     }),
   };
 }
 
-let answer = null, tried = -Infinity;
+const answers = new Map(); // address: { tried, answer }, because linked resorts can share a source
 /**
- * The lifts now. Asks the site at most once a minute, however often it is called: until then every call gets
- * the same answer, also when that is a failure. Rejects when the site can't be reached or its data can't be read.
+ * The lifts now. Asks the source at most as often as it is renewed, however often this is called: until then every call gets
+ * the same answer, also when that is a failure. Rejects when the source can't be reached or its data can't be read.
  */
-export function loadLifts() {
-  if (answer && Date.now() - tried < EVERY) return answer;
-  tried = Date.now();
+export async function loadLifts(resort) {
+  const { address, EVERY } = SOURCES[resort.lifts.source], { helper } = resort.lifts;
+  const now = (from) => {
+    if (!(Date.now() - answers.get(from)?.tried < EVERY)) answers.set(from, { tried: Date.now(), answer: ask(from) });
+    return answers.get(from).answer;
+  };
+  const more = helper && now(hakubavalley.address(helper)).then(({ feed }) => feed, (error) => { console.warn(error); return null; }); // without it only its lifts are unknown
+  const { feed, syncedAt } = await now(address(resort.lifts));
+  return readLifts(resort, feed, syncedAt, await more);
+}
+async function ask(from) {
   let timer;
   const late = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("The lift page took too long")), 20e3); });
-  const get = fetch(FEED).then((res) => {
+  const get = fetch(from).then(async (res) => {
     if (!res.ok) throw new Error(`The lift page answered ${res.status}`);
-    return res.json();
+    return { feed: await res.json(), syncedAt: new Date().toISOString() };
   });
-  answer = Promise.race([get, late])
-    .then((feed) => readLifts(feed, new Date().toISOString()))
-    .finally(() => clearTimeout(timer));
-  return answer;
+  try { return await Promise.race([get, late]); } finally { clearTimeout(timer); }
 }

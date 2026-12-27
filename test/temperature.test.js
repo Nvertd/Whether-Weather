@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { temperatures, usualError } from "../js/temperature.js";
 import { build } from "../js/model.js";
 import { LEVELS } from "../js/api.js";
-import { RESORTS } from "../js/resorts.js";
+import { RESORTS } from "../tools/resorts.mjs";
 
 const near = (a, b, by = 0.01) => assert.ok(Math.abs(a - b) <= by, `${a} is not ${b}`);
 const history = {

@@ -1,0 +1,24 @@
+{
+ "areas": {
+  "madarao-kogen": {
+   "No.1": "Lift 1",
+   "No. 2": "Quad 2",
+   "No.3": "Lift 3",
+   "No.5": "Lift 5",
+   "Super Quad": "Super Quad",
+   "No.11": "Lift 11",
+   "No.12": "Lift 12",
+   "No.13": "Lift 13",
+   "No.15": "Lift 15"
+  },
+  "tangram": {
+   "第1ペア": "Pair 1",
+   "第2ペア": "Pair 2",
+   "第3クワッド": "Quad 3",
+   "第5クワッド": "Quad 5",
+   "第6ペア": "Pair 6"
+  }
+ },
+ "square": "54STF",
+ "winding": 1.8
+}

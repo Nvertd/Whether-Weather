@@ -1,6 +1,6 @@
 // The air temperature at any altitude for each hour: the forecast, corrected by how far off it was in past winters and by the
 // station's reading. At the station that is the reading itself, and higher up less of it counts. No DOM and no network here.
-// The rules, their numbers and the tests behind them: docs/temperature.md. The numbers of a resort: `history` in js/resorts.js.
+// The rules, their numbers and the tests behind them: docs/temperature.md. The numbers of a resort: `history` in resorts/<id>/resort.js.
 import { LEVELS } from "./api.js";
 
 const LAPSE = 0.0065; // °C per metre: how Open-Meteo moves a grid cell's temperature to the altitude it is asked for

@@ -59,6 +59,17 @@ export function recordedHour(reading, metres) {
 }
 
 /**
+ * The same with a gauge nearer to the slopes, for rain only: wind carries much of the snow past a gauge. `air` ({ temp, rh }) tells what falls there. When that is rain, the
+ * amount is the gauge's (`gauged` is its reading, `at` its altitude). Snow, slush, and hours that the gauge misses stay the station's.
+ */
+export function gaugedHour(reading, metres, gauged, at, air) {
+  const wet = gauged?.mm == null || air?.temp == null || air.rh == null ? null : splitHour(air.temp, air.rh, 1, at);
+  if (!wet || phaseOf(wet.snowMm, wet.rainMm) !== "rain") return recordedHour(reading, metres);
+  const { rose, snowCm, snowMm, rainMm, phase, mm } = recordedHour({ temp: air.temp, rh: air.rh, mm: gauged.mm, snowCm: null }, at);
+  return { ...reading, rose, snowCm, snowMm, rainMm, phase, mm, gauged: true };
+}
+
+/**
  * What falls in an hour, or in several, by type: snow in cm of new snow, rain in mm. A centimetre of snow is drawn as
  * high as a millimetre of rain. What falls together is slush, and counts both. The three add up to snowCm + rainMm.
  */
@@ -74,7 +85,7 @@ export function amounts({ phase, snowCm, rainMm }) {
   return { snow: snowCm >= (phase === "rain" ? 0.5 : 0.05) ? snowCm : null, rain: rainMm >= (phase === "snow" ? 0.5 : 0.05) ? rainMm : null };
 }
 /** The water in mm that falls as slush: rain and snow together, in equal shares. */
-export const slushMm = (x) => x.slushMm ?? (phaseOf(x.snowMm ?? 0, x.rainMm ?? 0) === "mix" ? 2 * Math.min(x.snowMm, x.rainMm) : 0);
+const slushMm = (x) => x.slushMm ?? (phaseOf(x.snowMm ?? 0, x.rainMm ?? 0) === "mix" ? 2 * Math.min(x.snowMm, x.rainMm) : 0);
 /** The type that makes up most of what falls, with its amount: new snow in cm, slush and rain in mm. Null when it is dry. */
 export function mainType(x) {
   if (!x.phase) return null;
@@ -138,7 +149,7 @@ function daySky(hours) {
 
 /** What falls after this hour counts for the next day, because skiers find it in the morning. */
 export const DAY_ENDS = 18;
-export const FOG_AHEAD = 72; // hours: about then the Japanese model ends
+const FOG_AHEAD = 72; // hours: about then the Japanese model ends
 
 /** The two levels around a height, and how far it is from the lower one to the upper one: [a, b, part]. */
 function around(levels, metres) {

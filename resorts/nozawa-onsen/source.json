@@ -1,0 +1,29 @@
+{
+ "lifts": {
+  "長坂ゴンドラ": "Nagasaka Gondola",
+  "日陰ゴンドラ": "Hikage Gondola",
+  "やまびこフォー": "Yamabiko Four",
+  "やまびこ第2フォー": "Yamabiko Four 2",
+  "スカイライン連絡ペア": "Skyline Link",
+  "上ノ平フォー": "Uenotaira Four",
+  "パラダイスフォー": "Paradise Four",
+  "チャレンジペア": "Challenge Pair",
+  "カンダハーペア": "Kandahar Pair",
+  "日陰フォー": "Hikage Four",
+  "日陰トリプル": "Hikage Triple",
+  "長坂トリプル": "Nagasaka Triple",
+  "長坂フォー": "Nagasaka Four",
+  "長坂ゴンドラ連絡ペア": "Nagasaka Gondola Link"
+ },
+ "square": "54STF",
+ "skip": [
+  "奥志賀公園栄線"
+ ],
+ "runs": [
+  "スカイラインコース",
+  "柄沢ゲレンデ",
+  "カモシカコース",
+  "タヌキコース",
+  "ウサギコース"
+ ]
+}
