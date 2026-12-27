@@ -49,10 +49,10 @@ What to keep in mind:
 
 | | |
 |---|---|
-| 24 December 2026 | First version, for Happo One alone: 14 days at five altitudes. The 3D mountain, units, resort search, time slider and live lift status came the same day |
-| 25 December | Versions 41 to 91: snow in centimeters, cameras, satellite pictures, temperatures corrected by past winters, the map of resorts |
-| 25 December | Versions 92 to 104: all of Hakuba Valley and Shiga Kogen with 3D models and lift status, and two more languages |
-| 26 December | Versions 105 to 108: Madarao Kogen, Tangram, Nozawa Onsen and Sapporo Teine, and rain gauges nearer to the slopes |
+| 24 December 2026 | Versions 1 to 30: the first page, for Happo One alone: 14 days at five altitudes. The 3D mountain, units, resort search, time slider and live lift status came the same day |
+| 25 December | Versions 32 to 91: cameras, satellite pictures, snow in centimeters, temperatures corrected by past winters, the map of resorts |
+| 25 December | Versions 92 to 100: all of Hakuba Valley and Shiga Kogen with 3D models and lift status, and two more languages |
+| 26 December | Versions 101 to 108: corrected temperatures for the other Hakuba resorts, Madarao Kogen, Tangram, Nozawa Onsen and Sapporo Teine, and rain gauges nearer to the slopes |
 
 The page's own change log is under Settings.
 
