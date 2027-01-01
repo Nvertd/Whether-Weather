@@ -16,6 +16,7 @@ A resort is often wet at the base and white at the top. Most forecasts give one 
 - **Lifts:** which ones run now, on the 3D model and as a list, with hours, lengths and ride times.
 - **Satellite and cameras:** the newest and the last clear Sentinel-2 picture of the slopes, and the live cameras of Happo One.
 - **Resort search:** a list and a map, with pins for the ones you like.
+- **A link for each resort:** open one and copy the address, like [#nozawa-onsen](https://nvertd.github.io/Whether-Weather/#nozawa-onsen).
 
 It has a dark and a light theme, metric and other units, and speaks English, Japanese and Traditional Chinese.
 
@@ -26,7 +27,7 @@ It has a dark and a light theme, metric and other units, and speaks English, Jap
 
 ## Where it stands
 
-Version 108, 26 December 2026. 32 resorts in Japan can be opened:
+Version 109, 1 January 2027. 32 resorts in Japan can be opened:
 
 | Area | Resorts |
 |---|---|
@@ -53,6 +54,7 @@ What to keep in mind:
 | 25 December | Versions 32 to 91: cameras, satellite pictures, snow in centimeters, temperatures corrected by past winters, the map of resorts |
 | 25 December | Versions 92 to 100: all of Hakuba Valley and Shiga Kogen with 3D models and lift status, and two more languages |
 | 26 December | Versions 101 to 108: corrected temperatures for the other Hakuba resorts, Madarao Kogen, Tangram, Nozawa Onsen and Sapporo Teine, and rain gauges nearer to the slopes |
+| 1 January 2027 | Version 109: a link for each resort |
 
 The page's own change log is under Settings.
 
@@ -79,7 +81,7 @@ npm test    # needs Node 20 or newer
 `page.html` is the page to work on: open `http://localhost:8080/page.html`. `index.html` is the one that people open, made before each push by
 
 ```
-node tools/release.mjs 109   # the version number
+node tools/release.mjs 110   # the version number
 ```
 
 It copies every file to `assets/` under a name that changes with its content, so a browser never mixes an old script with a new one. To publish, serve this folder from any static host. The web link is served from the branch `happo-one-app`.
@@ -101,6 +103,7 @@ The release also writes `sw.js` from `tools/sw.js`, a service worker that keeps 
 | `resorts/<id>/resort.js` | Everything that only holds for one resort: altitudes, 3D view, lifts, cameras, station and corrections |
 | `resorts/<id>/` | Beside it, the resort's 3D model (`model.json`, packed by `tools/pack.mjs` from `model.glb`, read by `js/pack.js`) and two pictures of it without weather (`dark.webp`, `light.webp`), shown until the 3D view is ready |
 | `js/start.js` | Starts the resort that opens, or on a first visit only the search |
+| `js/address.js` | The address of each resort, `#` and its id. The head of `page.html` reads it first |
 | `js/resorts.js` | Loads a resort when it opens, and what holds for all that don't say otherwise |
 | `js/list.js` | The short list of all resorts for the search and the map, made by `tools/list.mjs`. `tools/resorts.mjs` has the full one, for the tools and tests |
 | `js/ahead.js` | Loads the likely resorts while one types in the search |

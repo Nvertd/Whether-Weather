@@ -1,24 +1,25 @@
 import { pane } from "./pane-46d902dbb2.js";
-import { t, lang, gap as space, both, dateWords, shortDay as shortDate, setLanguage, LANGUAGES, CODES } from "./lang-646ac6fa7b.js";
-import { placeWords } from "./places-b71ae3f90c.js";
-import { RESORTS, openResort } from "./resorts-d4560aa838.js";
-import { loadForecast, loadSeason, loadSpread, loadRecorded, loadSnow, snowPlace, addDays } from "./api-190159f8b7.js";
-import { CHANGES } from "./changes-0b9b83fe4a.js";
+import { t, lang, gap as space, both, dateWords, shortDay as shortDate, setLanguage, LANGUAGES, CODES } from "./lang-c0a8f30c3c.js";
+import { placeWords } from "./places-43f5709c4c.js";
+import { RESORTS, openResort } from "./resorts-7a0dedf2b5.js";
+import { loadForecast, loadSeason, loadSpread, loadRecorded, loadSnow, snowPlace, addDays } from "./api-1351289f89.js";
+import { CHANGES } from "./changes-e2fa312c25.js";
 import { localTime, momentOf as momentIn, offsetName, sameClock, zoneCode } from "./zones-0a0b4f3398.js";
-import { build, recordedHour, snowAt, amounts, mainType, parts, allParts, steps, DAY_ENDS } from "./model-c12d5a1eb1.js";
-import { reachAt } from "./temperature-9a5273f016.js";
-import { icon, sky, notHere } from "./icons-f0e7d0d87a.js";
-import { startSearch } from "./search-d648df94fd.js";
+import { build, recordedHour, gaugedHour, snowAt, amounts, mainType, parts, allParts, steps, DAY_ENDS } from "./model-453217b747.js";
+import { reachAt } from "./temperature-4ea5f797fa.js";
+import { icon, sky, notHere } from "./icons-91c7474d6d.js";
+import { startSearch } from "./search-e0006a39ba.js";
 import { load as loadPacked } from "./pack-a146277cbe.js";
-import { about } from "./about-82a9e0ee3d.js";
+import { about } from "./about-518e49ea2f.js";
 import { keepFiles } from "./saving-775796dae0.js";
-import { tempColor, windColor, tempInk, windInk, UV } from "./scales-952209a0be.js";
-import { CHOICES, units, setUnit, unit, deg, metres, roughly, roughNumber, far, farNumber, farUnit, windNumber, snowAmount, rainAmount, snowNumber, rainNumber, depthIn, deep, clock, hourName } from "./units-e38c4b909a.js";
+import { tempColor, windColor, tempInk, windInk, UV } from "./scales-253d9f60cc.js";
+import { CHOICES, units, setUnit, unit, deg, metres, roughly, roughNumber, far, farNumber, farUnit, windNumber, snowAmount, rainAmount, snowNumber, rainNumber, depthIn, deep, clock, hourName } from "./units-f105caccd4.js";
 import { moonEvents, moonHeight, moonPhase, sunAt, sunPath } from "./moon-492f299088.js";
-import { loadLifts, unknownLifts, sourceOf } from "./lifts-fe9c4ac3fc.js";
-import { liftPanel, liftCard, liftTag, liftTimes, showing, LIFT_COLORS } from "./liftview-c4ca6171ae.js";
+import { loadLifts, unknownLifts, sourceOf } from "./lifts-c8eb4d118e.js";
+import { liftPanel, liftCard, liftTag, liftTimes, showing, LIFT_COLORS } from "./liftview-2a3dcdfb3c.js";
 import { wheelSideways } from "./wheel-b3f22357da.js";
-import { ring, skyCircle, moonFace, phaseName, rainBars, typeBar, typeNumber, typeUnit, fallWords, depthChart } from "./gfx-1e31a3cb7e.js";
+import { addressOf, addressed } from "./address-37e86086b6.js";
+import { ring, skyCircle, moonFace, phaseName, rainBars, typeBar, typeNumber, typeUnit, fallWords, depthChart } from "./gfx-930e86fcaf.js";
 
 const LOOK_BACK = 4; // hours before now that today opens on
 const HOURLY = 3; // days from today that show every hour
@@ -26,8 +27,9 @@ const $ = (id) => document.getElementById(id);
 const read = (key) => { try { return localStorage.getItem(`weather:${key}`); } catch { return null; } };
 const save = (key, value) => { try { localStorage.setItem(`weather:${key}`, value); } catch { /* private window */ } };
 
-let last = read("last") ?? window.picked; // the resort that the person opened last. `picked`: just now, in js/start.js
+let last = window.picked ?? read("last"); // the resort that the person opened last. `picked`: just now, by its address or in js/start.js
 const resort = await openResort((RESORTS.find((r) => r.id === last) ?? RESORTS[0]).id);
+if (window.picked) save("last", last = resort.id);
 const bandAt = (m) => resort.bands.findIndex((b) => b.m === m);
 const state = {
   hour: null, // the time that the slider shows, or null for now
@@ -494,7 +496,7 @@ async function startModel() {
     const file = loadPacked(resort.model); // at the same time as the program
     file.catch(() => {}); // startMountain tells
     import("./three-60d70deb82.js"); // mountain.js asks for it, but only once it is here itself
-    const { startMountain } = await import("./mountain-7c32b2fcbe.js");
+    const { startMountain } = await import("./mountain-f1615fcee4.js");
     await file.catch(() => {});
     await Promise.race([forecastShown, new Promise((go) => setTimeout(go, 4000))]); // building takes a slow phone a second, and the numbers come first
     return startMountain(scene, resort, file, { step: say, plain });
@@ -567,12 +569,14 @@ function groundPart(band) {
  * and says why where it has nothing. From now on it shows the forecast for the chosen altitude: hours for the first days, then longer steps.
  */
 function hoursTable(id) {
-  const { bands, nowIndex } = state.view, { station } = resort, s = station, band = bands[state.band];
+  const { bands, nowIndex } = state.view, { station, gauge } = resort, s = station, band = bands[state.band];
+  const beside = gauge && station.far && bands.reduce((a, b) => (Math.abs(b.m - gauge.m) < Math.abs(a.m - gauge.m) ? b : a)); // the altitude nearest to the gauge: its past forecast tells rain from snow where the station is too far below
+  const got = (h, i) => { const read = state.station?.hours[h.local]; return !station ? null : gauge ? gaugedHour(read, station.m, state.station?.gauge?.hours[h.local], gauge.m, beside ? beside.hours[i] : read) : recordedHour(read, station.m); };
   const hours = band.days.flatMap((d, n) => {
     const first = n ? d.first : Math.max(0, Math.min(d.first, nowIndex - LOOK_BACK)), listed = band.hours.slice(first, d.first + d.hours.length), size = stepOf(n);
     const list = size > 1 ? steps(listed, size).map((h) => ({ h, past: false, now: false, got: null })) : listed.map((h, i) => {
       const past = first + i < nowIndex;
-      return { h, past, now: first + i === nowIndex, got: past && station ? recordedHour(state.station?.hours[h.local], station.m) : null };
+      return { h, past, now: first + i === nowIndex, got: past ? got(h, first + i) : null };
     });
     list[0].starts = n;
     return list;
@@ -615,7 +619,7 @@ function hoursTable(id) {
       <tr class="temp"><th scope="row">${head("tempmin", t("Min"), unit("temp"), t("Lowest likely temperature"))}</th>${hours.map((x, i) => (x.h.likely ? lowest(x, i) : "")).join("")}</tr>`;
   };
   const speed = unit("wind");
-  const recorded = (h) => t("{time}, recorded in {place}", { time: clock(h.time), place: station.name });
+  const recorded = (h, place = station) => t("{time}, recorded at {place}", { time: clock(h.time), place: place.name });
 
   const total = (x) => { const p = parts(x); return p.snow + p.mix + p.rain; };
   const tops = Object.fromEntries([[1, 4], [6, 12], [12, 18]].map(([size, least]) => [size, Math.max(least, ...hours.filter(({ h }) => (h.span ?? 1) === size).map(({ h, past, got }) => total(past ? got ?? {} : h)))])); // cm of snow and mm of rain that fill the column, for each length of step
@@ -665,7 +669,7 @@ function hoursTable(id) {
     row(head("body", t("Feels"), "", t("Feels like")), (h) => tempCell(h.feels)),
     row(head("drop", t("Precip."), "", t("Precipitation: snow in {snow}, slush and rain in {rain}, and its chance in percent", { snow: unit("snow"), rain: unit("rain") })) + `<small class="measures" aria-hidden="true">${TYPES.map(([kind, name]) => `<b class="n-${kind}">${name} ${typeUnit(kind)}</b>`).join("")}</small><small class="measures oddsname" aria-hidden="true">${t("Chance %")}</small>`,
       (h) => falls(h, `${when(h)}: ${fallWords(h)}`, h.chance == null ? "" : `<span class="n-${mainType(h)?.kind ?? "none"}">${h.chance}</span>`),
-      (r, h) => (r.mm == null && !r.rose ? gap(h) : falls(r, `${recorded(h)}: ${r.phase ? `${fallWords(r)}${r.rose || amounts(r).snow == null ? "" : t(". Depth worked out from the recorded water and temperature")}` : t("no rain or snow")}`, "", "0")), "falls"),
+      (r, h) => (r.mm == null && !r.rose ? gap(h) : falls(r, `${recorded(h, r.gauged ? gauge : station)}: ${r.phase ? `${fallWords(r)}${r.rose || amounts(r).snow == null ? "" : t(". Depth worked out from the recorded water and temperature")}` : t("no rain or snow")}`, "", "0")), "falls"),
     hours.some(({ h }) => h.fog != null) ? row(head("fog", t("Fog"), "%", t("Chance of fog")), (h) => (h.fog == null ? none
       : `<span class="chip fogchip" style="--f:${tens(h.fog)}%" data-tip="${t("Fog at {height}, {time}: about {n}%, from two weather models", { height: metres(band.m), time: when(h), n: tens(h.fog) })}">${tens(h.fog)}</span>`)) : "",
     row(head("eye", t("View"), farUnit(), t("Visibility")), (h) => (h.visibility == null ? none : farNumber(h.visibility))),
@@ -697,7 +701,7 @@ function forecastNote() {
   <h3>${t("Good to know")}</h3>
   <dl class="guide">
     ${part("", t("Days"), [t("Tap a day for its hours, slide the table for other days."), sameClock(resort.timezone, state.at) ? t("A day’s snow and rain run from {time} the evening before to {time}, the table from midnight to midnight.", { time: evening }) : t("A day’s snow and rain run from {time} the evening before to {time}, resort time, the table from midnight to midnight.", { time: evening }), t("Today’s chance is for the hours still to come. Wind is the strongest hour, without gusts.")].join(space))}
-    ${part("", t("Before Now"), s ? [t("Rain, snow and wind speed are measured at {place} ({height}), the nearest station.", where), resort.history ? t("Temperature is its reading, adjusted to your altitude with the forecast.") : t("Temperature is its reading."), t("Past snow is how much the depth there grew, or estimated from the water. The rest is the past forecast.")].join(space) : t("No station near this resort is connected, so there are no measured values. The rest is the past forecast."))}
+    ${part("", t("Before Now"), s ? [...(resort.gauge ? [t("Rain is measured at {place} ({height}), nearer to the slopes.", { place: resort.gauge.name, height: metres(resort.gauge.m) }), t("Snow, slush and wind speed are measured at {place} ({height}), the nearest station.", where)] : [t("Rain, snow and wind speed are measured at {place} ({height}), the nearest station.", where)]), resort.history ? t("Temperature is its reading, adjusted to your altitude with the forecast.") : t("Temperature is its reading."), t("Past snow is how much the depth there grew, or estimated from the water. The rest is the past forecast.")].join(space) : t("No station near this resort is connected, so there are no measured values. The rest is the past forecast."))}
     ${s ? part("", t("Missing readings"), t("{late} not published yet, {lost} didn’t load, {bad} not valid.", { late: icon("clock"), lost: icon("refresh"), bad: icon("close") })) : ""}
   </dl>`;
 }
@@ -748,7 +752,7 @@ async function camsAhead() {
   if (navigator.connection?.saveData) return; // then only when they are asked for
   await Promise.all([forecastShown, modelDone]);
   try {
-    const { camsTab } = await import("./cams-08deaeab9d.js");
+    const { camsTab } = await import("./cams-f81838ee62.js");
     cams ??= camsTab(resort, zoned);
     cams.ahead();
   } catch (error) { console.warn(error); } // opening the tab tries again
@@ -757,7 +761,7 @@ async function showCams() {
   if (cams) return cams.show($("app"));
   $("app").innerHTML = `<p class="notice">${t("Loading the cameras…")}</p>`;
   try {
-    const { camsTab } = await import("./cams-08deaeab9d.js");
+    const { camsTab } = await import("./cams-f81838ee62.js");
     cams ??= camsTab(resort, zoned);
   } catch { $("app").innerHTML = `<p class="notice bad">${t("The cameras didn’t load. Reload the page to try again.")}</p>`; return; }
   if (state.tab === "cams" && !state.searching) cams.show($("app"));
@@ -1245,7 +1249,7 @@ const search = startSearch($("search"), (id) => {
   if (id) save("last", last = id);
   other = Boolean(id) && id !== resort.id;
   if (history.state?.resorts && !history.state.first) { history.back(); return; }
-  try { history[history.state?.first ? "pushState" : "replaceState"](null, "", location.pathname + location.search); } catch { /* not allowed in some previews */ }
+  try { history[history.state?.first ? "pushState" : "replaceState"](null, "", addressOf(id ?? resort.id)); } catch { /* not allowed in some previews */ }
   if (other) location.reload(); else showSearch(false);
 });
 function showSearch(on) {
@@ -1266,9 +1270,19 @@ $("resort").addEventListener("click", () => {
   try { history.pushState({ resorts: true }, "", "#resorts"); } catch { /* not allowed in some previews */ }
   showSearch(true);
 });
-addEventListener("popstate", () => { if (other) location.reload(); else showSearch(Boolean(history.state?.resorts)); });
-// Loading on the page of resorts is up to js/start.js.
-if (history.state?.resorts) try { history.replaceState(null, "", location.pathname + location.search); } catch { /* not allowed in some previews */ }
+/** Puts the address of a resort in the place of the one that shows. */
+const setAddress = (id) => { try { history.replaceState(null, "", addressOf(id)); } catch { /* not allowed in some previews */ } };
+addEventListener("popstate", () => {
+  if (!other) return showSearch(Boolean(history.state?.resorts));
+  setAddress(last); // one comes back to the address of the resort before
+  location.reload();
+});
+// Someone put another address in while the page was open. The browser doesn't load the page for that.
+addEventListener("hashchange", () => {
+  if (other || history.state?.resorts) return;
+  if ((addressed() ?? resort.id) !== resort.id) location.reload(); else setAddress(resort.id);
+});
+setAddress(resort.id); // from here on it can be shared. Loading on the page of resorts is up to js/start.js
 document.documentElement.classList.remove("first");
 
 $("refresh").addEventListener("click", () => load(true));

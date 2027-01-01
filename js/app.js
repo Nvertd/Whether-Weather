@@ -18,6 +18,7 @@ import { moonEvents, moonHeight, moonPhase, sunAt, sunPath } from "./moon.js";
 import { loadLifts, unknownLifts, sourceOf } from "./lifts.js";
 import { liftPanel, liftCard, liftTag, liftTimes, showing, LIFT_COLORS } from "./liftview.js";
 import { wheelSideways } from "./wheel.js";
+import { addressOf, addressed } from "./address.js";
 import { ring, skyCircle, moonFace, phaseName, rainBars, typeBar, typeNumber, typeUnit, fallWords, depthChart } from "./gfx.js";
 
 const LOOK_BACK = 4; // hours before now that today opens on
@@ -26,8 +27,9 @@ const $ = (id) => document.getElementById(id);
 const read = (key) => { try { return localStorage.getItem(`weather:${key}`); } catch { return null; } };
 const save = (key, value) => { try { localStorage.setItem(`weather:${key}`, value); } catch { /* private window */ } };
 
-let last = read("last") ?? window.picked; // the resort that the person opened last. `picked`: just now, in js/start.js
+let last = window.picked ?? read("last"); // the resort that the person opened last. `picked`: just now, by its address or in js/start.js
 const resort = await openResort((RESORTS.find((r) => r.id === last) ?? RESORTS[0]).id);
+if (window.picked) save("last", last = resort.id);
 const bandAt = (m) => resort.bands.findIndex((b) => b.m === m);
 const state = {
   hour: null, // the time that the slider shows, or null for now
@@ -1247,7 +1249,7 @@ const search = startSearch($("search"), (id) => {
   if (id) save("last", last = id);
   other = Boolean(id) && id !== resort.id;
   if (history.state?.resorts && !history.state.first) { history.back(); return; }
-  try { history[history.state?.first ? "pushState" : "replaceState"](null, "", location.pathname + location.search); } catch { /* not allowed in some previews */ }
+  try { history[history.state?.first ? "pushState" : "replaceState"](null, "", addressOf(id ?? resort.id)); } catch { /* not allowed in some previews */ }
   if (other) location.reload(); else showSearch(false);
 });
 function showSearch(on) {
@@ -1268,9 +1270,19 @@ $("resort").addEventListener("click", () => {
   try { history.pushState({ resorts: true }, "", "#resorts"); } catch { /* not allowed in some previews */ }
   showSearch(true);
 });
-addEventListener("popstate", () => { if (other) location.reload(); else showSearch(Boolean(history.state?.resorts)); });
-// Loading on the page of resorts is up to js/start.js.
-if (history.state?.resorts) try { history.replaceState(null, "", location.pathname + location.search); } catch { /* not allowed in some previews */ }
+/** Puts the address of a resort in the place of the one that shows. */
+const setAddress = (id) => { try { history.replaceState(null, "", addressOf(id)); } catch { /* not allowed in some previews */ } };
+addEventListener("popstate", () => {
+  if (!other) return showSearch(Boolean(history.state?.resorts));
+  setAddress(last); // one comes back to the address of the resort before
+  location.reload();
+});
+// Someone put another address in while the page was open. The browser doesn't load the page for that.
+addEventListener("hashchange", () => {
+  if (other || history.state?.resorts) return;
+  if ((addressed() ?? resort.id) !== resort.id) location.reload(); else setAddress(resort.id);
+});
+setAddress(resort.id); // from here on it can be shared. Loading on the page of resorts is up to js/start.js
 document.documentElement.classList.remove("first");
 
 $("refresh").addEventListener("click", () => load(true));

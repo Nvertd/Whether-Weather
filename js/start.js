@@ -2,6 +2,7 @@
 // or when the page loads again on that page, only the search starts. A picked resort then loads the page anew, in js/app.js too, because everything there is made for one.
 import "./taps.js"; // first, so that it sees a click before the others
 import { t } from "./lang.js";
+import { addressOf } from "./address.js";
 
 if (!window.landing) await import("./app.js"); // the head of page.html knows
 else {
@@ -9,17 +10,26 @@ else {
   const { content: version } = document.querySelector("meta[name=version]"), box = document.getElementById("search");
   if (!version) wordPage((words) => t(words)); // a released page has them written in
   // The first visit starts here, and this page then stays behind the picked resort for the browser's back button.
-  if (!history.state?.resorts) try { history.replaceState({ resorts: true, first: true }, "", location.pathname + location.search); } catch { /* not allowed in some previews */ }
+  if (!history.state?.resorts) try { history.replaceState({ resorts: true, first: true }, "", addressOf()); } catch { /* not allowed in some previews */ }
+  let chosen = null; // the resort that the page loads again for
   const search = startSearch(box, (id) => {
     if (!id && !read()) return; // no resort to go back to
     if (id) try { localStorage.setItem("weather:last", id); } catch { return openHere(id); } // private window: loading again would forget the choice
+    chosen = id;
     if (!history.state?.first) { history.back(); return; }
-    try { history.pushState(null, "", location.pathname + location.search); } catch { /* not allowed in some previews */ }
+    try { history.pushState(null, "", addressOf(id ?? read())); } catch { /* not allowed in some previews */ }
     location.reload();
   });
   /** Opens a resort without loading the page again. */
   const openHere = (id) => { window.picked = id; box.hidden = true; box.replaceWith(box.cloneNode(false)); document.getElementById("page").hidden = false; import("./app.js"); };
-  addEventListener("popstate", () => { if (!history.state?.resorts && !window.picked) location.reload(); });
+  /** Loads the resort of the address: after a choice or the browser's back button, or when someone put another address in. */
+  const leave = () => {
+    if (history.state?.resorts || window.picked) return;
+    if (chosen) try { history.replaceState(null, "", addressOf(chosen)); } catch { /* not allowed in some previews */ } // one comes back to the address of the resort before
+    location.reload();
+  };
+  addEventListener("popstate", leave);
+  addEventListener("hashchange", leave);
   if (document.documentElement.dataset.theme === "light") document.querySelector('meta[name="theme-color"]').content = "#e9edf3";
   box.hidden = false;
   document.getElementById("page").hidden = true;
